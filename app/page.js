@@ -928,6 +928,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const [surah,      setSurah]       = useState(null)
   const [ayahs,      setAyahs]       = useState([])
   const [loadText,   setLoadText]    = useState(false)
+  const [retryText, setRetryText] = useState(0)
   const [textErr,    setTextErr]     = useState(false)
   const [search,     setSearch]      = useState('')
   const [lastRead,   setLastRead]    = useState(() => S.get('zk:lastread') || null)
@@ -994,27 +995,31 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   useEffect(() => {
     if (view !== 'reader' || !surah) return
     setLoadText(true); setTextErr(false); setAyahs([]); ayahRefs.current = {}
-    fetch(`/api/quran/${surah.n}`)
+    const controller = new AbortController()
+    fetch(`/api/quran/${surah.n}`, {signal: controller.signal})
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
       .then(d => {
+        if (controller.signal.aborted) return
         const list = d.ayahs || d.data?.ayahs || []
         if (!list.length) throw new Error('empty')
         setAyahs(list); setLoadText(false)
       })
-      .catch(err => { console.error('[Quran text]', err); setTextErr(true); setLoadText(false) })
-  }, [view, surah?.n])
+      .catch(err => { if (controller.signal.aborted) return; console.error('[Quran text]', err); setTextErr(true); setLoadText(false) })
+    return () => controller.abort()
+  }, [view, surah?.n, retryText])
 
   // ── Scroll to last read ayah after text loads ─────────────────────────────
   useEffect(() => {
     if (!ayahs.length || !surah) return
     const saved = lastAyah[surah.n]
     if (saved && saved > 1) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const node = ayahRefs.current[saved]
         if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }, 400)
+      return () => clearTimeout(timer)
     }
-  }, [ayahs])
+  }, [ayahs, view, surah?.n])
 
   // ── Audio event wiring ────────────────────────────────────────────────────
   useEffect(() => {
@@ -1298,9 +1303,25 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
             </div>
           )}
 
+          {!loadText && ayahs.length > 0 && (
+            <label dir={rtl?'rtl':'ltr'} style={{display:'block',textAlign:'center',padding:12}}>
+              {rtl?'انتقل إلى آية ':'Jump to verse '}
+              <select key={surah.n} defaultValue="" onChange={e=>{
+                const target = ayahRefs.current[e.target.value]
+                if (!target) return
+                target.tabIndex = -1
+                target.focus({preventScroll:true})
+                target.scrollIntoView({block:'center'})
+              }}>
+                <option value="" disabled>—</option>
+                {ayahs.map(a=><option key={a.n} value={a.n}>{a.n}</option>)}
+              </select>
+            </label>
+          )}
           {textErr && (
             <div style={{ textAlign: 'center', padding: 40, color: '#7a9082', fontSize: 14, fontFamily: 'system-ui', lineHeight: 1.7 }}>
               ⚠️ {rtl ? 'تعذّر تحميل النص. تحقق من الاتصال بالإنترنت.' : 'Could not load text. Check your internet connection.'}
+              <br/><button type="button" onClick={()=>setRetryText(n=>n+1)}>{rtl?'إعادة المحاولة':'Retry'}</button>
             </div>
           )}
 
@@ -2193,9 +2214,9 @@ function SupportModal({lang,onClose}) {
       const ref='ZK'+Date.now()
       // dateTime is now generated server-side in correct format (YYYYMMDDHHmm)
       const res=await fetch('/api/payment',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({amount:amount*100, merchantReference:ref})})
+        body:JSON.stringify({amount:Math.round(amount*100), merchantReference:ref})})
       const data=await res.json()
-      if(data.error) throw new Error(data.error)
+      if(!res.ok || data.error || !data.secureHash) throw new Error(data.error || (rtl?'تعذر بدء الدفع':'Cannot start payment'))
 
       // Try Lightbox first (per Paysky docs: param names are MID, TID, AmountTrxn, TrxDateTime)
       const LB=window.Lightbox
@@ -2264,14 +2285,14 @@ function SupportModal({lang,onClose}) {
           <span style={{color:'#d4a843',fontSize:16,fontFamily:'Georgia,serif',padding:'0 12px',flexShrink:0}}>ج.م</span>
           <input type="number" min="1" step="1"
             value={amount===0?'':amount}
-            onChange={e=>setAmount(Number(e.target.value)||0)}
+            onChange={e=>{setPayUrl(null);setAmount(Number(e.target.value)||0)}}
             placeholder={rtl?'أدخل المبلغ':'Enter amount'}
             style={{flex:1,background:'transparent',border:'none',color:'#f0e8d8',padding:'13px 10px',fontSize:20,fontFamily:'Georgia,serif',outline:'none',textAlign:'center',direction:'ltr'}}
           />
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginTop:8}}>
           {[20,50,100,200].map(a=>(
-            <button key={a} onClick={()=>setAmount(a)} style={{padding:'8px 0',borderRadius:6,border:`1px solid ${amount===a?'#d4a843':'#1a2e1f'}`,background:amount===a?'rgba(212,168,67,.1)':'transparent',color:amount===a?'#d4a843':'#7a9082',fontSize:13,fontFamily:'system-ui',cursor:'pointer'}}>
+            <button key={a} onClick={()=>{setPayUrl(null);setAmount(a)}} style={{padding:'8px 0',borderRadius:6,border:`1px solid ${amount===a?'#d4a843':'#1a2e1f'}`,background:amount===a?'rgba(212,168,67,.1)':'transparent',color:amount===a?'#d4a843':'#7a9082',fontSize:13,fontFamily:'system-ui',cursor:'pointer'}}>
               {a}
             </button>
           ))}
