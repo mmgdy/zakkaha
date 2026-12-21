@@ -767,15 +767,69 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
 
 // ── AYAH ROW ─────────────────────────────────────────────────────────────────
 // Supports: normal | learn mode (tafsir) | kids mode (interactive)
+function normalizeVerse(value) {
+  return value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[\u064b-\u065f\u0670\u06d6-\u06edـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()
+}
+
+let readerIndex
+function QuranFinder({rtl, go}) {
+  const [mode,modeSet]=useState(5)
+  const [query,change]=useState('')
+  const [rows,show]=useState([])
+  const [status,update]=useState('')
+  const [limit,more]=useState(15)
+  const labels=rtl?['','','الصفحة','الجزء','الحزب','نص الآية']:['','','Page','Juz','Hizb','Verse text']
+  const max=[0,0,604,30,60][mode]
+  const style={border:'1px solid #375848',borderRadius:9,padding:10,background:'#10281e',color:'#f0e8d8',fontSize:15}
+  async function submit(e){
+    e.preventDefault()
+    const q=normalizeVerse(query)
+    show([]);more(15)
+    if(mode===5?q.length<2:(!/^\d+$/.test(q)||+q<1||+q>max)){
+      update(mode===5?(rtl?'اكتب حرفين على الأقل':'Enter at least two characters'):'1 – '+max)
+      return
+    }
+    update('busy')
+    try{
+      if(!readerIndex){
+        const res=await fetch('/api/reader-index')
+        if(!res.ok) throw Error()
+        const list=await res.json()
+        if(!Array.isArray(list)||list.length!==6236) throw Error()
+        readerIndex=list.map(r=>[...r,normalizeVerse(r[5])])
+      }
+      const hits=mode===5?readerIndex.filter(r=>r[6].includes(q)):readerIndex.filter(r=>r[mode]===+q).slice(0,1)
+      show(hits)
+      update(hits.length?'':rtl?'لا توجد نتائج':'No results')
+    }catch{update(rtl?'تعذر تحميل الفهرس. حاول مرة أخرى.':'Index unavailable. Try again.')}
+  }
+  return <section dir={rtl?'rtl':'ltr'} style={{...style,background:'#091c14',padding:14,marginBottom:14}}>
+    <strong style={{color:'#e4c276'}}>{rtl?'البحث في القرآن والانتقال':'Search and navigate the Quran'}</strong>
+    <form onSubmit={submit} style={{display:'flex',gap:6,marginTop:10,flexWrap:'wrap'}}>
+      <select disabled={status==='busy'} aria-label={rtl?'نوع البحث':'Search by'} style={style} value={mode} onChange={e=>{modeSet(+e.target.value);change('');show([]);update('')}}>
+        {[5,2,3,4].map(i=><option key={i} value={i}>{labels[i]}</option>)}
+      </select>
+      <input style={{...style,minWidth:80,flex:'1 1 100px'}} disabled={status==='busy'} aria-label={labels[mode]} inputMode={max?'numeric':'text'} placeholder={max?'1 – '+max:rtl?'مثال: الصبر':'Arabic text'} value={query} onChange={e=>{change(e.target.value);show([]);update('')}}/>
+      <button disabled={status==='busy'} style={{...style,background:'#d4a843',color:'#07120a'}}>{rtl?'بحث':'Find'}</button>
+    </form>
+    <div role="status">{status==='busy'?(rtl?'جارٍ البحث…':'Searching…'):status|| (rows.length?rows.length+' '+(rtl?'نتيجة':'results'):'')}</div>
+    {rows.slice(0,limit).map(([s,n,page,j,h,verse])=><button key={s+'-'+n} style={{...style,width:'100%',marginTop:6,textAlign:'start'}} onClick={()=>go(SURAHS.find(x=>x.n===s),n)}>
+      <span style={{color:'#e4c276'}}>{SURAHS.find(x=>x.n===s)?.ar} · {n} · {labels[2]} {page} · {labels[3]} {j} · {labels[4]} {h}</span>
+      <div dir="rtl" style={{lineHeight:1.9,fontSize:18}}>{verse}</div>
+    </button>)}
+    {rows.length>limit&&<button style={style} onClick={()=>more(limit+15)}>{rtl?'المزيد':'More'}</button>}
+  </section>
+}
+
 const AyahRow = React.forwardRef(function AyahRow(
-  { a, surahN, learnMode, kidsMode, lang, isLastRead, onRead }, ref
+  { a, surahN, edition, playVerse, active, learnMode, kidsMode, lang, isLastRead, onRead }, ref
 ) {
   const [tafsir,    setTafsir]    = useState(null)
   const [tafsirLoad,setTafsirLoad]= useState(false)
   const [translation, setTrans]   = useState(null)
   const [transLoad,   setTransLoad] = useState(false)
   const [kidsRead,  setKidsRead]  = useState(false)
-  const [kidsAudio, setKidsAudio] = useState(null)
+  
   const rtl = lang === 'ar'
 
   // ── Tafsir (learn mode) — via server proxy ──────────────────────────────
@@ -783,14 +837,23 @@ const AyahRow = React.forwardRef(function AyahRow(
     if (tafsir !== null || tafsirLoad) return
     setTafsirLoad(true)
     try {
-      const ed  = rtl ? 'ar.jalalayn' : 'en.sahih'
+      const ed = edition
       const res = await fetch(`/api/tafsir?s=${surahN}&a=${a.n}&ed=${ed}`)
       const d   = await res.json()
       setTafsir(d.text || null)
     } catch { setTafsir(null) }
     setTafsirLoad(false)
   }
-  useEffect(() => { if (learnMode) fetchTafsir() }, [learnMode])
+  const tafsirBox=useRef(null)
+  useEffect(()=>{
+    if(!learnMode || !tafsirBox.current)return
+    if(typeof IntersectionObserver==='undefined'){fetchTafsir();return}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){observer.disconnect();fetchTafsir()}
+    },{rootMargin:'200px'})
+    observer.observe(tafsirBox.current)
+    return ()=>observer.disconnect()
+  },[learnMode,kidsMode])
 
   // ── Translation (kids mode) — via server proxy ────────────────────────
   async function fetchTranslation() {
@@ -806,13 +869,7 @@ const AyahRow = React.forwardRef(function AyahRow(
   useEffect(() => { if (kidsMode) fetchTranslation() }, [kidsMode])
 
   // ── Kids audio — via server proxy (everyayah.com blocked by browser CSP) ─
-  function playAyahAudio() {
-    if (kidsAudio) { kidsAudio.pause(); kidsAudio.currentTime = 0 }
-    const audio = new Audio(`/api/ayah-audio?s=${surahN}&a=${a.n}`)
-    audio.onerror = () => console.warn('[KidsAudio] failed')
-    setKidsAudio(audio)
-    audio.play().catch(() => {})
-  }
+  function playAyahAudio(){playVerse(a.n)}
 
   // ── Kids mode: mark ayah read ─────────────────────────────────────────
   function markKidsRead() {
@@ -886,6 +943,7 @@ const AyahRow = React.forwardRef(function AyahRow(
         </div>
       )}
 
+      <button type="button" onClick={playAyahAudio} style={{background:'transparent',color:'#dfbd70',border:'1px solid #375848',padding:'6px 12px',borderRadius:16}}>{active?(rtl?'■ إيقاف':'■ Stop'):(rtl?'▶ استمع للآية':'▶ Play verse')}</button>
       {/* Ayah text */}
       <div style={{ fontSize: 23, lineHeight: 2.3, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri', 'Scheherazade New', Georgia, serif" }}
         onClick={onRead}>
@@ -898,9 +956,9 @@ const AyahRow = React.forwardRef(function AyahRow(
 
       {/* Learn mode: tafsir */}
       {learnMode && (
-        <div style={{ marginTop: 10, background: 'rgba(45,155,111,.05)', border: '1px solid rgba(45,155,111,.15)', borderRadius: 8, padding: '10px 12px' }}>
+        <div ref={tafsirBox} style={{ marginTop: 10, background: 'rgba(45,155,111,.05)', border: '1px solid rgba(45,155,111,.15)', borderRadius: 8, padding: '10px 12px' }}>
           <div style={{ color: '#2d9b6f', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 6 }}>
-            📚 {rtl ? 'تفسير الجلالين' : 'SAHEEH INTERNATIONAL'}
+            📚 {{'ar.jalalayn':'تفسير الجلالين','ar.muyassar':'التفسير الميسر','en.sahih':'Saheeh International','en.asad':'Muhammad Asad'}[edition]}
           </div>
           {tafsirLoad && <div style={{ color: '#3a5045', fontSize: 12, fontFamily: 'system-ui' }}>{rtl ? 'جارٍ التحميل...' : 'Loading...'}</div>}
           {!tafsirLoad && tafsir && (
@@ -1011,9 +1069,10 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   // ── Scroll to last read ayah after text loads ─────────────────────────────
   useEffect(() => {
     if (!ayahs.length || !surah) return
-    const saved = lastAyah[surah.n]
-    if (saved && saved > 1) {
+    const saved = jumpTarget.current ?? lastAyah[surah.n]
+    if (saved && (saved > 1 || jumpTarget.current)) {
       const timer = setTimeout(() => {
+        jumpTarget.current=null
         const node = ayahRefs.current[saved]
         if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }, 400)
@@ -1069,9 +1128,35 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   }, [])
 
   // ── Actions ───────────────────────────────────────────────────────────────
-  function openSurah(s) {
+  const jumpTarget = useRef(null)
+  const [edition,setEdition] = useState('')
+  const [repeatCount,setRepeatCount] = useState(1)
+  const versePlayer = useRef(null)
+  const [activeVerse,activate] = useState(null)
+  function stopVerse(){
+    const audio=versePlayer.current
+    if(audio){audio.onended=null;audio.onerror=null;audio.pause();versePlayer.current=null}
+    activate(null)
+  }
+  useEffect(()=>{stopVerse();return ()=>stopVerse()},[view,surah?.n,kidsMode,reciter])
+  function playVerse(n){
+    stopVerse()
+    if(activeVerse===n)return
+    audioRef.current?.pause()
+    const audio=new Audio('/api/ayah-audio?s='+surah.n+'&a='+n)
+    versePlayer.current=audio
+    activate(n)
+    let left=repeatCount
+    const fail=()=>{if(versePlayer.current===audio){stopVerse();setAudioErr(true)}}
+    audio.onerror=fail
+    audio.onended=()=>{if(--left>0){audio.currentTime=0;audio.play().catch(fail)}else stopVerse()}
+    audio.play().catch(fail)
+  }
+  function openSurah(s,target=null) {
+    jumpTarget.current=target
+    setAyahs([])
     const a = audioRef.current
-    if (a) { a.pause(); a.src = '' }
+    if (a) { a.pause(); a.removeAttribute('src'); a.load() }
     setPlaying(false); setBuffering(false); setAudioErr(false)
     setProgress(0); setDuration(0)
     // Queue a seek if there's a saved audio position for this surah
@@ -1091,7 +1176,8 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     if (playing) {
       a.pause()
     } else {
-      if (!a.src || audioErr) {
+      stopVerse()
+      if (!a.getAttribute('src') || audioErr) {
         setAudioErr(false)
         a.dataset.triedBackup = ''
         // Use server proxy — it forwards with browser-like headers, handles CDN fallbacks
@@ -1217,7 +1303,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               {!kidsMode&&(()=>{
                 const hafs    = Object.entries(RECITERS).filter(([,r])=>r.group==='hafs')
                 const tajweed = Object.entries(RECITERS).filter(([,r])=>r.group==='tajweed')
-                const changeReciter = key=>{setReciter(key);const a=audioRef.current;if(a){a.pause();a.src='';setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
+                const changeReciter = key=>{setReciter(key);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
                 const BtnRow = ({label, items}) => (
                   <div style={{marginBottom:6}}>
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
@@ -1290,7 +1376,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           )}
 
           {/* Bismillah — all surahs except At-Tawbah (9) */}
-          {!loadText && ayahs.length > 0 && surah.n !== 9 && (
+          {!loadText && ayahs.length > 0 && surah.n !== 9 && surah.n !== 1 && (
             <div style={{ textAlign: 'center', color: '#d4a843', fontSize: 26, lineHeight: 2.2, marginBottom: 16, fontFamily: "'Amiri', Georgia, serif", direction: 'rtl' }}>
               بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
             </div>
@@ -1318,6 +1404,12 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               </select>
             </label>
           )}
+          {!loadText && ayahs.length>0 && <div style={{display:'flex',justifyContent:'center',gap:12,flexWrap:'wrap',color:'#e4c276',marginBottom:18}}>
+            <label>{rtl?'تكرار الآية ':'Verse repeats '}<select value={repeatCount} onChange={e=>{stopVerse();setRepeatCount(+e.target.value)}}>{[1,2,3,5,10].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
+            {learnMode && <label>{rtl?'التفسير ':'Translation '}<select value={edition.startsWith(rtl?'ar.':'en.')?edition:rtl?'ar.jalalayn':'en.sahih'} onChange={e=>setEdition(e.target.value)}>
+              {rtl?<><option value="ar.jalalayn">الجلالين</option><option value="ar.muyassar">الميسر</option></>:<><option value="en.sahih">Saheeh International</option><option value="en.asad">Muhammad Asad</option></>}
+            </select></label>}
+          </div>}
           {textErr && (
             <div style={{ textAlign: 'center', padding: 40, color: '#7a9082', fontSize: 14, fontFamily: 'system-ui', lineHeight: 1.7 }}>
               ⚠️ {rtl ? 'تعذّر تحميل النص. تحقق من الاتصال بالإنترنت.' : 'Could not load text. Check your internet connection.'}
@@ -1327,7 +1419,8 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
 
           {!loadText && ayahs.map(a => (
             <AyahRow
-              key={a.n} a={a} surahN={surah.n}
+              key={[surah.n,a.n,edition,lang].join('-')} a={a} surahN={surah.n}
+              playVerse={playVerse} active={activeVerse===a.n} edition={edition.startsWith(rtl?'ar.':'en.')?edition:rtl?'ar.jalalayn':'en.sahih'}
               learnMode={learnMode} kidsMode={kidsMode} lang={lang}
               isLastRead={lastAyah[surah.n] === a.n}
               onRead={() => setLastAyah(p => ({...p, [surah.n]: a.n}))}
@@ -1520,7 +1613,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         </div>
       )}
 
-      {/* Search */}
+      <QuranFinder rtl={rtl} go={openSurah}/>
       <input value={search} onChange={e => setSearch(e.target.value)}
         placeholder={rtl ? 'ابحث باسم السورة أو رقمها...' : 'Search by name or number...'}
         dir={rtl ? 'rtl' : 'ltr'}
