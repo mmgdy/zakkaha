@@ -1001,6 +1001,16 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const ayahRefs   = useRef({})  // ref map: ayahNum → DOM node for scroll-to
 
   // Direct CDN URLs — browser fetches mp3quran.net directly (no server proxy needed)
+  const [available,setAvailable]=useState(null)
+  useEffect(()=>{
+    if(view!=='reader'||!surah)return
+    const controller=new AbortController()
+    setAvailable(null)
+    fetch('/api/audio/'+surah.n+'?availability=1',{signal:controller.signal})
+      .then(r=>r.json()).then(keys=>{if(Array.isArray(keys)&&!controller.signal.aborted)setAvailable(keys)})
+      .catch(()=>{})
+    return ()=>controller.abort()
+  },[view,surah?.n])
   const RECITERS = {
     // ── حفص (Hafs) ──────────────────────────────────────────────────────
     dosari:    { label:'ياسر الدوسري',              labelEn:'Yasser Al-Dosari',        group:'hafs' },
@@ -1307,9 +1317,9 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
                       {items.map(([key,r])=>(
-                        <button key={key} onClick={()=>changeReciter(key)}
+                        <button key={key} disabled={!!available&&!available.includes(key)} onClick={()=>changeReciter(key)}
                           style={{flexShrink:0,background:reciter===key?'rgba(212,168,67,.15)':'transparent',border:`1px solid ${reciter===key?'rgba(212,168,67,.4)':'#1a2e1f'}`,color:reciter===key?'#d4a843':'#7a9082',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
-                          🎙️ {rtl?r.label:r.labelEn}
+                          🎙️ {rtl?r.label:r.labelEn} {available&&!available.includes(key)&&(rtl?'· لا يوجد مصدر':'· No source')}
                         </button>
                       ))}
                     </div>
@@ -1339,7 +1349,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                   style={{ background: 'none', border: 'none', color: '#7a9082', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="-10s">⏪</button>
 
                 {/* Play/Pause */}
-                <button onClick={togglePlay}
+                <button disabled={!!available&&!available.includes(reciter)} onClick={togglePlay}
                   style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(212,168,67,.15)' : '#d4a843', color: playing ? '#d4a843' : '#060e09', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
                   {buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
                 </button>
