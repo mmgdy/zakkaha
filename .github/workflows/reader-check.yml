@@ -1,0 +1,13 @@
+name: Reader checks
+on:
+  push:
+    branches: [preview/reciter-health-1223]
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/reader-check.mjs
