@@ -26,12 +26,18 @@ const mirrors={
   banna:['server8.mp3quran.net/bna']
 }
 const normalize=s=>s.replace(/[أإآ]/g,'ا').replace(/[\sـ\u064b-\u065f]/g,'')
-async function sources(key,n){
+async function catalog(){
+  try{
+    const result=await fetch('https://www.mp3quran.net/api/v3/reciters?language=ar',{next:{revalidate:86400},signal:AbortSignal.timeout(4000)})
+    const data=await result.json()
+    if(Array.isArray(data.reciters))return data.reciters
+  }catch{}
+  return []
+}
+function sources(key,n,reciters){
   const file=String(n).padStart(3,'0')+'.mp3'
   const urls=new Set((mirrors[key]||[]).map(host=>'https://'+host+'/'+file))
   try{
-    const result=await fetch('https://www.mp3quran.net/api/v3/reciters?language=ar',{next:{revalidate:86400},signal:AbortSignal.timeout(4000)})
-    const {reciters}=await result.json()
     const aliases=[names[key]]
     if(key==='mishary')aliases.push('مشاري العفاسي')
     if(key==='banna')aliases.push('محمود البنا')
@@ -57,7 +63,11 @@ export async function GET(request,{params}){
   if(!Object.hasOwn(names,key)||!/^\d{1,3}$/.test(params.surah)||n<1||n>114)return new Response(null,{status:400})
   const range=request.headers.get('range')
   if(range&&!/^bytes=(?:\d+-\d*|-\d+)$/.test(range))return new Response(null,{status:416})
-  const urls=await sources(key,n)
+  const reciters=await catalog()
+  if(query.has('availability')){
+    return Response.json(Object.keys(names).filter(k=>sources(k,n,reciters).length),{headers:{'Cache-Control':'private, max-age=60'}})
+  }
+  const urls=sources(key,n,reciters)
   if(query.get('retry')==='1'&&urls.length>1)urls.push(urls.shift())
   for(const url of urls){
     if(request.signal.aborted)break
