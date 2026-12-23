@@ -1,7 +1,7 @@
 import {readFile,writeFile,mkdir,mkdtemp} from 'node:fs/promises'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
-if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='preview/reciter-health-1223')process.exit(0)
+if(process.env.GITHUB_ACTIONS!=='true'&&process.env.VERCEL_ENV!=='preview'||process.env.GITHUB_ACTIONS!=='true'&&process.env.VERCEL_GIT_COMMIT_REF!=='preview/reciter-health-1223')process.exit(0)
 const dir=await mkdtemp(tmpdir()+'/decode-')
 execFileSync('npm',['install','--prefix',dir,'--ignore-scripts','--no-audit','--no-fund','mpg123-decoder@1.0.2'],{stdio:'inherit'})
 const {MPEGDecoder}=await import(dir+'/node_modules/mpg123-decoder/index.js')
@@ -25,6 +25,7 @@ async function probe(url){
   }catch(e){return {url,pass:false,error:e.name}}
   finally{decoder.free()}
 }
+for(const r of list)if(/حاتم|لاهوني|صالح|رمضان|سباع|عطي|بربر|عامر|سيوف|عمران|الدوسري|العفاسي|المنشاوي|البنا|خليف/.test(r.name)) console.log('CAT',r.name,r.moshaf.map(m=>m.server+' '+m.name+' '+m.surah_total).join(','))
 const rows=[]
 const tasks=Object.keys(names).map(key=>[key,1]).concat([['hatem',114],['mishary',2],['minshawi',36]])
 async function worker(){
@@ -37,6 +38,6 @@ async function worker(){
 }
 await Promise.all(Array.from({length:4},worker))
 const report={commit:process.env.VERCEL_GIT_COMMIT_SHA,catalogSize:list.length,rows}
-console.log(JSON.stringify(report))
+console.log('catalog size',list.length);for(const row of rows)console.log('DECODE',JSON.stringify(row))
 await mkdir('public',{recursive:true})
 await writeFile('public/audio-results.json',JSON.stringify(report,null,2))
