@@ -1317,7 +1317,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
                       {items.map(([key,r])=>(
-                        <button key={key} disabled={!!available&&!available.includes(key)} onClick={()=>changeReciter(key)}
+                        <button data-reciter={key} aria-pressed={reciter===key} key={key} disabled={!!available&&!available.includes(key)} onClick={()=>changeReciter(key)}
                           style={{flexShrink:0,background:reciter===key?'rgba(212,168,67,.15)':'transparent',border:`1px solid ${reciter===key?'rgba(212,168,67,.4)':'#1a2e1f'}`,color:reciter===key?'#d4a843':'#7a9082',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
                           🎙️ {rtl?r.label:r.labelEn} {available&&!available.includes(key)&&(rtl?'· لا يوجد مصدر':'· No source')}
                         </button>
@@ -1349,7 +1349,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                   style={{ background: 'none', border: 'none', color: '#7a9082', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="-10s">⏪</button>
 
                 {/* Play/Pause */}
-                <button disabled={!!available&&!available.includes(reciter)} onClick={togglePlay}
+                <button data-play-surah="" disabled={!!available&&!available.includes(reciter)} onClick={togglePlay}
                   style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(212,168,67,.15)' : '#d4a843', color: playing ? '#d4a843' : '#060e09', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
                   {buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
                 </button>
@@ -1639,7 +1639,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           const done = completedSurahs.includes(s.n)
           const isLastRead = lastRead?.n === s.n
           return (
-            <button key={s.n} onClick={() => openSurah(s)}
+            <button data-surah={s.n} key={s.n} onClick={() => openSurah(s)}
               style={{ background: isLastRead ? 'rgba(212,168,67,.08)' : done ? 'rgba(45,155,111,.05)' : '#0c1a0f', border: `1px solid ${isLastRead ? 'rgba(212,168,67,.28)' : done ? 'rgba(45,155,111,.2)' : '#1a2e1f'}`, borderRadius: 9, padding: '12px 14px', cursor: 'pointer', textAlign: 'left', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 12, direction: 'ltr' }}>
               {/* Number */}
               <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(212,168,67,.07)', border: '1px solid rgba(212,168,67,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d4a843', fontSize: 13, fontFamily: 'system-ui', fontWeight: 600, flexShrink: 0 }}>
@@ -3075,7 +3075,7 @@ export default function Page() {
         {/* Nav */}
         <nav style={{padding:'10px',flex:1}}>
           {navItems.map(n=>(
-            <button key={n.id} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(212,168,67,.1)':'transparent',color:tab===n.id?'#d4a843':'#7a9082'}}>
+            <button data-tab={n.id} key={n.id} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(212,168,67,.1)':'transparent',color:tab===n.id?'#d4a843':'#7a9082'}}>
               {n.iconLg}
               <span style={{fontSize:13,fontFamily:'system-ui',fontWeight:tab===n.id?600:400}}>{n.label}</span>
               {tab===n.id&&<div style={{marginLeft:'auto',width:3,height:18,background:'#d4a843',borderRadius:2}}/>}
@@ -3123,7 +3123,7 @@ export default function Page() {
       {/* ── BOTTOM NAV (mobile) ── */}
       <nav className="zk-bottom-nav">
         {navItems.map(n=>(
-          <button key={n.id} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'#d4a843':'#7a9082',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
+          <button data-tab={n.id} key={n.id} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'#d4a843':'#7a9082',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
             {n.icon}
             <span style={{fontSize:10,letterSpacing:.2,fontFamily:'system-ui',lineHeight:1,fontWeight:tab===n.id?700:400,marginTop:1}}>{n.label}</span>
             {tab===n.id&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:28,height:3,background:'#d4a843',borderRadius:2}}/>}
