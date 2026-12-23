@@ -9,7 +9,7 @@ export async function GET(request) {
   const surah = parseInt(searchParams.get('s') || '1')
   const ayah  = parseInt(searchParams.get('a') || '1')
 
-  if (!surah || surah < 1 || surah > 114 || !ayah || ayah < 1)
+  if (!surah || surah < 1 || surah > 114 || !ayah || ayah < 1 || ayah > 286)
     return new Response('Invalid params', { status: 400 })
 
   const padS = String(surah).padStart(3, '0')
@@ -33,12 +33,18 @@ export async function GET(request) {
   if (rangeHeader) fetchHeaders['Range'] = rangeHeader
 
   for (const url of urls) {
+    const ctrl = new AbortController()
+    const timer = setTimeout(()=>ctrl.abort(),5000)
     try {
       const upstream = await fetch(url, {
         headers: fetchHeaders,
-        signal:  AbortSignal.timeout(10000),
+        signal:  ctrl.signal,
       })
-      if (!upstream.ok && upstream.status !== 206) continue
+      clearTimeout(timer)
+      if (![200,206].includes(upstream.status) || !upstream.body || !/^(audio\/|application\/octet-stream)/i.test(upstream.headers.get('content-type')||'')) {
+        await upstream.body?.cancel()
+        continue
+      }
 
       const resHeaders = new Headers({
         'Content-Type':                upstream.headers.get('Content-Type') || 'audio/mpeg',
@@ -51,6 +57,7 @@ export async function GET(request) {
 
       return new Response(upstream.body, { status: upstream.status, headers: resHeaders })
     } catch (e) {
+      clearTimeout(timer)
       console.warn(`[AyahAudio] ${url} failed: ${e.message}`)
     }
   }

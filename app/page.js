@@ -1001,31 +1001,34 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const ayahRefs   = useRef({})  // ref map: ayahNum → DOM node for scroll-to
 
   // Direct CDN URLs — browser fetches mp3quran.net directly (no server proxy needed)
+  const [available,setAvailable]=useState(null)
+  useEffect(()=>{
+    if(view!=='reader'||!surah)return
+    const controller=new AbortController()
+    setAvailable(null)
+    fetch('/api/audio/'+surah.n+'?availability=1',{signal:controller.signal})
+      .then(r=>r.json()).then(keys=>{if(Array.isArray(keys)&&!controller.signal.aborted)setAvailable(keys)})
+      .catch(()=>{})
+    return ()=>controller.abort()
+  },[view,surah?.n])
   const RECITERS = {
     // ── حفص (Hafs) ──────────────────────────────────────────────────────
-    dosari:    { label:'ياسر الدوسري',              labelEn:'Yasser Al-Dosari',        group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/yasser/${n}.mp3`,    cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.YasserAl-Dosari/${n}.mp3` },
-    mishary:   { label:'مشاري راشد العفاسي',        labelEn:'Mishary Rashid Al-Afasy', group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/afs/${n}.mp3`,        cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.Alafasy/${n}.mp3`         },
-    lahuni:    { label:'مصطفى اللاهوني',            labelEn:'Mustafa Al-Lahuni',       group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/lahoon/${n}.mp3`,     cdn2:(n)=>`https://server11.mp3quran.net/lahoon/${n}.mp3`                                   },
-    hatem:     { label:'حاتم فريد الواعر',           labelEn:'Hatem Farid Al-Waer',    group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/hatm/${n}.mp3`,      cdn2:(n)=>`https://server11.mp3quran.net/hatm/${n}.mp3`                                     },
-    hasan:     { label:'حسن صالح',                  labelEn:'Hassan Saleh',            group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/hsmn/${n}.mp3`,      cdn2:(n)=>`https://server11.mp3quran.net/hsmn/${n}.mp3`                                     },
-    ramadan:   { label:'رمضان خليف',                labelEn:'Ramadan Khalif',          group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/Khalaf/${n}.mp3`,   cdn2:(n)=>`https://server8.mp3quran.net/Khalaf/${n}.mp3`                                    },
-    sibaei:    { label:'محمد علاء الدين سباعي',     labelEn:'M. Ala Al-Din Sibai',    group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/sbaey/${n}.mp3`,     cdn2:(n)=>`https://server11.mp3quran.net/sbaey/${n}.mp3`                                    },
-    atiya:     { label:'عبد الخالق عطية',            labelEn:'Abd Al-Khaliq Atiya',    group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/khalaq_atia/${n}.mp3`,cdn2:(n)=>`https://server11.mp3quran.net/khalaq_atia/${n}.mp3`                               },
-    barbari:   { label:'محمد فوزي البربري',          labelEn:'M. Fawzi Al-Barbari',    group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/frg/${n}.mp3`,      cdn2:(n)=>`https://server8.mp3quran.net/frg/${n}.mp3`                                       },
-    salem:     { label:'محمد سالم عامر',            labelEn:'Muhammad Salem Amer',    group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/flstn/${n}.mp3`,    cdn2:(n)=>`https://server8.mp3quran.net/flstn/${n}.mp3`                                     },
-    siofi:     { label:'رضا السيوفي',               labelEn:'Rida Al-Siofi',          group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/rsd_s/${n}.mp3`,    cdn2:(n)=>`https://server8.mp3quran.net/rsd_s/${n}.mp3`                                     },
+    dosari:    { label:'ياسر الدوسري',              labelEn:'Yasser Al-Dosari',        group:'hafs' },
+    mishary:   { label:'مشاري راشد العفاسي',        labelEn:'Mishary Rashid Al-Afasy', group:'hafs' },
+    lahuni:    { label:'مصطفى اللاهوني',            labelEn:'Mustafa Al-Lahuni',       group:'hafs' },
+    hatem:     { label:'حاتم فريد الواعر',           labelEn:'Hatem Farid Al-Waer',    group:'hafs' },
+    hasan:     { label:'حسن صالح',                  labelEn:'Hassan Saleh',            group:'hafs' },
+    ramadan:   { label:'رمضان خليف',                labelEn:'Ramadan Khalif',          group:'hafs' },
+    sibaei:    { label:'محمد علاء الدين سباعي',     labelEn:'M. Ala Al-Din Sibai',    group:'hafs' },
+    atiya:     { label:'عبد الخالق عطية',            labelEn:'Abd Al-Khaliq Atiya',    group:'hafs' },
+    barbari:   { label:'محمد فوزي البربري',          labelEn:'M. Fawzi Al-Barbari',    group:'hafs' },
+    salem:     { label:'محمد سالم عامر',            labelEn:'Muhammad Salem Amer',    group:'hafs' },
+    siofi:     { label:'رضا السيوفي',               labelEn:'Rida Al-Siofi',          group:'hafs' },
     // ── تجويد (Tajweed) ─────────────────────────────────────────────────
-    minshawi:  { label:'المنشاوي (مرتّل)',           labelEn:'Al-Minshawi (Murattal)', group:'tajweed', cdn:(n)=>`https://server8.mp3quran.net/minsh/${n}.mp3`,     cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.Minshawi/${n}.mp3`        },
-    minshawi_m:{ label:'المنشاوي (مجوّد)',           labelEn:'Al-Minshawi (Mujawwad)',group:'tajweed', cdn:(n)=>`https://server8.mp3quran.net/Minshawy_Mujawwad/${n}.mp3`,cdn2:(n)=>`https://server11.mp3quran.net/Minshawy_Mujawwad/${n}.mp3`              },
-    banna:     { label:'محمود البنا',               labelEn:'Mahmoud Al-Banna',       group:'tajweed', cdn:(n)=>`https://server6.mp3quran.net/bna/${n}.mp3`,       cdn2:(n)=>`https://server11.mp3quran.net/bna/${n}.mp3`                                      },
-    imran:     { label:'محمد عمران',                labelEn:'Muhammad Imran',         group:'tajweed', cdn:(n)=>`https://server11.mp3quran.net/moh_emran/${n}.mp3`,cdn2:(n)=>`https://server8.mp3quran.net/moh_emran/${n}.mp3`                                 },
-  }
-
-  // Build direct CDN audio URL (browser fetches directly — no server proxy)
-  function getAudioUrl(surahNum, reciterKey, useBackup = false) {
-    const pad3 = String(surahNum).padStart(3, '0')
-    const r = RECITERS[reciterKey] || RECITERS.dosari
-    return useBackup ? r.cdn2(pad3) : r.cdn(pad3)
+    minshawi:  { label:'المنشاوي (مرتّل)',           labelEn:'Al-Minshawi (Murattal)', group:'tajweed' },
+    minshawi_m:{ label:'المنشاوي (مجوّد)',           labelEn:'Al-Minshawi (Mujawwad)',group:'tajweed' },
+    banna:     { label:'محمود البنا',               labelEn:'Mahmoud Al-Banna',       group:'tajweed' },
+    imran:     { label:'محمد عمران',                labelEn:'Muhammad Imran',         group:'tajweed' },
   }
 
   // Persist reciter choice
@@ -1097,8 +1100,8 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       pause:          () => {
         setPlaying(false)
         // Save exact position so user can resume next session
-        if (surah && a.currentTime > 3) {
-          const pos = { n: surah.n, time: a.currentTime }
+        if (surah && a.getAttribute('src') && !a.ended && a.currentTime > 3) {
+          const pos = { n: surah.n, reciter, time: a.currentTime }
           S.set('zk:audiopos', pos)
           setAudioPos(pos)
         }
@@ -1120,11 +1123,11 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     }
     Object.entries(handlers).forEach(([e, fn]) => a.addEventListener(e, fn))
     return () => Object.entries(handlers).forEach(([e, fn]) => a.removeEventListener(e, fn))
-  }, [surah?.n, playing, reciter])
+  }, [view, surah?.n, reciter])
 
   // ── Stop audio on unmount ─────────────────────────────────────────────────
   useEffect(() => () => {
-    if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = '' }
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); audioRef.current.load() }
   }, [])
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -1143,6 +1146,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     stopVerse()
     if(activeVerse===n)return
     audioRef.current?.pause()
+    setAudioErr(false)
     const audio=new Audio('/api/ayah-audio?s='+surah.n+'&a='+n)
     versePlayer.current=audio
     activate(n)
@@ -1161,7 +1165,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     setProgress(0); setDuration(0)
     // Queue a seek if there's a saved audio position for this surah
     const savedPos = S.get('zk:audiopos')
-    if (savedPos && savedPos.n === s.n && savedPos.time > 3) {
+    if (savedPos && savedPos.reciter === reciter && savedPos.n === s.n && savedPos.time > 3) {
       seekOnLoadRef.current = savedPos.time
     } else {
       seekOnLoadRef.current = null
@@ -1179,13 +1183,17 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       stopVerse()
       if (!a.getAttribute('src') || audioErr) {
         setAudioErr(false)
-        a.dataset.triedBackup = ''
+        if(audioErr && a.currentTime>0) seekOnLoadRef.current=a.currentTime
         // Use server proxy — it forwards with browser-like headers, handles CDN fallbacks
-        a.src = `/api/audio/${surah.n}?reciter=${reciter}`
+        a.src = `/api/audio/${surah.n}?reciter=${reciter}&retry=${audioErr?1:0}`
         a.load()
       }
       setBuffering(true)
-      a.play().catch(() => { setAudioErr(true); setBuffering(false) })
+      const src=a.src
+      a.play().catch(err => {
+        if(err.name==='AbortError'||a.src!==src||a!==audioRef.current)return
+        setAudioErr(true); setBuffering(false)
+      })
     }
   }
 
@@ -1264,7 +1272,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
 
             {/* Nav row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, direction: 'ltr' }}>
-              <button onClick={() => { if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = '' }; setPlaying(false); setView('list') }}
+              <button onClick={() => { if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); audioRef.current.load() }; setPlaying(false); setView('list') }}
                 style={{ background: 'rgba(212,168,67,.1)', border: '1px solid rgba(212,168,67,.22)', color: '#d4a843', borderRadius: 8, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: 'system-ui', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
                 ← {rtl ? 'القائمة' : 'List'}
               </button>
@@ -1303,26 +1311,26 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               {!kidsMode&&(()=>{
                 const hafs    = Object.entries(RECITERS).filter(([,r])=>r.group==='hafs')
                 const tajweed = Object.entries(RECITERS).filter(([,r])=>r.group==='tajweed')
-                const changeReciter = key=>{setReciter(key);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
-                const BtnRow = ({label, items}) => (
+                const changeReciter = key=>{stopVerse();setBuffering(false);setReciter(key);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
+                const renderRow = (label, items) => (
                   <div style={{marginBottom:6}}>
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
                       {items.map(([key,r])=>(
-                        <button key={key} onClick={()=>changeReciter(key)}
+                        <button data-reciter={key} aria-pressed={reciter===key} key={key} disabled={!!available&&!available.includes(key)} onClick={()=>changeReciter(key)}
                           style={{flexShrink:0,background:reciter===key?'rgba(212,168,67,.15)':'transparent',border:`1px solid ${reciter===key?'rgba(212,168,67,.4)':'#1a2e1f'}`,color:reciter===key?'#d4a843':'#7a9082',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
-                          🎙️ {rtl?r.label:r.labelEn}
+                          🎙️ {rtl?r.label:r.labelEn} {available&&!available.includes(key)&&(rtl?'· لا يوجد مصدر':'· No source')}
                         </button>
                       ))}
                     </div>
                   </div>
                 )
-                return (<><BtnRow label={rtl?'حفص':'HAFS'} items={hafs}/><BtnRow label={rtl?'تجويد':'TAJWEED'} items={tajweed}/></>)
+                return (<>{renderRow(rtl?'حفص':'HAFS',hafs)}{renderRow(rtl?'تجويد':'TAJWEED',tajweed)}</>)
               })()}
               <div style={{ color: '#7a9082', fontSize: 10, letterSpacing: 1, fontFamily: 'system-ui', marginBottom: 8, textAlign: 'center' }}>
                 {buffering && !audioErr && <span style={{ color: '#d4a843' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
-                {audioErr && <span style={{ color: '#e07050' }}>⚠ {rtl ? 'الصوت غير متاح' : 'audio unavailable'}</span>}
-                {!buffering && !audioErr && audioPos && audioPos.n === surah.n && progress > 3 && (
+                {audioErr && <span style={{ color: '#e07050' }}>⚠ {rtl ? 'التسجيل غير متاح' : 'Recording unavailable'} <button onClick={togglePlay}>{rtl?'إعادة المحاولة':'Retry'}</button></span>}
+                {!buffering && !audioErr && audioPos && audioPos.reciter===reciter && audioPos.n === surah.n && progress > 3 && (
                   <span style={{ color: '#2d9b6f' }}>⏱ {rtl ? 'استؤنف من '+fmtTime(audioPos.time) : 'resumed from '+fmtTime(audioPos.time)}</span>
                 )}
               </div>
@@ -1341,7 +1349,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                   style={{ background: 'none', border: 'none', color: '#7a9082', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="-10s">⏪</button>
 
                 {/* Play/Pause */}
-                <button onClick={togglePlay}
+                <button data-play-surah="" disabled={!!available&&!available.includes(reciter)} onClick={togglePlay}
                   style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(212,168,67,.15)' : '#d4a843', color: playing ? '#d4a843' : '#060e09', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
                   {buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
                 </button>
@@ -1534,7 +1542,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       </h2>
 
       {/* ── Resume Audio Banner ── shows when there's a paused position saved */}
-      {audioPos && audioPos.time > 3 && (() => {
+      {audioPos && audioPos.reciter===reciter && audioPos.time > 3 && (() => {
         const rs = SURAHS.find(s => s.n === audioPos.n)
         return rs ? (
           <button onClick={() => openSurah(rs)}
@@ -1563,7 +1571,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
             <div style={{ color: '#d4a843', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
             <div style={{ color: '#f0e8d8', fontSize: 15 }}>{lastRead.ar}</div>
             <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>{lastRead.en}</div>
-            {audioPos && audioPos.n === lastRead.n && audioPos.time > 3 && (
+            {audioPos && audioPos.reciter===reciter && audioPos.n === lastRead.n && audioPos.time > 3 && (
               <div style={{ color: '#2d9b6f', fontSize: 10, fontFamily: 'system-ui', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span>⏱</span>
                 <span>{rtl ? `يستأنف عند ${fmtTime(audioPos.time)}` : `Resumes at ${fmtTime(audioPos.time)}`}</span>
@@ -1631,7 +1639,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           const done = completedSurahs.includes(s.n)
           const isLastRead = lastRead?.n === s.n
           return (
-            <button key={s.n} onClick={() => openSurah(s)}
+            <button data-surah={s.n} key={s.n} onClick={() => openSurah(s)}
               style={{ background: isLastRead ? 'rgba(212,168,67,.08)' : done ? 'rgba(45,155,111,.05)' : '#0c1a0f', border: `1px solid ${isLastRead ? 'rgba(212,168,67,.28)' : done ? 'rgba(45,155,111,.2)' : '#1a2e1f'}`, borderRadius: 9, padding: '12px 14px', cursor: 'pointer', textAlign: 'left', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 12, direction: 'ltr' }}>
               {/* Number */}
               <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(212,168,67,.07)', border: '1px solid rgba(212,168,67,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d4a843', fontSize: 13, fontFamily: 'system-ui', fontWeight: 600, flexShrink: 0 }}>
@@ -1642,7 +1650,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ color: done ? 'rgba(240,232,216,.6)' : '#f0e8d8', fontSize: 15 }}>{s.ar}</span>
                   {isLastRead && <span style={{ background: 'rgba(212,168,67,.15)', color: '#d4a843', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', letterSpacing: 1, flexShrink: 0 }}>LAST READ</span>}
-                  {audioPos && audioPos.n === s.n && audioPos.time > 3 && (
+                  {audioPos && audioPos.reciter===reciter && audioPos.n === s.n && audioPos.time > 3 && (
                     <span style={{ background: 'rgba(45,155,111,.14)', color: '#2d9b6f', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', flexShrink: 0 }}>
                       ⏱ {fmtTime(audioPos.time)}
                     </span>
@@ -3067,7 +3075,7 @@ export default function Page() {
         {/* Nav */}
         <nav style={{padding:'10px',flex:1}}>
           {navItems.map(n=>(
-            <button key={n.id} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(212,168,67,.1)':'transparent',color:tab===n.id?'#d4a843':'#7a9082'}}>
+            <button data-tab={n.id} key={n.id} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(212,168,67,.1)':'transparent',color:tab===n.id?'#d4a843':'#7a9082'}}>
               {n.iconLg}
               <span style={{fontSize:13,fontFamily:'system-ui',fontWeight:tab===n.id?600:400}}>{n.label}</span>
               {tab===n.id&&<div style={{marginLeft:'auto',width:3,height:18,background:'#d4a843',borderRadius:2}}/>}
@@ -3115,7 +3123,7 @@ export default function Page() {
       {/* ── BOTTOM NAV (mobile) ── */}
       <nav className="zk-bottom-nav">
         {navItems.map(n=>(
-          <button key={n.id} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'#d4a843':'#7a9082',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
+          <button data-tab={n.id} key={n.id} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'#d4a843':'#7a9082',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
             {n.icon}
             <span style={{fontSize:10,letterSpacing:.2,fontFamily:'system-ui',lineHeight:1,fontWeight:tab===n.id?700:400,marginTop:1}}>{n.label}</span>
             {tab===n.id&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:28,height:3,background:'#d4a843',borderRadius:2}}/>}
