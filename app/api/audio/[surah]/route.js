@@ -17,6 +17,13 @@ const names={
   "banna": "محمود علي البنا",
   "imran": "محمد عمران"
 }
+// Provider edition paths from the Arabic reciters catalog. Keep murattal
+// and mujawwad distinct even when the same person recorded both.
+const editions={
+  dosari:'yasser-dosari/r1',mishary:'mishary-alafasy/r1',lahuni:'mustafa-lahouni/r1',
+  hatem:'hatem-waer/r1',hasan:'hassan-saleh/r1',minshawi:'muhammad-minshawi/r1',
+  minshawi_m:'muhammad-minshawi/r2',banna:'mahmoud-banna/r1'
+}
 const mirrors={
   dosari:['server11.mp3quran.net/yasser'],
   mishary:['server8.mp3quran.net/afs'],
@@ -36,7 +43,8 @@ async function catalog(){
 }
 function sources(key,n,reciters){
   const file=String(n).padStart(3,'0')+'.mp3'
-  const urls=new Set((mirrors[key]||[]).map(host=>'https://'+host+'/'+file))
+  const urls=new Set()
+  if(Object.hasOwn(editions,key))urls.add('https://cdn.mp3quran.net/audio/'+editions[key]+'/'+file)
   try{
     const aliases=[names[key]]
     if(key==='mishary')aliases.push('مشاري العفاسي')
@@ -46,13 +54,14 @@ function sources(key,n,reciters){
       for(const m of r.moshaf){
         const mujawwad=/مجود/.test(normalize(r.name+m.name))||/mujawwad/i.test(m.server)
         if(mujawwad!==(key==='minshawi_m')||!m.surah_list.split(',').map(Number).includes(n))continue
-        if(!/^https:\/\/server\d+\.mp3quran\.net\/[\w./-]+\/$/.test(m.server))continue
+        if(!/^https:\/\/(?:server\d+|cdn)\.mp3quran\.net\/[\w./-]+\/$/.test(m.server))continue
         if(!/حفص/.test(m.name)&&!mujawwad)continue
+        if(key==='minshawi'&&!/مرتل/.test(m.name))continue
         urls.add(m.server+file)
       }
     }
   }catch{}
-  if(key==='mishary'||key==='minshawi')urls.add('https://cdn.islamic.network/quran/audio-surah/128/ar.'+(key==='mishary'?'alafasy':'minshawi')+'/'+n+'.mp3')
+  for(const host of mirrors[key]||[])urls.add('https://'+host+'/'+file)
   return [...urls]
 }
 
