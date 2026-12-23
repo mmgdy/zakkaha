@@ -43,14 +43,15 @@ await mkdir('public',{recursive:true})
 await writeFile('public/audio-results.json',JSON.stringify(report,null,2))
 
 if(process.env.GITHUB_ACTIONS==='true'){
- for(const slug of ['','muhammad-fawzi-al-barbari/','abdul-khaliq-attia/','muhammad-ahmed-imran/']){
+ for(const path of ['ar/surahs/al-fatihah/by/abdul-khaleq-attia','ar/reciters','api/reciters?limit=1000']){
   try{
-   const url='https://etilawa.com/reciters/'+slug
-   const r=await fetch(url,{signal:AbortSignal.timeout(9000)})
-   const html=await r.text()
-   const links=[...html.matchAll(/href="([^"]+)"[^>]*>([^<]+)/g)]
-   console.log('SOURCE',slug,r.status,html.length,JSON.stringify(links.filter(m=>slug?/الفاتحة|البقرة|حفص|يوسف|آل عمران/.test(m[2]):/خليف|سباعي|سيوفي|سالم عامر|رمضان/.test(m[2])).slice(0,8).map(m=>m.slice(1))))
-   console.log('MP3',slug,html.match(/https:[^"'< ]+\.mp3/g)?.slice(0,2))
+    const res=await fetch('https://way2quran.com/'+path,{signal:AbortSignal.timeout(12000)})
+    const html=await res.text()
+    console.log('WAY',path,res.status,html.length,JSON.stringify([...new Set(html.match(/https:[^"<>\\ ]{1,240}\.mp3/g))].slice(0,3)))
+    for(const term of ['خليف','سباعي','السيوفي','سالم عامر','البربري','عبد الخالق عطية','عمران','attia','barbari']){
+      const i=html.indexOf(term)
+      if(i>=0)console.log('MATCH',term,html.slice(i-100,i+125))
+    }
   }catch(e){console.log(e.message)}
  }
 }
