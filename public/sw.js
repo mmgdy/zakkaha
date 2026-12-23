@@ -32,6 +32,10 @@ self.addEventListener('activate', e => {
 // ── FETCH — network first, Quran cache fallback ───────────────────────────────
 self.addEventListener('fetch', e => {
   const url = e.request.url
+  // Preserve native media range requests and browser cancellation on source changes.
+  const target = new URL(url)
+  if (target.origin === self.location.origin &&
+      (target.pathname.startsWith('/api/audio/') || target.pathname === '/api/ayah-audio')) return
 
   // Quran API requests → cache indefinitely (text doesn't change)
   // Cache our own Quran proxy routes (/api/quran/*)  
