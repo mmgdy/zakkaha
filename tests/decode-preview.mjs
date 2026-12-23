@@ -1,0 +1,42 @@
+import {readFile,writeFile,mkdir,mkdtemp} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {tmpdir} from 'node:os'
+if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='preview/reciter-health-1223')process.exit(0)
+const dir=await mkdtemp(tmpdir()+'/decode-')
+execFileSync('npm',['install','--prefix',dir,'--ignore-scripts','--no-audit','--no-fund','mpg123-decoder@1.0.2'],{stdio:'inherit'})
+const {MPEGDecoder}=await import(dir+'/node_modules/mpg123-decoder/index.js')
+const source=await readFile('app/api/audio/[surah]/route.js','utf8')
+await writeFile(dir+'/route.mjs',source+'\nexport {names,catalog,sources}')
+const {names,catalog,sources}=await import(dir+'/route.mjs')
+const list=await catalog()
+async function probe(url){
+  const decoder=new MPEGDecoder()
+  await decoder.ready
+  try{
+    const res=await fetch(url,{headers:{Range:'bytes=0-524287'},signal:AbortSignal.timeout(15000)})
+    if(!res.ok){await res.body?.cancel();return {url,status:res.status,pass:false}}
+    const chunks=[]
+    let size=0
+    for await(const chunk of res.body){chunks.push(chunk);size+=chunk.length;if(size>=524288)break}
+    const {channelData,sampleRate,samplesDecoded}=decoder.decode(Buffer.concat(chunks))
+    const seconds=samplesDecoded/sampleRate
+    const rms=Math.sqrt(channelData[0].reduce((a,x)=>a+x*x,0)/samplesDecoded)
+    return {url,status:res.status,seconds,rms,pass:seconds>=2&&rms>0.0001}
+  }catch(e){return {url,pass:false,error:e.name}}
+  finally{decoder.free()}
+}
+const rows=[]
+const tasks=Object.keys(names).map(key=>[key,1]).concat([['hatem',114],['mishary',2],['minshawi',36]])
+async function worker(){
+  while(tasks.length){
+    const [key,n]=tasks.shift()
+    const attempts=[]
+    for(const url of sources(key,n,list))attempts.push(await probe(url))
+    rows.push({key,n,attempts,pass:attempts.some(a=>a.pass)})
+  }
+}
+await Promise.all(Array.from({length:4},worker))
+const report={commit:process.env.VERCEL_GIT_COMMIT_SHA,catalogSize:list.length,rows}
+console.log(JSON.stringify(report))
+await mkdir('public',{recursive:true})
+await writeFile('public/audio-results.json',JSON.stringify(report,null,2))
