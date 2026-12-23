@@ -1312,7 +1312,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 const hafs    = Object.entries(RECITERS).filter(([,r])=>r.group==='hafs')
                 const tajweed = Object.entries(RECITERS).filter(([,r])=>r.group==='tajweed')
                 const changeReciter = key=>{stopVerse();setBuffering(false);setReciter(key);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
-                const BtnRow = ({label, items}) => (
+                const renderRow = (label, items) => (
                   <div style={{marginBottom:6}}>
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
@@ -1325,7 +1325,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                     </div>
                   </div>
                 )
-                return (<><BtnRow label={rtl?'حفص':'HAFS'} items={hafs}/><BtnRow label={rtl?'تجويد':'TAJWEED'} items={tajweed}/></>)
+                return (<>{renderRow(rtl?'حفص':'HAFS',hafs)}{renderRow(rtl?'تجويد':'TAJWEED',tajweed)}</>)
               })()}
               <div style={{ color: '#7a9082', fontSize: 10, letterSpacing: 1, fontFamily: 'system-ui', marginBottom: 8, textAlign: 'center' }}>
                 {buffering && !audioErr && <span style={{ color: '#d4a843' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
