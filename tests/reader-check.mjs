@@ -14,19 +14,52 @@ try{
     check(path,!!(d?.text||d?.length===6236||d?.ayahs?.length))
   }
   for(const path of ['/api/mentor','/api/payment'])check(path,(await fetch(base+path,{method:'POST',body:'{}'})).status===400)
+  const keys=["dosari","mishary","lahuni","hatem","hasan","ramadan","sibaei","atiya","barbari","salem","siofi","minshawi","minshawi_m","banna","imran"]
   const play=async path=>page.evaluate(async path=>{
     const a=window.testAudio??=new Audio()
     a.pause();a.src=path
     try{
       await Promise.race([a.play(),new Promise((_,reject)=>setTimeout(reject,16000))])
-      await new Promise(r=>setTimeout(r,850))
-      return a.currentTime>0.2&&!a.error
+      const ctx=window.ctx??=new AudioContext()
+      await ctx.resume()
+      if(!window.an){
+        const node=ctx.createMediaElementSource(a)
+        window.an=ctx.createAnalyser()
+        node.connect(window.an);window.an.connect(ctx.destination)
+      }
+      const samples=new Float32Array(window.an.fftSize)
+      for(let i=0;i<35;i++){
+        await new Promise(r=>setTimeout(r,120))
+        window.an.getFloatTimeDomainData(samples)
+        if(a.currentTime>0.25&&!a.error&&samples.some(x=>Math.abs(x)>0.001))return true
+      }
+      return false
     }catch{return false}finally{a.pause();a.removeAttribute('src');a.load()}
   },path)
-  for(const key of ["dosari","mishary","lahuni","hatem","hasan","ramadan","sibaei","atiya","barbari","salem","siofi","minshawi","minshawi_m","banna","imran"]){
+  for(const key of keys){
     const path='/api/audio/1?reciter='+key
     check(path,await play(path))
     check(path+' retry',await play(path+'&retry=1'))
+    for(const n of [2,114])check(key+' surah '+n,await play('/api/audio/'+n+'?reciter='+key))
   }
   for(const path of ['/api/audio/2?reciter=mishary','/api/audio/114?reciter=hatem','/api/ayah-audio?s=1&a=1','/api/ayah-audio?s=2&a=255','/api/ayah-audio?s=114&a=6'])check(path,await play(path))
+  await page.evaluate(()=>localStorage.setItem('zk:user',JSON.stringify({name:'Test',focusArea:'prayer',joinDate:'2026-12-01',streak:0,xp:10,totalCheckIns:0})))
+  page.setDefaultTimeout(10000)
+  page.on('pageerror',e=>console.log('UI ERROR',e.message))
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.locator('[data-tab=quran]:visible').first().click()
+  await page.locator('[data-surah="1"]').click()
+  for(const key of keys){
+    const btn=page.locator('[data-reciter="'+key+'"]')
+    try{
+      if(await btn.isDisabled()){check('UI unavailable '+key,false);continue}
+      await btn.click()
+      await page.locator('[data-play-surah]').click()
+      await page.waitForFunction(k=>{
+        const a=document.querySelector('audio')
+        return a&&!a.paused&&!a.error&&a.currentTime>.4&&new URL(a.src).searchParams.get('reciter')===k
+      },key,{timeout:18000})
+      check('UI switch '+key,true)
+    }catch(e){check('UI switch '+key,false);console.log(e.message.slice(0,130))}
+  }
 }finally{await browser.close();server.kill()}
