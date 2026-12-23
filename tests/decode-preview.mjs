@@ -41,3 +41,16 @@ const report={commit:process.env.VERCEL_GIT_COMMIT_SHA,catalogSize:list.length,r
 console.log('catalog size',list.length);for(const row of rows)console.log('DECODE',JSON.stringify(row))
 await mkdir('public',{recursive:true})
 await writeFile('public/audio-results.json',JSON.stringify(report,null,2))
+
+if(process.env.GITHUB_ACTIONS==='true'){
+ for(const slug of ['','muhammad-fawzi-al-barbari/','abdul-khaliq-attia/','muhammad-ahmed-imran/']){
+  try{
+   const url='https://etilawa.com/reciters/'+slug
+   const r=await fetch(url,{signal:AbortSignal.timeout(9000)})
+   const html=await r.text()
+   const links=[...html.matchAll(/href="([^"]+)"[^>]*>([^<]+)/g)]
+   console.log('SOURCE',slug,r.status,html.length,JSON.stringify(links.filter(m=>slug?/الفاتحة|البقرة|حفص|يوسف|آل عمران/.test(m[2]):/خليف|سباعي|سيوفي|سالم عامر|رمضان/.test(m[2])).slice(0,8).map(m=>m.slice(1))))
+   console.log('MP3',slug,html.match(/https:[^"'< ]+\.mp3/g)?.slice(0,2))
+  }catch(e){console.log(e.message)}
+ }
+}
