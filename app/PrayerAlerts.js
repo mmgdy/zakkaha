@@ -38,24 +38,47 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       status('')
     },fail,{timeout:15000})
   }
+  const [loading,setLoading]=useState(false)
+  function release(){
+    const player=audio.current
+    audio.current=null
+    if(!player)return
+    player.onplaying=player.onended=player.onerror=null
+    player.pause()
+    player.removeAttribute('src')
+    player.load()
+  }
   function stop(){
-    audio.current?.pause()
+    release()
     setPlaying(false)
+    setLoading(false)
   }
   function play(){
     if(!settings.voice)return
-    const player=audio.current ||= new Audio()
-    player.src='https://cdn.aladhan.com/audio/adhans/a'+settings.voice+'.mp3'
-    player.onended=()=>setPlaying(false)
-    setPlaying(true)
+    release()
+    const player=new Audio()
+    audio.current=player
+    setLoading(true)
+    setPlaying(false)
     status('')
-    player.play().catch(e=>{
-      if(e.name==='AbortError')return
-      setPlaying(false)
-      status(ar('تعذر تشغيل الأذان. جرّب الصوت وتأكد من السماح بالتشغيل.','Playback failed. Preview the audio and allow playback.'))
-    })
+    function failed(error){
+      if(audio.current!==player)return
+      const denied=error?.name==='NotAllowedError'
+      const invalid=player.error?.code===3
+      stop()
+      status(denied
+        ?ar('منع المتصفح تشغيل الصوت. اسمح بالصوت لهذا الموقع ثم اضغط «جرّب الأذان».','Playback blocked. Allow sound for this site, then tap Preview adhan.')
+        :invalid
+          ?ar('تعذّر قراءة التسجيل. جرّب صوتًا آخر.','Unable to decode the recording. Try another voice.')
+          :ar('تعذّر تحميل الأذان. تحقق من الاتصال ثم أعد المحاولة.','Could not load the adhan. Check your connection and retry.'))
+    }
+    player.onplaying=()=>{setLoading(false);setPlaying(true)}
+    player.onended=stop
+    player.onerror=failed
+    player.src='/adhan/a'+settings.voice+'.mp3'
+    player.play().catch(failed)
   }
-  useEffect(()=>()=>audio.current?.pause(),[])
+  useEffect(()=>release,[])
   useEffect(()=>{
     if(!active || !settings.coords)return
     let day,rows
@@ -139,14 +162,14 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       </table>
     </>}
     <div style={line}>
-      <select aria-label={ar('صوت المؤذن','Adhan voice')} style={control} value={settings.voice} onChange={e=>{stop();update({voice:Number(e.target.value)})}}>
+      <select aria-label={ar('صوت المؤذن','Adhan voice')} style={control} value={settings.voice} onChange={e=>{stop();status('');update({voice:Number(e.target.value)})}}>
         {[1,2,3,0].map(n=><option key={n} value={n}>{n?ar('صوت المؤذن ','Adhan voice ')+n:ar('إشعار فقط','Notification only')}</option>)}
       </select>
-      {!!settings.voice && <button style={control} onClick={playing?stop:play}>{playing?ar('إيقاف','Stop'):ar('جرّب الأذان','Preview adhan')}</button>}
+      {!!settings.voice && <button style={control} onClick={loading||playing?stop:play}>{loading?ar('إلغاء التحميل','Cancel loading'):playing?ar('إيقاف','Stop'):ar('جرّب الأذان','Preview adhan')}</button>}
     </div>
     {permission!=='granted' && <button style={{...control,marginBlock:10}} onClick={request}>{permission==='denied'?ar('اسمح بالإشعارات من إعدادات المتصفح','Allow notifications in browser settings'):ar('تفعيل الإشعارات','Enable notifications')}</button>}
     <p style={{color:'var(--muted)',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
     {message && <div role="status" style={{color:'var(--error)'}}>{message}</div>}
   </details>
-  return {panel,upcoming,stopButton:playing && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
+  return {panel,upcoming,stopButton:(loading||playing) && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
 }
