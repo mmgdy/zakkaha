@@ -99,12 +99,13 @@ const PWA = {
           body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
           tag: tag || 'zakkaha', vibrate: [200,100,200],
           data: { url: url || '/' }, requireInteraction: false,
+          silent: false, renotify: true,
         })
         return true
       }
     } catch {}
     // Fallback: direct Notification API (desktop browsers)
-    try { new Notification(title, { body, icon:'/icons/icon-192.png', tag:tag||'zakkaha' }) } catch {}
+    try { new Notification(title, { body, icon:'/icons/icon-192.png', tag:tag||'zakkaha', silent:false, renotify:true }) } catch {}
     return false
   },
   // Schedule a local notification — timers live in page thread
@@ -449,19 +450,23 @@ function Onboarding({lang,setLang,onComplete}) {
 
 // ── HOME TAB ──────────────────────────────────────────────────────────────────
 
-// ── DORAR.NET JSONP helper ────────────────────────────────────────────────────
-// dorar.net blocks server-side fetches (403). Their API only works client-side
-// via JSONP. We inject a <script> tag to get the data from the browser.
-function fetchDorarJSONP(keyword, limit = 3) {
+async function fetchDorar(keyword, limit = 10) {
+  try {
+    const res = await fetch('/api/hadith?search=1&q='+encodeURIComponent(keyword))
+    if (res.ok) return (await res.json()).slice(0,limit)
+  } catch {}
+  // Older public endpoint for installations without a token.
+
   return new Promise((resolve) => {
-    if (!keyword || typeof window === 'undefined') { resolve([]); return }
+    if (!keyword || typeof window === 'undefined') { resolve(null); return }
     const cbName = 'dorarCb_' + Date.now()
     const script = document.createElement('script')
     const cleanup = () => { try { document.head.removeChild(script) } catch {} delete window[cbName] }
-    const timer = setTimeout(() => { cleanup(); resolve([]) }, 7000)
+    const timer = setTimeout(() => { cleanup(); resolve(null) }, 7000)
     window[cbName] = (data) => {
       clearTimeout(timer); cleanup()
-      const raw = (data?.ahadith || []).slice(0, limit)
+      if (!Array.isArray(data?.ahadith)) return resolve(null)
+      const raw = data.ahadith.slice(0, limit)
       resolve(raw.map(h => ({
         id:       h.id       || '',
         text:     (h.th || h.matn || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim(),
@@ -472,7 +477,7 @@ function fetchDorarJSONP(keyword, limit = 3) {
       })).filter(h => h.text.length > 15))
     }
     script.src = `https://dorar.net/dorar_api.json?skey=${encodeURIComponent(keyword)}&callback=${cbName}`
-    script.onerror = () => { clearTimeout(timer); cleanup(); resolve([]) }
+    script.onerror = () => { clearTimeout(timer); cleanup(); resolve(null) }
     document.head.appendChild(script)
   })
 }
@@ -497,8 +502,8 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
     const cached = S.get(cacheKey)
     if (cached) { setDailyHadith(cached); return }
     const kw = FOCUS_KW[user.focusArea] || 'الإخلاص'
-    fetchDorarJSONP(kw, 3).then(list => {
-      if (list.length) {
+    fetchDorar(kw, 3).then(list => {
+      if (list?.length) {
         const h = list[new Date().getDay() % list.length]
         setDailyHadith(h); S.set(cacheKey, h)
       }
@@ -507,10 +512,9 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
 
   async function verifyHadith() {
     if (!verifyText.trim()) return
-    setVerifyLoading(true); setVerifyResult(null)
-    const keywords = verifyText.trim().split(/\s+/).slice(0,5).join(' ')
-    const list = await fetchDorarJSONP(keywords, 5)
-    setVerifyResult(list)
+    setVerifyLoading(true)
+    setVerifyResult(null)
+    setVerifyResult((await fetchDorar(verifyText.trim())) ?? false)
     setVerifyLoading(false)
   }
 
@@ -705,7 +709,7 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
           {hadithCheckerOpen && (
             <div style={{marginTop:12,direction:'rtl'}}>
               <textarea
-                value={verifyText} onChange={e=>setVerifyText(e.target.value)}
+                disabled={verifyLoading} value={verifyText} onChange={e=>setVerifyText(e.target.value)}
                 placeholder={rtl?'الصق نص الحديث هنا...':'Paste hadith text here...'}
                 rows={3} dir="rtl"
                 style={{width:'100%',background:'rgba(255,255,255,.04)',border:'1px solid #1a2e1f',color:'#f0e8d8',padding:'10px 12px',borderRadius:8,fontSize:13,fontFamily:"'Amiri',Georgia,serif",resize:'none',outline:'none',boxSizing:'border-box',lineHeight:1.8}}
@@ -717,14 +721,17 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
 
               {verifyResult !== null && (
                 <div style={{marginTop:10}}>
-                  {verifyResult.length === 0 ? (
+                  {verifyResult === false ? (
+                    <div style={{color:'#d4a843'}}>{rtl?'تعذّر الاتصال. افتح البحث الكامل أدناه.':'Search unavailable. Open the full search below.'}</div>
+                  ) : verifyResult.length === 0 ? (
+
                     <div style={{color:'#e07050',fontSize:12,fontFamily:'system-ui',padding:'8px 0'}}>
-                      {rtl?'⚠ لم يُعثر على هذا الحديث في قاعدة الدرر السنية':'⚠ Hadith not found in Dorar database'}
+                      {rtl?'لا توجد نتائج مطابقة. جرّب كلمات أقل.':'No matches. Try fewer words.'}
                     </div>
                   ) : verifyResult.map((h,i) => (
                     <div key={i} style={{background:'rgba(45,155,111,.05)',border:'1px solid #1a2e1f',borderRadius:8,padding:'10px 12px',marginBottom:6}}>
                       <div style={{color:'#e8dfc8',fontSize:13,lineHeight:1.8,fontFamily:"'Amiri',Georgia,serif",marginBottom:6,direction:'rtl',textAlign:'right'}}>
-                        {h.text.slice(0,200)}{h.text.length>200?'...':''}
+                        {h.text}
                       </div>
                       <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
                         {h.grade&&(
@@ -736,9 +743,14 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
                         )}
                         {h.source&&<span style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{h.source}</span>}
                       </div>
+                      <div style={{display:'flex',gap:12,flexWrap:'wrap',fontSize:13,color:'#d4a843'}}>
+                        {h.narrator}
+                        {[[h.dorarUrl,rtl?'المصدر':'Source'],[h.services?.sharh,rtl?'الشرح':'Explanation'],[h.services?.similar,rtl?'أحاديث مشابهة':'Similar'],[h.services?.osoul,rtl?'الأصول':'Origins']].map(([url,label]) =>
+                          url?.startsWith('https://dorar.net/') && <a key={label} style={{color:'inherit'}} href={url} target="_blank" rel="noreferrer">{label}</a>)}
+                      </div>
                     </div>
                   ))}
-                  <a href={`https://dorar.net/hadith/search?skey=${encodeURIComponent(verifyText.slice(0,30))}`} target="_blank" rel="noreferrer"
+                  <a href={`https://dorar.net/hadith/search?skey=${encodeURIComponent(verifyText.trim())}`} target="_blank" rel="noreferrer"
                     style={{display:'flex',alignItems:'center',gap:5,color:'#2d9b6f',fontSize:11,fontFamily:'system-ui',textDecoration:'none',marginTop:6}}>
                     <IcGlobe s={12}/> {rtl?'تفصيل أكثر على الدرر السنية':'Full results on Dorar.net'}
                   </a>
@@ -768,14 +780,14 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
 // ── AYAH ROW ─────────────────────────────────────────────────────────────────
 // Supports: normal | learn mode (tafsir) | kids mode (interactive)
 const AyahRow = React.forwardRef(function AyahRow(
-  { a, surahN, learnMode, kidsMode, lang, isLastRead, onRead }, ref
+  { a, surahN, onListen, active, failed, learnMode, kidsMode, lang, isLastRead, onRead }, ref
 ) {
   const [tafsir,    setTafsir]    = useState(null)
   const [tafsirLoad,setTafsirLoad]= useState(false)
   const [translation, setTrans]   = useState(null)
   const [transLoad,   setTransLoad] = useState(false)
   const [kidsRead,  setKidsRead]  = useState(false)
-  const [kidsAudio, setKidsAudio] = useState(null)
+
   const rtl = lang === 'ar'
 
   // ── Tafsir (learn mode) — via server proxy ──────────────────────────────
@@ -805,14 +817,9 @@ const AyahRow = React.forwardRef(function AyahRow(
   }
   useEffect(() => { if (kidsMode) fetchTranslation() }, [kidsMode])
 
-  // ── Kids audio — via server proxy (everyayah.com blocked by browser CSP) ─
-  function playAyahAudio() {
-    if (kidsAudio) { kidsAudio.pause(); kidsAudio.currentTime = 0 }
-    const audio = new Audio(`/api/ayah-audio?s=${surahN}&a=${a.n}`)
-    audio.onerror = () => console.warn('[KidsAudio] failed')
-    setKidsAudio(audio)
-    audio.play().catch(() => {})
-  }
+  const listen = <><button onClick={()=>onListen(a.n)} style={{color:'#d4a843',background:'#212519',border:'1px solid #564824',padding:'8px 14px',borderRadius:10,cursor:'pointer'}}>
+    {active ? (rtl?'■ إيقاف':'■ Stop') : (rtl?'▶ استمع':'▶ Listen')}
+  </button>{failed && <span role="alert" style={{color:"#e5ad80"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}</>
 
   // ── Kids mode: mark ayah read ─────────────────────────────────────────
   function markKidsRead() {
@@ -854,10 +861,8 @@ const AyahRow = React.forwardRef(function AyahRow(
 
         {/* Action buttons */}
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={playAyahAudio}
-            style={{ flex: 1, background: 'rgba(212,168,67,.12)', border: '1px solid rgba(212,168,67,.3)', color: '#d4a843', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'system-ui', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600 }}>
-            🔊 {rtl ? 'استمع' : 'Listen'}
-          </button>
+          {listen}
+
           <button onClick={markKidsRead} disabled={kidsRead}
             style={{ flex: 1, background: kidsRead ? 'rgba(45,155,111,.15)' : '#2d9b6f', border: 'none', color: kidsRead ? '#2d9b6f' : '#fff', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'system-ui', cursor: kidsRead ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600, transition: 'all .2s' }}>
             {kidsRead ? '⭐ ' + (rtl ? 'أحسنت!' : 'Done!') : '✓ ' + (rtl ? 'حفظت الآية' : 'Got it!')}
@@ -886,7 +891,7 @@ const AyahRow = React.forwardRef(function AyahRow(
         </div>
       )}
 
-      {/* Ayah text */}
+      {listen}
       <div style={{ fontSize: 23, lineHeight: 2.3, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri', 'Scheherazade New', Georgia, serif" }}
         onClick={onRead}>
         {a.text}
@@ -979,6 +984,33 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const [buffering, setBuffering]    = useState(false)
   const [audioErr,  setAudioErr]     = useState(false)
   const [progress,  setProgress]     = useState(0)
+  const clip = useRef(null)
+  const [activeVerse,setActiveVerse] = useState(null)
+  const [clipError,setClipError] = useState(false)
+  function stopVerse() {
+    const previous = clip.current
+    clip.current = null
+    previous?.pause()
+    setActiveVerse(null)
+    setClipError(false)
+  }
+  useEffect(() => () => stopVerse(), [surah,reciter,view])
+  function listenVerse(n) {
+    stopVerse()
+    if (activeVerse === n) return
+    audioRef.current?.pause()
+    const player = new Audio('/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+encodeURIComponent(reciter))
+    clip.current = player
+    setActiveVerse(n)
+    player.onended = () => { if (clip.current === player) stopVerse() }
+    const fail = () => {
+      if (clip.current !== player) return
+      stopVerse()
+      setClipError(n)
+    }
+    player.onerror = fail
+    player.play().catch(fail)
+  }
   const [duration,  setDuration]     = useState(0)
 
   // Khatma: completedSurahs is array of surah numbers (1–114)
@@ -1081,6 +1113,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   }
 
   function togglePlay() {
+    stopVerse()
     const a = audioRef.current
     if (!a) return
     if (playing) {
@@ -1305,7 +1338,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           )}
 
           {!loadText && ayahs.map(a => (
-            <AyahRow
+            <AyahRow onListen={listenVerse} active={activeVerse===a.n} failed={clipError===a.n}
               key={a.n} a={a} surahN={surah.n}
               learnMode={learnMode} kidsMode={kidsMode} lang={lang}
               isLastRead={lastAyah[surah.n] === a.n}
@@ -1880,8 +1913,8 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
   async function searchHadith() {
     if (!hadithQ.trim()) return
     setHadithLoad(true); setHadithRes(null)
-    const results = await fetchDorarJSONP(hadithQ, 5)
-    setHadithRes(results)
+    const results = await fetchDorar(hadithQ, 5)
+    setHadithRes(results || [])
     setHadithLoad(false)
   }
 
@@ -2348,8 +2381,8 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
     async function loadNawawi(idx) {
     setNawawiLoad(true); setNawawiH(null)
     const term    = NAWAWI_TERMS[idx % NAWAWI_TERMS.length]
-    const results = await fetchDorarJSONP(term, 1)
-    setNawawiH(results[0] || null)
+    const results = await fetchDorar(term, 1)
+    setNawawiH(results?.[0] || null)
     setNawawiLoad(false)
   }
 
@@ -2639,7 +2672,10 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
     if (navigator.share) navigator.share({title:cat.label, url:cat.url, text}).catch(()=>{})
     else navigator.clipboard?.writeText(text).catch(()=>{})
   }
-
+  const [videos,setVideos] = useState([])
+  useEffect(()=>{
+    fetch('/api/dorar-videos').then(r=>r.json()).then(setVideos).catch(()=>{})
+  },[])
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
       {/* Header */}
@@ -2652,7 +2688,10 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
           ?'علماء موثوقون · محتوى شرعي أصيل من الدرر السنية · اضغط على أي فئة لفتحها'
           :'Trusted scholars · Authentic Islamic content from Dorar.net · Tap any category to open it'}
       </p>
-
+      <div style={{display:'grid',gap:10,marginBottom:20}}>
+        <a style={{color:'#d4a843'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
+        {videos.map(v=><a key={v.id} dir="auto" style={{color:'#f0e8d8',background:'#102117',padding:12,borderRadius:10,textDecoration:'none'}} href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer">▶ {v.title}</a>)}
+      </div>
       {/* Category cards — open directly in browser (no iframe — dorar.net blocks embedding) */}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}} className="g2">
         {categories.map(cat => (

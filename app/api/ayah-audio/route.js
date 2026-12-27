@@ -1,26 +1,25 @@
-// /api/ayah-audio — Server-side proxy for individual ayah audio (kids mode)
-// everyayah.com blocks direct browser fetches via CORS, proxy bypasses it
-
+import { SURAHS } from '../../../lib/surahs'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
-  const surah = parseInt(searchParams.get('s') || '1')
-  const ayah  = parseInt(searchParams.get('a') || '1')
-
-  if (!surah || surah < 1 || surah > 114 || !ayah || ayah < 1)
+  const surah = Number(searchParams.get('s'))
+  const ayah = Number(searchParams.get('a'))
+  if (!SURAHS[surah-1] || !Number.isInteger(ayah) || ayah < 1 || ayah > SURAHS[surah-1].ayahs)
     return new Response('Invalid params', { status: 400 })
 
-  const padS = String(surah).padStart(3, '0')
-  const padA = String(ayah).padStart(3, '0')
-
-  const urls = [
-    `https://everyayah.com/data/Yasser_Ad-Dossary_128kbps/${padS}${padA}.mp3`,
-    `https://everyayah.com/data/AbdulSamad_64kbps_QuranExplorer.Com/${padS}${padA}.mp3`,
-    `https://everyayah.com/data/Alafasy_128kbps/${padS}${padA}.mp3`,
-    `https://everyayah.com/data/MinshawiFull_mujawwad_Suras/${padS}${padA}.mp3`,
-  ]
+  const recordings = {
+    dosari: ['Yasser_Ad-Dussary_128kbps'],
+    mishary: ['Alafasy_128kbps', 'Alafasy_64kbps'],
+    minshawi: ['Minshawy_Murattal_128kbps'],
+    minshawi_m: ['Minshawy_Mujawwad_192kbps', 'Minshawy_Mujawwad_64kbps'],
+    banna: ['mahmoud_ali_al_banna_32kbps']
+  }
+  const folders = recordings[searchParams.get('reciter') || 'dosari']
+  if (!Array.isArray(folders)) return new Response('Surah only', {status:404})
+  const name = [surah, ayah].map(n => String(n).padStart(3,'0')).join('')
+  const urls = folders.map(folder => 'https://everyayah.com/data/'+folder+'/'+name+'.mp3')
 
   const fetchHeaders = {
     'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15',

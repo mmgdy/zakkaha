@@ -82,6 +82,8 @@ self.addEventListener('push', e => {
       data:    { url: data.url || '/' },
       actions: data.actions || [],
       requireInteraction: data.requireInteraction || false,
+      silent: false,
+      renotify: true,
     })
   )
 })
@@ -120,6 +122,8 @@ self.addEventListener('message', e => {
         vibrate: [200, 100, 200],
         data:    { url: url || '/' },
         requireInteraction: false,
+        silent: false,
+        renotify: true,
       })
     )
   }
@@ -130,6 +134,7 @@ self.addEventListener('message', e => {
       self.registration.showNotification(n.title || 'زكّاها', {
         body: n.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
         tag: n.tag || 'zakkaha', vibrate: [200,100,200], data: { url: n.url || '/' },
+        silent: false, renotify: true,
       })
     )
   }
