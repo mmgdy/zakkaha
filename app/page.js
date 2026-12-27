@@ -1,4 +1,5 @@
 'use client'
+import {usePrayerAlerts} from './PrayerAlerts'
 import React, { useState, useEffect, useRef } from 'react'
 import { t } from '../lib/i18n'
 import { FOCUS_AREAS, CHALLENGES_DATA, BADGES_DATA, JOURNAL_PROMPTS, getLevelInfo, todayStr, yesterdayStr, fmtDate, SITE_URL } from '../lib/constants'
@@ -63,6 +64,25 @@ const IslamicCal = {
 }
 
 // ── SERVICE WORKER + PWA ───────────────────────────────────────────────────
+function speakReminder(preview = false, onError = () => {}) {
+  if (!preview && S.get('zk:spokenReminder') === false) return
+  try {
+    const synth = window.speechSynthesis
+    if (!synth || !window.SpeechSynthesisUtterance) return onError()
+    if (synth.speaking || synth.pending) return
+    const voices = synth.getVoices()
+    const arabic = voices.filter(v => /^ar([-_]|$)/i.test(v.lang))
+    if (voices.length && !arabic.length) return onError()
+    const phrase = new SpeechSynthesisUtterance('صَلِّ عَلَى مُحَمَّد')
+    const voice = arabic.find(v => v.lang === 'ar-EG') || arabic[0]
+    if (voice) phrase.voice = voice
+    phrase.lang = voice?.lang || 'ar-EG'
+    phrase.rate = 0.9
+    phrase.onerror = onError
+    synth.speak(phrase)
+  } catch { onError() }
+}
+
 const PWA = {
   registerSW: async () => {
     if (typeof window==='undefined'||!('serviceWorker' in navigator)) return null
@@ -89,6 +109,7 @@ const PWA = {
   // Show a notification immediately via SW (works on iOS PWA + Android)
   showNotif: async (title, body, tag, url) => {
     if (typeof window === 'undefined') return
+    if (tag !== "enable" && !tag?.endsWith("-adhan")) speakReminder()
     try {
       const reg = await Promise.race([
         navigator.serviceWorker.ready,
@@ -132,17 +153,6 @@ async function fetchNotifMsg(type, lang, userName, streak, extra='') {
   } catch { return null }
 }
 
-// Prayer time offsets from midnight (hours) — user can adjust in settings
-// These are approximate — a full app would use the user's location + sun calc
-const PRAYER_TIMES = {
-  fajr:    5.0,   // 5:00 AM
-  dhuhr:   12.25, // 12:15 PM
-  asr:     15.5,  // 3:30 PM
-  maghrib: 18.0,  // 6:00 PM (approximate — varies by season)
-  isha:    20.0,  // 8:00 PM
-}
-
-// Built-in fallback messages (used when AI API is unavailable)
 const NOTIF_FALLBACKS = {
   ar: {
     fajr:    n=>`${n}، الفجر ينادي 🌅 الصلاة خير من النوم — أجب النداء`,
@@ -219,19 +229,8 @@ function scheduleAllNotifications(lang, user) {
     INSTANT_MSG, 'enable', '/?tab=adhkar'
   )
 
-  // ── Schedule prayers with built-in messages (instant, no API call) ────
-  const prayers = [
-    { id:'fajr',    type:'fajr',    title:ar?'🌅 وقت الفجر':'🌅 Fajr Time',       h:PRAYER_TIMES.fajr    },
-    { id:'dhuhr',   type:'dhuhr',   title:ar?'☀️ وقت الظهر':'☀️ Dhuhr Time',     h:PRAYER_TIMES.dhuhr   },
-    { id:'asr',     type:'asr',     title:ar?'🌤 وقت العصر':'🌤 Asr Time',         h:PRAYER_TIMES.asr     },
-    { id:'maghrib', type:'maghrib', title:ar?'🌅 وقت المغرب':'🌅 Maghrib Time',   h:PRAYER_TIMES.maghrib },
-    { id:'isha',    type:'isha',    title:ar?'🌙 وقت العشاء':'🌙 Isha Time',       h:PRAYER_TIMES.isha    },
-  ]
   const msgs = NOTIF_FALLBACKS[lang] || NOTIF_FALLBACKS.en
-  prayers.forEach(p => {
-    const body = (msgs[p.type] || msgs.general)(name, streak)
-    PWA.scheduleNotif(p.id, msUntilHour(p.h), p.title, body, p.id, '/?tab=adhkar')
-  })
+
 
   // Adhkar reminders
   PWA.scheduleNotif('adhkar_m', msUntilHour(6.5),  ar?'📿 أذكار الصباح':'📿 Morning Adhkar', msgs.adhkar_m(name), 'adhkar_m', '/?tab=adhkar')
@@ -267,15 +266,7 @@ function scheduleAllNotifications(lang, user) {
 
   S.set('zk:notif-scheduled', new Date().toDateString())
 
-  // ── Enhance with AI messages in background (non-blocking) ────────────────
-  setTimeout(async () => {
-    try {
-      for (const p of prayers) {
-        const aiMsg = await getNotifMsg(p.type, lang, name, streak)
-        if (aiMsg) PWA.scheduleNotif(p.id, msUntilHour(p.h), p.title, aiMsg, p.id, '/?tab=adhkar')
-      }
-    } catch {}
-  }, 2000)
+
 }
 
 // ── ICONS ─────────────────────────────────────────────────────────────────────
@@ -482,7 +473,7 @@ async function fetchDorar(keyword, limit = 10) {
   })
 }
 
-function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
+function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
   const lv=getLevelInfo(user.xp), rtl=lang==='ar'
   const xpPct=Math.min((user.xp/lv.next)*100,100)
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
@@ -662,6 +653,7 @@ function HomeTab({user,lang,logs,journals,challenges,badges,checkInDone,doCheckI
           <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.5}}>{verse.en} — {verse.ref}</div>
         </Card>
 
+        {prayerPanel}
         {/* ── حديث اليوم — Dorar Daily Hadith ── */}
         {dailyHadith && (
           <Card style={{marginBottom:11,border:'1px solid rgba(45,155,111,.2)',position:'relative',overflow:'hidden'}}>
@@ -2452,6 +2444,36 @@ function ChallengeModal({ch,lang,active,onStart,onClose}) {
 }
 
 // ── PROFILE TAB ───────────────────────────────────────────────────────────────
+function ReminderVoice({rtl}) {
+  const [enabled,setEnabled] = useState(()=>S.get('zk:spokenReminder') !== false)
+  const [error,setError] = useState(false)
+  function preview() {
+    setError(false)
+    speakReminder(true,()=>setError(true))
+  }
+  return <Card style={{marginBottom:12}}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+      <label style={{color:'#f0e8d8',fontSize:14}}>
+        <input type="checkbox" checked={enabled} style={{accentColor:'#2d9b6f',marginInlineEnd:8}}
+          onChange={e=>{
+            const on=e.target.checked
+            S.set('zk:spokenReminder',on)
+            setEnabled(on)
+            if(on) preview()
+          }}/>
+        {rtl?'صوت التذكير':'Spoken reminder'} · صَلِّ على محمد ﷺ
+      </label>
+      <button onClick={preview} style={{background:'#2d9b6f',color:'#fff',border:0,borderRadius:8,padding:'9px 12px',cursor:'pointer'}}>
+        {rtl?'جرّب الصوت':'Preview'}
+      </button>
+    </div>
+    <div style={{color:'#a2b5a9',fontSize:12,marginTop:8}}>
+      {rtl?'يعمل أثناء فتح التطبيق. عند إغلاقه يُستخدم صوت إشعارات الجهاز.':'Works while the app is open. When closed, the device controls notification sounds.'}
+    </div>
+    {error && <div role="alert" style={{color:'#edb584'}}>{rtl?'تعذّر النطق. تأكد من وجود صوت عربي في إعدادات الجهاز والسماح بالصوت.':'Unable to speak. Check your Arabic voice and browser sound permissions.'}</div>}
+  </Card>
+}
+
 function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
   const rtl=lang==='ar'
   const lv=getLevelInfo(user.xp), xpPct=Math.min((user.xp/lv.next)*100,100)
@@ -2600,6 +2622,7 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
       </Card>
 
       {/* Test notification button */}
+      <ReminderVoice rtl={rtl}/>
       {notifPerm==='granted'&&(
         <Card style={{marginBottom:12,border:'1px solid rgba(45,155,111,.15)'}}>
           <div style={{display:'flex',alignItems:'center',gap:12}}>
@@ -2874,12 +2897,14 @@ export default function Page() {
   useEffect(()=>{
     if(typeof window==='undefined') return
     // Register service worker
+    window.speechSynthesis?.getVoices()
     PWA.registerSW().then(reg=>{ if(reg) setSwReg(reg) })
     // Check notification permission
     if('Notification' in window) setNotifPerm(Notification.permission)
     // Listen for SW messages (Quran download progress)
     if('serviceWorker' in navigator){
       navigator.serviceWorker.addEventListener('message',e=>{
+        if(e.data?.type==='SPEAK_REMINDER') speakReminder()
         if(e.data?.type==='QURAN_PROGRESS') setQuranDL({done:e.data.done,total:e.data.total})
         if(e.data?.type==='QURAN_COMPLETE')  setQuranDL('complete')
       })
@@ -2985,6 +3010,7 @@ export default function Page() {
     showNotif(`${ch.emoji} ${lang==='ar'?'بدأت التحدي! +٢٥ نقطة':'Challenge started! +25 XP'}`)
   }
 
+  const {panel:prayerPanel,stopButton}=usePrayerAlerts({rtl:lang==='ar',permission:notifPerm,request:requestNotifications,notify:PWA.showNotif,active:phase==='app'})
   if(!ready||phase==='loading') return (
     <div style={{background:'#060e09',minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14}}>
       <div style={{fontSize:48,color:'#d4a843',letterSpacing:4,fontFamily:'Georgia,serif'}}>زكّاها</div>
@@ -3118,12 +3144,13 @@ export default function Page() {
 
       {/* ── CONTENT ── */}
       <div className="zk-content scrl" dir={rtl?'rtl':'ltr'}>
+        {stopButton}
         {/* Mobile lang toggle */}
         <button className="zk-mob-only" onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{position:'fixed',top:14,right:14,zIndex:200,background:'rgba(15,31,18,.92)',border:'1px solid rgba(212,168,67,.3)',color:'#d4a843',borderRadius:20,padding:'5px 11px',fontSize:11,cursor:'pointer',fontFamily:'system-ui',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',gap:5}}>
           <IcGlobe s={11}/> {t(lang,'lang_btn')}
         </button>
 
-        {tab==='home'       &&<div className="zu"><HomeTab user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} badges={badges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
+        {tab==='home'       &&<div className="zu"><HomeTab prayerPanel={prayerPanel} user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} badges={badges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
         {tab==='quran'      &&<div className="zu"><QuranTab lang={lang} khatma={khatma} setKhatma={setKhatma} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='adhkar'     &&<div className="zu"><AdhkarTab lang={lang} user={user} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='challenges' &&<div className="zu"><ChallengesTab lang={lang} challenges={challenges} setChallenge={setChModal}/></div>}

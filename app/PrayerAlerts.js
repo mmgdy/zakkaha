@@ -1,0 +1,131 @@
+import React, {useState,useEffect,useRef} from 'react'
+import {Coordinates, PrayerTimes, CalculationMethod, Qibla} from 'adhan'
+
+const names = {fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'}
+const methods = {Egyptian:'الهيئة المصرية للمساحة',MuslimWorldLeague:'رابطة العالم الإسلامي',UmmAlQura:'أم القرى',Karachi:'كراتشي',NorthAmerica:'أمريكا الشمالية'}
+const key = 'zk:prayer-settings'
+const control = {background:'#162e22',color:'#f1ddae',padding:'8px',border:'1px solid #38523f',borderRadius:9,maxWidth:'100%',fontSize:13}
+const line = {display:'flex',gap:8,alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',marginTop:12}
+const clock = (time,rtl)=>time.toLocaleTimeString(rtl?'ar-EG':'en-US',{hour:'numeric',minute:'2-digit'})
+function schedule(settings, date) {
+  const point = new Coordinates(...settings.coords)
+  const params = CalculationMethod[settings.method]()
+  const times = new PrayerTimes(point,date,params)
+  return Object.keys(names).map(id=>({id,time:times[id]}))
+}
+
+export function usePrayerAlerts({rtl,permission,request,notify,active}) {
+  const [settings,save] = useState(()=>{
+    const defaults={method:'Egyptian',minutes:10,voice:1,alerts:{}}
+    try {return {...defaults,...JSON.parse(localStorage.getItem(key))}} catch {return defaults}
+  })
+  const [message,status]=useState('')
+  const [playing,setPlaying]=useState(false)
+  const [today,setToday]=useState(()=>new Date())
+  const audio=useRef(null)
+  const ar=(a,b)=>rtl?a:b
+  function update(changes) {
+    const next={...settings,...changes}
+    save(next)
+    try {localStorage.setItem(key,JSON.stringify(next))} catch {status(ar('تعذّر حفظ الإعدادات','Settings could not be saved'))}
+  }
+  function locate(){
+    const fail=()=>status(ar('اسمح بالوصول للموقع ثم أعد المحاولة','Allow location and retry'))
+    if(!navigator.geolocation)return fail()
+    status(ar('جارٍ تحديد الموقع…','Locating…'))
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      update({coords:[coords.latitude,coords.longitude].map(n=>Number(n.toFixed(3)))})
+      status('')
+    },fail,{timeout:15000})
+  }
+  function stop(){
+    audio.current?.pause()
+    setPlaying(false)
+  }
+  function play(){
+    if(!settings.voice)return
+    const player=audio.current ||= new Audio()
+    player.src='https://cdn.aladhan.com/audio/adhans/a'+settings.voice+'.mp3'
+    player.onended=()=>setPlaying(false)
+    setPlaying(true)
+    status('')
+    player.play().catch(e=>{
+      if(e.name==='AbortError')return
+      setPlaying(false)
+      status(ar('تعذر تشغيل الأذان. جرّب الصوت وتأكد من السماح بالتشغيل.','Playback failed. Preview the audio and allow playback.'))
+    })
+  }
+  useEffect(()=>()=>audio.current?.pause(),[])
+  useEffect(()=>{
+    if(!active || !settings.coords)return
+    let day,rows
+    const tick=()=>{
+      const now=new Date()
+      if(day!==now.toDateString()){
+        day=now.toDateString()
+        setToday(now)
+        rows=schedule(settings,now)
+      }
+      for(const {id,time} of rows){
+        for(const early of [true,false]){
+          const flag=id+(early?'-before':'-adhan')
+          if(!settings.alerts[flag])continue
+          const due=+time-(early?settings.minutes*60000:0)
+          if(!Number.isFinite(due)||+now<due||+now>=due+60000)continue
+          const marker=key+':'+flag
+          try {
+            if(localStorage.getItem(marker)===day)continue
+            localStorage.setItem(marker,day)
+          } catch {if(tick[flag]===day)continue;tick[flag]=day}
+          const title=early?ar('باقي '+settings.minutes+' دقائق على أذان '+names[id],id+' in '+settings.minutes+' min'):ar('حان وقت صلاة '+names[id],'Time for '+id)
+          if(!early && settings.voice)play()
+          status(title)
+          if(permission==='granted')notify(title,clock(time,rtl),flag,'/')
+        }
+      }
+    }
+    tick()
+    const timer=setInterval(tick,10000)
+    document.addEventListener('visibilitychange',tick)
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)}
+  },[settings,active,permission,rtl])
+  const bearing=settings.coords && Qibla(new Coordinates(...settings.coords))
+  const label=id=>rtl?names[id]:id[0].toUpperCase()+id.slice(1)
+  const toggle=(id,suffix)=>{
+    const flag=id+suffix
+    return <input type="checkbox" style={{width:18,height:18,accentColor:'#37ad83'}} aria-label={label(id)+' '+(suffix==='-before'?ar('قبل الأذان','before'):ar('الأذان','adhan'))} checked={!!settings.alerts[flag]} onChange={e=>update({alerts:{...settings.alerts,[flag]:e.target.checked}})}/>
+  }
+  const panel = <details style={{background:'#0e2017',border:'1px solid #2c4936',padding:15,borderRadius:16,marginBottom:14,color:'#eae4d2',fontSize:14}}>
+    <summary style={{color:'#e6c277',cursor:'pointer'}}>🕌 {ar('مواقيت الصلاة والأذان والقبلة','Prayer times, adhan & Qibla')}</summary>
+    <div style={line}>
+      <button style={control} onClick={locate}>{settings.coords?ar('تحديث الموقع','Update location'):ar('تحديد موقعي','Use my location')}</button>
+      {settings.coords && <span dir="ltr">{settings.coords.join(', ')}</span>}
+    </div>
+    <small>{ar('يُحفظ الموقع على جهازك. حدّثه عند السفر واضبط توقيت الجهاز على التوقيت المحلي.','Location is saved locally. Refresh when travelling and use local device time.')}</small>
+    {settings.coords && <>
+      <div style={line}><span>{ar('القبلة من الشمال الحقيقي باتجاه عقارب الساعة','Qibla clockwise from true north')}</span>
+        <b dir="ltr" style={{color:'#e6c277'}}><span style={{display:'inline-block',transform:'rotate('+bearing+'deg)',fontSize:21}}>↑</span> {bearing.toFixed(1)}°</b>
+      </div>
+      <label style={line}>{ar('طريقة الحساب','Calculation method')}
+        <select style={control} value={settings.method} onChange={e=>update({method:e.target.value})}>{Object.keys(methods).map(k=><option key={k} value={k}>{rtl?methods[k]:k}</option>)}</select>
+      </label>
+      <label style={line}>{ar('التذكير قبل الأذان','Remind me before')}
+        <select style={control} value={settings.minutes} onChange={e=>update({minutes:Number(e.target.value)})}>{[5,10,15,20,30].map(n=><option key={n} value={n}>{n} {ar('دقيقة','min')}</option>)}</select>
+      </label>
+      <table style={{width:'100%',textAlign:'center',marginTop:12,lineHeight:2.4,fontSize:13}}>
+        <thead style={{color:'#e6c277'}}><tr>{(rtl?['الصلاة','الوقت','تذكير','الأذان']:['Prayer','Time','Before','Adhan']).map(t=><th key={t}>{t}</th>)}</tr></thead>
+        <tbody>{schedule(settings,today).map(({id,time})=><tr key={id}><td>{label(id)}</td>{Number.isFinite(+time)?<><td>{clock(time,rtl)}</td><td>{toggle(id,'-before')}</td><td>{toggle(id,'-adhan')}</td></>:<td colSpan={3}>—</td>}</tr>)}</tbody>
+      </table>
+    </>}
+    <div style={line}>
+      <select aria-label={ar('صوت المؤذن','Adhan voice')} style={control} value={settings.voice} onChange={e=>{stop();update({voice:Number(e.target.value)})}}>
+        {[1,2,3,0].map(n=><option key={n} value={n}>{n?ar('صوت المؤذن ','Adhan voice ')+n:ar('إشعار فقط','Notification only')}</option>)}
+      </select>
+      {!!settings.voice && <button style={control} onClick={playing?stop:play}>{playing?ar('إيقاف','Stop'):ar('جرّب الأذان','Preview adhan')}</button>}
+    </div>
+    {permission!=='granted' && <button style={{...control,marginBlock:10}} onClick={request}>{permission==='denied'?ar('اسمح بالإشعارات من إعدادات المتصفح','Allow notifications in browser settings'):ar('تفعيل الإشعارات','Enable notifications')}</button>}
+    <p style={{color:'#a9bcb0',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
+    {message && <div role="status" style={{color:'#f1c580'}}>{message}</div>}
+  </details>
+  return {panel,stopButton:playing && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
+}

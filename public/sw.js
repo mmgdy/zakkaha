@@ -73,7 +73,12 @@ self.addEventListener('push', e => {
   let data = { title: 'زكّاها', body: 'رسالة من زكّاها', icon: '/icons/icon-192.png', tag: 'zakkaha' }
   try { if (e.data) data = { ...data, ...e.data.json() } } catch {}
   e.waitUntil(
-    self.registration.showNotification(data.title, {
+    Promise.all([
+      self.clients.matchAll({type:'window'}).then(windows=>{
+        const target = windows.find(w=>w.focused) || windows.find(w=>w.visibilityState==='visible') || windows[0]
+        target?.postMessage({type:'SPEAK_REMINDER'})
+      }).catch(()=>{}),
+      self.registration.showNotification(data.title, {
       body:    data.body,
       icon:    data.icon || '/icons/icon-192.png',
       badge:   '/icons/icon-192.png',
@@ -84,7 +89,8 @@ self.addEventListener('push', e => {
       requireInteraction: data.requireInteraction || false,
       silent: false,
       renotify: true,
-    })
+      })
+    ])
   )
 })
 
