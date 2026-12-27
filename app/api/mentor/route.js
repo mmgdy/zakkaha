@@ -48,9 +48,12 @@ function isRateLimit(err) {
 // ── Main handler ──────────────────────────────────────────────────────────────
 export async function POST(request) {
   try {
-    const { messages, system } = await request.json()
-    if (!messages?.length) {
-      return Response.json({ error: 'No messages provided' }, { status: 400 })
+    const { messages, system } = (await request.json().catch(()=>null)) || {}
+    if (!Array.isArray(messages) || !messages.length || messages.length > 20 ||
+        typeof system !== 'string' || system.length > 8000 ||
+        messages.some(m => !['user','assistant'].includes(m?.role) ||
+          typeof m.content !== 'string' || !m.content.trim() || m.content.length > 12000)) {
+      return Response.json({ error: 'Invalid conversation' }, { status: 400 })
     }
 
     const providers = [
@@ -84,11 +87,11 @@ export async function POST(request) {
           })
         }
       } catch (err) {
-        console.warn(`[Mentor] ${provider.name} failed:`, err?.message)
+        console.warn(`[Mentor] ${provider.name} failed:`, err?.status)
         // Only fall through on rate-limit / quota — hard errors stop immediately
         if (!isRateLimit(err)) {
           return Response.json(
-            { error: `${provider.name} error: ${err?.message || 'Unknown error'}` },
+            { error: 'Mentor unavailable. Please try again later.' },
             { status: 500 }
           )
         }
@@ -102,6 +105,6 @@ export async function POST(request) {
 
   } catch (err) {
     console.error('[Mentor] Unexpected error:', err)
-    return Response.json({ error: err?.message || 'Server error' }, { status: 500 })
+    return Response.json({ error: 'Server error' }, { status: 500 })
   }
 }

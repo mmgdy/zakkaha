@@ -2,7 +2,11 @@ import crypto from 'crypto'
 
 export async function POST(request) {
   try {
-    const { amount, merchantReference } = await request.json()
+    const { amount, merchantReference } = (await request.json().catch(()=>null)) || {}
+    if (!Number.isSafeInteger(amount) || amount <= 0 ||
+        typeof merchantReference !== 'string' || !/^ZK[0-9]{13}$/.test(merchantReference)) {
+      return Response.json({error:'Invalid payment details'}, {status:400})
+    }
     const merchantId = process.env.PAYSKY_MERCHANT_ID
     const terminalId = process.env.PAYSKY_TERMINAL_ID
     const secretKey  = process.env.PAYSKY_SECRET_KEY
@@ -33,6 +37,6 @@ export async function POST(request) {
 
     return Response.json({ merchantId, terminalId, amount, merchantReference, dateTime, secureHash })
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 })
+    return Response.json({ error: 'Unable to prepare payment' }, { status: 500 })
   }
 }
