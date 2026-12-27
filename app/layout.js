@@ -1,3 +1,4 @@
+import '@fontsource/amiri-quran/400.css'
 import './globals.css'
 
 export const metadata = {

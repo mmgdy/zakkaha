@@ -84,3 +84,44 @@ input[type=range]::-webkit-slider-thumb {
   border-radius: 50%;
   cursor: pointer;
 }
+
+.mushaf-sheet {
+  margin: 14px auto 22px;
+  max-width: 740px;
+  padding: 13px clamp(13px, 4vw, 32px) 24px;
+  background: #faf4df;
+  color: #1c291e;
+  border: 4px double #ac9056;
+  border-radius: 10px;
+  font: 400 clamp(25px, 4.6vw, 33px)/2.35 "Amiri Quran", "Amiri", serif;
+  text-align: justify;
+  text-align-last: center;
+  letter-spacing: normal;
+}
+.mushaf-sheet header {
+  display: flex;
+  justify-content: space-between;
+  color: #34604c;
+  font: 15px/2 system-ui;
+  border-bottom: 1px solid #ceb988;
+  margin-bottom: 6px;
+}
+.mushaf-sheet a { color: inherit; }
+.mushaf-sheet [role=button] { cursor:pointer; scroll-margin:100px; }
+.mushaf-sheet [aria-pressed=true] { background:#e6d395; color:#133727; }
+.mushaf-sheet button {
+  display:inline-grid;
+  place-items:center;
+  vertical-align:middle;
+  margin:0 3px;
+  background:transparent;
+  border:3px double #96773e;
+  color:#30543d;
+  font: 0.61em/1 "Amiri",serif;
+  border-radius:50%;
+  width:2.05em;
+  height:2.05em;
+  padding:0;
+  cursor:pointer;
+}
+.mushaf-sheet small { color:#902e26; font:14px system-ui; }

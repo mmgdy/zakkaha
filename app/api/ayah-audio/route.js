@@ -1,3 +1,4 @@
+import {RECITERS} from '../../../lib/reciters'
 import { SURAHS } from '../../../lib/surahs'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -9,14 +10,9 @@ export async function GET(request) {
   if (!SURAHS[surah-1] || !Number.isInteger(ayah) || ayah < 1 || ayah > SURAHS[surah-1].ayahs)
     return new Response('Invalid params', { status: 400 })
 
-  const recordings = {
-    dosari: ['Yasser_Ad-Dussary_128kbps'],
-    mishary: ['Alafasy_128kbps', 'Alafasy_64kbps'],
-    minshawi: ['Minshawy_Murattal_128kbps'],
-    minshawi_m: ['Minshawy_Mujawwad_192kbps', 'Minshawy_Mujawwad_64kbps'],
-    banna: ['mahmoud_ali_al_banna_32kbps']
-  }
-  const folders = recordings[searchParams.get('reciter') || 'dosari']
+  const key=searchParams.get('reciter') || 'dosari'
+  const folder=RECITERS[key]?.folder
+  const folders=folder ? [folder] : null
   if (!Array.isArray(folders)) return new Response('Surah only', {status:404})
   const name = [surah, ayah].map(n => String(n).padStart(3,'0')).join('')
   const urls = folders.map(folder => 'https://everyayah.com/data/'+folder+'/'+name+'.mp3')

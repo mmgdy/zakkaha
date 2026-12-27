@@ -1,5 +1,6 @@
 'use client'
 import {usePrayerAlerts} from './PrayerAlerts'
+import {RECITERS,surahStream} from '../lib/reciters'
 import React, { useState, useEffect, useRef } from 'react'
 import { t } from '../lib/i18n'
 import { FOCUS_AREAS, CHALLENGES_DATA, BADGES_DATA, JOURNAL_PROMPTS, getLevelInfo, todayStr, yesterdayStr, fmtDate, SITE_URL } from '../lib/constants'
@@ -901,7 +902,7 @@ const AyahRow = React.forwardRef(function AyahRow(
         </div>
 
         {/* Big Arabic text */}
-        <div style={{ fontSize: 30, lineHeight: 2.4, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri', Georgia, serif", marginBottom: 14 }}>
+        <div style={{ fontSize: 30, lineHeight: 2.4, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", marginBottom: 14 }}>
           {a.text}
         </div>
 
@@ -951,7 +952,7 @@ const AyahRow = React.forwardRef(function AyahRow(
       {failed && <span role="alert" style={{color:"#e5ad80"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}
       <button type="button" onClick={playAyahAudio} style={{background:'transparent',color:'#dfbd70',border:'1px solid #375848',padding:'6px 12px',borderRadius:16}}>{active?(rtl?'■ إيقاف':'■ Stop'):(rtl?'▶ استمع للآية':'▶ Play verse')}</button>
       {/* Ayah text */}
-      <div style={{ fontSize: 23, lineHeight: 2.3, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri', 'Scheherazade New', Georgia, serif" }}
+      <div style={{ fontSize: 23, lineHeight: 2.3, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', 'Scheherazade New', Georgia, serif" }}
         onClick={onRead}>
         {a.text}
         {' '}
@@ -984,6 +985,34 @@ const AyahRow = React.forwardRef(function AyahRow(
 })
 
 // ── QURAN TAB — Full Reader + Surah Khatma ──────────────────────────────────
+function MushafText({ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs,saved,mark}){
+  const pages={}
+  for(const a of ayahs)(pages[a.page] ||= []).push(a)
+  return <>
+    <div style={{textAlign:'center',color:'#b8b39b',fontSize:13,marginBottom:12}}>
+      {rtl?'اضغط على الآية للاستماع أو الإيقاف، وعلى رقمها لحفظ موضعك':'Tap a verse to play or stop. Tap its number to bookmark.'}
+    </div>
+    {Object.entries(pages).map(([page,list])=><section className="mushaf-sheet" dir="rtl" key={page}>
+      <header>
+        <span>الجزء {list[0].juz.toLocaleString('ar-EG')}</span>
+        <a href={'https://www.mp3quran.net/api/quran_pages_svg/'+page.padStart(3,'0')+'.svg'} target="_blank" rel="noreferrer">
+          صفحة {Number(page).toLocaleString('ar-EG')} ↗
+        </a>
+      </header>
+      {list.map(a=><React.Fragment key={a.n}>
+        <span lang="ar" role="button" tabIndex={0} aria-pressed={activeVerse===a.n}
+          ref={el=>{if(el)ayahRefs.current[a.n]=el}}
+          onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();playVerse(a.n)}}}
+          onClick={()=>playVerse(a.n)}>{a.text}</span>
+        <button type="button" aria-label={'حفظ موضع الآية '+a.n} aria-pressed={saved===a.n} onClick={()=>mark(a.n)}>
+          {a.n.toLocaleString('ar-EG')}
+        </button>{' '}
+        {verseError===a.n && <small role="alert">{rtl?'تعذر تشغيل الآية':'Audio unavailable'}</small>}
+      </React.Fragment>)}
+    </section>)}
+  </>
+}
+
 function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const rtl = lang === 'ar'
 
@@ -1000,39 +1029,13 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const [showKhatmaPrompt, setShowKhatmaPrompt] = useState(false)
 
   // ── Reciter + modes ──────────────────────────────────────────────────────
-  const [reciter,    setReciter]     = useState(() => S.get('zk:reciter') || 'dosari')
+  const [reciter,    setReciter]     = useState(() => Object.hasOwn(RECITERS,S.get('zk:reciter')) ? S.get('zk:reciter') : 'dosari')
+  const [continuous,setContinuous]=useState(()=>S.get('zk:continuous')!==false)
   const [learnMode,  setLearnMode]   = useState(false)
   const [kidsMode,   setKidsMode]    = useState(false)
+  const mushaf=continuous && !kidsMode && !learnMode
   const [lastAyah,   setLastAyah]    = useState(() => S.get('zk:lastayah') || {})
   const ayahRefs   = useRef({})  // ref map: ayahNum → DOM node for scroll-to
-
-  // Direct CDN URLs — browser fetches mp3quran.net directly (no server proxy needed)
-  const RECITERS = {
-    // ── حفص (Hafs) ──────────────────────────────────────────────────────
-    dosari:    { label:'ياسر الدوسري',              labelEn:'Yasser Al-Dosari',        group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/yasser/${n}.mp3`,    cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.YasserAl-Dosari/${n}.mp3` },
-    mishary:   { label:'مشاري راشد العفاسي',        labelEn:'Mishary Rashid Al-Afasy', group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/afs/${n}.mp3`,        cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.Alafasy/${n}.mp3`         },
-    lahuni:    { label:'مصطفى اللاهوني',            labelEn:'Mustafa Al-Lahuni',       group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/lahoon/${n}.mp3`,     cdn2:(n)=>`https://server11.mp3quran.net/lahoon/${n}.mp3`                                   },
-    hatem:     { label:'حاتم فريد الواعر',           labelEn:'Hatem Farid Al-Waer',    group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/hatm/${n}.mp3`,      cdn2:(n)=>`https://server11.mp3quran.net/hatm/${n}.mp3`                                     },
-    hasan:     { label:'حسن صالح',                  labelEn:'Hassan Saleh',            group:'hafs',    cdn:(n)=>`https://server7.mp3quran.net/hsmn/${n}.mp3`,      cdn2:(n)=>`https://server11.mp3quran.net/hsmn/${n}.mp3`                                     },
-    ramadan:   { label:'رمضان خليف',                labelEn:'Ramadan Khalif',          group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/Khalaf/${n}.mp3`,   cdn2:(n)=>`https://server8.mp3quran.net/Khalaf/${n}.mp3`                                    },
-    sibaei:    { label:'محمد علاء الدين سباعي',     labelEn:'M. Ala Al-Din Sibai',    group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/sbaey/${n}.mp3`,     cdn2:(n)=>`https://server11.mp3quran.net/sbaey/${n}.mp3`                                    },
-    atiya:     { label:'عبد الخالق عطية',            labelEn:'Abd Al-Khaliq Atiya',    group:'hafs',    cdn:(n)=>`https://server8.mp3quran.net/khalaq_atia/${n}.mp3`,cdn2:(n)=>`https://server11.mp3quran.net/khalaq_atia/${n}.mp3`                               },
-    barbari:   { label:'محمد فوزي البربري',          labelEn:'M. Fawzi Al-Barbari',    group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/frg/${n}.mp3`,      cdn2:(n)=>`https://server8.mp3quran.net/frg/${n}.mp3`                                       },
-    salem:     { label:'محمد سالم عامر',            labelEn:'Muhammad Salem Amer',    group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/flstn/${n}.mp3`,    cdn2:(n)=>`https://server8.mp3quran.net/flstn/${n}.mp3`                                     },
-    siofi:     { label:'رضا السيوفي',               labelEn:'Rida Al-Siofi',          group:'hafs',    cdn:(n)=>`https://server11.mp3quran.net/rsd_s/${n}.mp3`,    cdn2:(n)=>`https://server8.mp3quran.net/rsd_s/${n}.mp3`                                     },
-    // ── تجويد (Tajweed) ─────────────────────────────────────────────────
-    minshawi:  { label:'المنشاوي (مرتّل)',           labelEn:'Al-Minshawi (Murattal)', group:'tajweed', cdn:(n)=>`https://server8.mp3quran.net/minsh/${n}.mp3`,     cdn2:(n)=>`https://cdn.islamic.network/quran/audio-surah/128/ar.Minshawi/${n}.mp3`        },
-    minshawi_m:{ label:'المنشاوي (مجوّد)',           labelEn:'Al-Minshawi (Mujawwad)',group:'tajweed', cdn:(n)=>`https://server8.mp3quran.net/Minshawy_Mujawwad/${n}.mp3`,cdn2:(n)=>`https://server11.mp3quran.net/Minshawy_Mujawwad/${n}.mp3`              },
-    banna:     { label:'محمود البنا',               labelEn:'Mahmoud Al-Banna',       group:'tajweed', cdn:(n)=>`https://server6.mp3quran.net/bna/${n}.mp3`,       cdn2:(n)=>`https://server11.mp3quran.net/bna/${n}.mp3`                                      },
-    imran:     { label:'محمد عمران',                labelEn:'Muhammad Imran',         group:'tajweed', cdn:(n)=>`https://server11.mp3quran.net/moh_emran/${n}.mp3`,cdn2:(n)=>`https://server8.mp3quran.net/moh_emran/${n}.mp3`                                 },
-  }
-
-  // Build direct CDN audio URL (browser fetches directly — no server proxy)
-  function getAudioUrl(surahNum, reciterKey, useBackup = false) {
-    const pad3 = String(surahNum).padStart(3, '0')
-    const r = RECITERS[reciterKey] || RECITERS.dosari
-    return useBackup ? r.cdn2(pad3) : r.cdn(pad3)
-  }
 
   // Persist reciter choice
   useEffect(() => { S.set('zk:reciter', reciter) }, [reciter])
@@ -1060,7 +1063,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     if (view !== 'reader' || !surah) return
     setLoadText(true); setTextErr(false); setAyahs([]); ayahRefs.current = {}
     const controller = new AbortController()
-    fetch(`/api/quran/${surah.n}`, {signal: controller.signal})
+    fetch(`/api/quran/${surah.n}?v=2`, {signal: controller.signal})
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
       .then(d => {
         if (controller.signal.aborted) return
@@ -1104,7 +1107,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         setPlaying(false)
         // Save exact position so user can resume next session
         if (surah && a.currentTime > 3) {
-          const pos = { n: surah.n, time: a.currentTime }
+          const pos = { n: surah.n, reciter, time: a.currentTime }
           S.set('zk:audiopos', pos)
           setAudioPos(pos)
         }
@@ -1120,7 +1123,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         }
       },
       error:          () => {
-        // Server proxy already tries multiple CDNs — if it fails, nothing more to do
+        if(!a.getAttribute('src'))return
         setAudioErr(true); setBuffering(false); setPlaying(false)
       },
     }
@@ -1142,21 +1145,46 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   const [activeVerse,activate] = useState(null)
   function stopVerse(){
     const audio=versePlayer.current
-    if(audio){audio.onended=null;audio.onerror=null;audio.pause();versePlayer.current=null}
+    if(audio){audio.ontimeupdate=null;audio.onended=null;audio.onerror=null;audio.pause();versePlayer.current=null}
     activate(null);setVerseError(null)
   }
   useEffect(()=>{stopVerse();return ()=>stopVerse()},[view,surah?.n,kidsMode,reciter])
-  function playVerse(n){
+  const timing=useRef(null)
+  useEffect(()=>{
+    timing.current=null
+    if(view!=='reader'||!surah || RECITERS[reciter].folder)return
+    timing.current=fetch('/api/verse-times?s='+surah.n+'&reciter='+reciter)
+      .then(r=>r.ok?r.json():null).catch(()=>null)
+  },[view,surah?.n,reciter])
+  async function playVerse(n){
     stopVerse()
     if(activeVerse===n)return
     audioRef.current?.pause()
-    const audio=new Audio('/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+encodeURIComponent(reciter))
+    const audio=new Audio()
     versePlayer.current=audio
     activate(n)
     let left=repeatCount
     const fail=()=>{if(versePlayer.current===audio){stopVerse();setVerseError(n)}}
+    let start=0, end=Infinity
+    if(RECITERS[reciter].folder){
+      audio.src='/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+reciter
+    }else{
+      const times=await timing.current
+      if(versePlayer.current!==audio)return
+      if(!times?.[n])return fail()
+      ;[start,end]=times[n]
+      audio.src=surahStream(reciter,surah.n)+'#t='+start
+      audio.currentTime=start
+    }
     audio.onerror=fail
-    audio.onended=()=>{if(--left>0){audio.currentTime=0;audio.play().catch(fail)}else stopVerse()}
+    function finish(){
+      if(versePlayer.current!==audio)return
+      if(--left<=0)return stopVerse()
+      audio.currentTime=start
+      audio.play().catch(fail)
+    }
+    audio.onended=finish
+    audio.ontimeupdate=()=>{if(!audio.ended && audio.currentTime>=end-0.05)finish()}
     audio.play().catch(fail)
   }
   function openSurah(s,target=null) {
@@ -1168,7 +1196,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     setProgress(0); setDuration(0)
     // Queue a seek if there's a saved audio position for this surah
     const savedPos = S.get('zk:audiopos')
-    if (savedPos && savedPos.n === s.n && savedPos.time > 3) {
+    if (savedPos?.reciter === reciter && savedPos.n === s.n && savedPos.time > 3) {
       seekOnLoadRef.current = savedPos.time
     } else {
       seekOnLoadRef.current = null
@@ -1187,12 +1215,11 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       if (!a.getAttribute('src') || audioErr) {
         setAudioErr(false)
         a.dataset.triedBackup = ''
-        // Use server proxy — it forwards with browser-like headers, handles CDN fallbacks
-        a.src = `/api/audio/${surah.n}?reciter=${reciter}`
+        a.src = surahStream(reciter,surah.n)
         a.load()
       }
       setBuffering(true)
-      a.play().catch(() => { setAudioErr(true); setBuffering(false) })
+      a.play().catch(e => { if(e.name!=='AbortError'){setAudioErr(true); setBuffering(false)} })
     }
   }
 
@@ -1307,10 +1334,10 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 </button>
               </div>
               {/* Reciter selector — scrollable rows by group */}
-              {!kidsMode&&(()=>{
+              {(()=>{
                 const hafs    = Object.entries(RECITERS).filter(([,r])=>r.group==='hafs')
                 const tajweed = Object.entries(RECITERS).filter(([,r])=>r.group==='tajweed')
-                const changeReciter = key=>{setReciter(key);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
+                const changeReciter = key=>{stopVerse();setReciter(key);setBuffering(false);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
                 const BtnRow = ({label, items}) => (
                   <div style={{marginBottom:6}}>
                     <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
@@ -1329,7 +1356,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               <div style={{ color: '#7a9082', fontSize: 10, letterSpacing: 1, fontFamily: 'system-ui', marginBottom: 8, textAlign: 'center' }}>
                 {buffering && !audioErr && <span style={{ color: '#d4a843' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
                 {audioErr && <span style={{ color: '#e07050' }}>⚠ {rtl ? 'الصوت غير متاح' : 'audio unavailable'}</span>}
-                {!buffering && !audioErr && audioPos && audioPos.n === surah.n && progress > 3 && (
+                {!buffering && !audioErr && audioPos?.reciter === reciter && audioPos.n === surah.n && progress > 3 && (
                   <span style={{ color: '#2d9b6f' }}>⏱ {rtl ? 'استؤنف من '+fmtTime(audioPos.time) : 'resumed from '+fmtTime(audioPos.time)}</span>
                 )}
               </div>
@@ -1382,10 +1409,14 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
             </div>
           )}
 
+          {!kidsMode && !learnMode && <button type="button" style={{background:'#132c20',color:'#edcc85',padding:10,borderRadius:12,border:'1px solid #38533d',width:'100%',marginBottom:14}}
+            onClick={()=>{setContinuous(!continuous);S.set('zk:continuous',!continuous)}}>
+            {mushaf?(rtl?'عرض آية آية':'Verse by verse'):(rtl?'عرض المصحف':'Mushaf view')}
+          </button>}
           {/* Bismillah — all surahs except At-Tawbah (9) */}
           {!loadText && ayahs.length > 0 && surah.n !== 9 && surah.n !== 1 && (
-            <div style={{ textAlign: 'center', color: '#d4a843', fontSize: 26, lineHeight: 2.2, marginBottom: 16, fontFamily: "'Amiri', Georgia, serif", direction: 'rtl' }}>
-              بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+            <div style={{ textAlign: 'center', color: '#d4a843', fontSize: 26, lineHeight: 2.2, marginBottom: 16, fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", direction: 'rtl' }}>
+              بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
             </div>
           )}
 
@@ -1424,7 +1455,9 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
             </div>
           )}
 
-          {!loadText && ayahs.map(a => (
+          {!loadText && mushaf && <MushafText {...{ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs}}
+            saved={lastAyah[surah.n]} mark={n=>setLastAyah(p=>({...p,[surah.n]:n}))}/>}
+          {!loadText && !mushaf && ayahs.map(a => (
             <AyahRow failed={verseError===a.n}
               key={[surah.n,a.n,edition,lang].join('-')} a={a} surahN={surah.n}
               playVerse={playVerse} active={activeVerse===a.n} edition={edition.startsWith(rtl?'ar.':'en.')?edition:rtl?'ar.jalalayn':'en.sahih'}
@@ -1541,7 +1574,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       </h2>
 
       {/* ── Resume Audio Banner ── shows when there's a paused position saved */}
-      {audioPos && audioPos.time > 3 && (() => {
+      {audioPos?.reciter === reciter && audioPos.time > 3 && (() => {
         const rs = SURAHS.find(s => s.n === audioPos.n)
         return rs ? (
           <button onClick={() => openSurah(rs)}
@@ -1570,7 +1603,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
             <div style={{ color: '#d4a843', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
             <div style={{ color: '#f0e8d8', fontSize: 15 }}>{lastRead.ar}</div>
             <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>{lastRead.en}</div>
-            {audioPos && audioPos.n === lastRead.n && audioPos.time > 3 && (
+            {audioPos?.reciter === reciter && audioPos.n === lastRead.n && audioPos.time > 3 && (
               <div style={{ color: '#2d9b6f', fontSize: 10, fontFamily: 'system-ui', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span>⏱</span>
                 <span>{rtl ? `يستأنف عند ${fmtTime(audioPos.time)}` : `Resumes at ${fmtTime(audioPos.time)}`}</span>
@@ -1649,7 +1682,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ color: done ? 'rgba(240,232,216,.6)' : '#f0e8d8', fontSize: 15 }}>{s.ar}</span>
                   {isLastRead && <span style={{ background: 'rgba(212,168,67,.15)', color: '#d4a843', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', letterSpacing: 1, flexShrink: 0 }}>LAST READ</span>}
-                  {audioPos && audioPos.n === s.n && audioPos.time > 3 && (
+                  {audioPos?.reciter === reciter && audioPos.n === s.n && audioPos.time > 3 && (
                     <span style={{ background: 'rgba(45,155,111,.14)', color: '#2d9b6f', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', flexShrink: 0 }}>
                       ⏱ {fmtTime(audioPos.time)}
                     </span>

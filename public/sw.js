@@ -1,9 +1,9 @@
 // ── Zakkaha Service Worker ────────────────────────────────────────────────────
 // Handles: offline Quran cache, push notifications, background sync
 
-const CACHE_VERSION  = 'zakkaha-v5'
-const QURAN_CACHE    = 'zakkaha-quran-v1'
-const STATIC_CACHE   = 'zakkaha-static-v5'
+const CACHE_VERSION  = 'zakkaha-v6'
+const QURAN_CACHE    = 'zakkaha-quran-v2'
+const STATIC_CACHE   = 'zakkaha-static-v6'
 
 // Static assets to cache on install
 const STATIC_ASSETS = ['/', '/manifest.json']
@@ -150,7 +150,7 @@ async function prefetchAllSurahs(onProgress) {
   const cache = await caches.open(QURAN_CACHE)
   let done = 0
   for (let n = 1; n <= 114; n++) {
-    const url = `/api/quran/${n}`
+    const url = `/api/quran/${n}?v=2`
     const cached = await cache.match(url)
     if (!cached) {
       try {
