@@ -2,12 +2,13 @@ name: Prayer mobile builds
 on:
   workflow_dispatch:
   push:
-    branches: [mobile/prayer-alerts]
+    branches: [mobile/prayer-alerts, mobile/ios-check]
     paths: ['mobile/**','.github/workflows/prayer.yml']
 permissions:
   contents: read
 jobs:
   android:
+    if: github.ref_name != 'mobile/ios-check'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,7 +27,7 @@ jobs:
           path: mobile/android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   iphone:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,3 +39,4 @@ jobs:
           cd mobile/ios
           xcodegen generate
           xcodebuild -quiet -project Zakkaha.xcodeproj -scheme Zakkaha -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
