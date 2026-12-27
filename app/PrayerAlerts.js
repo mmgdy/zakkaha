@@ -4,7 +4,7 @@ import {Coordinates, PrayerTimes, CalculationMethod, Qibla} from 'adhan'
 const names = {fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'}
 const methods = {Egyptian:'الهيئة المصرية للمساحة',MuslimWorldLeague:'رابطة العالم الإسلامي',UmmAlQura:'أم القرى',Karachi:'كراتشي',NorthAmerica:'أمريكا الشمالية'}
 const key = 'zk:prayer-settings'
-const control = {background:'#162e22',color:'#f1ddae',padding:'8px',border:'1px solid #38523f',borderRadius:9,maxWidth:'100%',fontSize:13}
+const control = {background:'var(--surface)',color:'var(--accent)',padding:'8px',border:'1px solid var(--line)',borderRadius:9,maxWidth:'100%',fontSize:13}
 const line = {display:'flex',gap:8,alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',marginTop:12}
 const clock = (time,rtl)=>time.toLocaleTimeString(rtl?'ar-EG':'en-US',{hour:'numeric',minute:'2-digit'})
 function schedule(settings, date) {
@@ -95,8 +95,29 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     const flag=id+suffix
     return <input type="checkbox" style={{width:18,height:18,accentColor:'#37ad83'}} aria-label={label(id)+' '+(suffix==='-before'?ar('قبل الأذان','before'):ar('الأذان','adhan'))} checked={!!settings.alerts[flag]} onChange={e=>update({alerts:{...settings.alerts,[flag]:e.target.checked}})}/>
   }
-  const panel = <details style={{background:'#0e2017',border:'1px solid #2c4936',padding:15,borderRadius:16,marginBottom:14,color:'#eae4d2',fontSize:14}}>
-    <summary style={{color:'#e6c277',cursor:'pointer'}}>🕌 {ar('مواقيت الصلاة والأذان والقبلة','Prayer times, adhan & Qibla')}</summary>
+  const [clockNow,setClockNow]=useState(()=>new Date())
+  useEffect(()=>{
+    if(!active||!settings.coords)return
+    const refresh=()=>setClockNow(new Date())
+    refresh()
+    const timer=setInterval(refresh,30000)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
+  },[active,settings.coords])
+  let upcoming=null
+  if(settings.coords){
+    const tomorrow=new Date(clockNow)
+    tomorrow.setDate(tomorrow.getDate()+1)
+    const next=[...schedule(settings,clockNow),...schedule(settings,tomorrow)].find(row=>row.time>clockNow)
+    if(next){
+      const mins=Math.ceil((next.time-clockNow)/60000)
+      const h=Math.floor(mins/60),m=mins%60
+      upcoming={label:label(next.id),time:clock(next.time,rtl),remaining:rtl?
+        'بعد '+(h?h+' س ':'')+m+' د':(h?h+'h ':'')+m+'m left'}
+    }
+  }
+  const panel = <details id="prayer-panel" style={{background:'var(--surface)',border:'1px solid var(--line)',padding:15,borderRadius:16,marginBottom:14,color:'var(--ink)',fontSize:14}}>
+    <summary style={{color:'var(--accent)',cursor:'pointer'}}>🕌 {ar('مواقيت الصلاة والأذان والقبلة','Prayer times, adhan & Qibla')}</summary>
     <div style={line}>
       <button style={control} onClick={locate}>{settings.coords?ar('تحديث الموقع','Update location'):ar('تحديد موقعي','Use my location')}</button>
       {settings.coords && <span dir="ltr">{settings.coords.join(', ')}</span>}
@@ -104,7 +125,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     <small>{ar('يُحفظ الموقع على جهازك. حدّثه عند السفر واضبط توقيت الجهاز على التوقيت المحلي.','Location is saved locally. Refresh when travelling and use local device time.')}</small>
     {settings.coords && <>
       <div style={line}><span>{ar('القبلة من الشمال الحقيقي باتجاه عقارب الساعة','Qibla clockwise from true north')}</span>
-        <b dir="ltr" style={{color:'#e6c277'}}><span style={{display:'inline-block',transform:'rotate('+bearing+'deg)',fontSize:21}}>↑</span> {bearing.toFixed(1)}°</b>
+        <b dir="ltr" style={{color:'var(--accent)'}}><span style={{display:'inline-block',transform:'rotate('+bearing+'deg)',fontSize:21}}>↑</span> {bearing.toFixed(1)}°</b>
       </div>
       <label style={line}>{ar('طريقة الحساب','Calculation method')}
         <select style={control} value={settings.method} onChange={e=>update({method:e.target.value})}>{Object.keys(methods).map(k=><option key={k} value={k}>{rtl?methods[k]:k}</option>)}</select>
@@ -113,7 +134,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
         <select style={control} value={settings.minutes} onChange={e=>update({minutes:Number(e.target.value)})}>{[5,10,15,20,30].map(n=><option key={n} value={n}>{n} {ar('دقيقة','min')}</option>)}</select>
       </label>
       <table style={{width:'100%',textAlign:'center',marginTop:12,lineHeight:2.4,fontSize:13}}>
-        <thead style={{color:'#e6c277'}}><tr>{(rtl?['الصلاة','الوقت','تذكير','الأذان']:['Prayer','Time','Before','Adhan']).map(t=><th key={t}>{t}</th>)}</tr></thead>
+        <thead style={{color:'var(--accent)'}}><tr>{(rtl?['الصلاة','الوقت','تذكير','الأذان']:['Prayer','Time','Before','Adhan']).map(t=><th key={t}>{t}</th>)}</tr></thead>
         <tbody>{schedule(settings,today).map(({id,time})=><tr key={id}><td>{label(id)}</td>{Number.isFinite(+time)?<><td>{clock(time,rtl)}</td><td>{toggle(id,'-before')}</td><td>{toggle(id,'-adhan')}</td></>:<td colSpan={3}>—</td>}</tr>)}</tbody>
       </table>
     </>}
@@ -124,8 +145,8 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       {!!settings.voice && <button style={control} onClick={playing?stop:play}>{playing?ar('إيقاف','Stop'):ar('جرّب الأذان','Preview adhan')}</button>}
     </div>
     {permission!=='granted' && <button style={{...control,marginBlock:10}} onClick={request}>{permission==='denied'?ar('اسمح بالإشعارات من إعدادات المتصفح','Allow notifications in browser settings'):ar('تفعيل الإشعارات','Enable notifications')}</button>}
-    <p style={{color:'#a9bcb0',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
-    {message && <div role="status" style={{color:'#f1c580'}}>{message}</div>}
+    <p style={{color:'var(--muted)',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
+    {message && <div role="status" style={{color:'var(--error)'}}>{message}</div>}
   </details>
-  return {panel,stopButton:playing && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
+  return {panel,upcoming,stopButton:playing && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
 }

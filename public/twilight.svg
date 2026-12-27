@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+<defs>
+ <radialGradient id="dawn" cx=".46" cy=".7" r=".72"><stop stop-color="#ffd394"/><stop offset=".23" stop-color="#ce9568"/><stop offset=".52" stop-color="#488480"/><stop offset="1" stop-color="#103f44"/></radialGradient>
+ <linearGradient id="dome" x2=".8" y2=".2"><stop stop-color="#4d9384"/><stop offset=".55" stop-color="#206360"/><stop offset="1" stop-color="#114143"/></linearGradient>
+ <linearGradient id="shade"><stop stop-color="#102f35"/><stop offset="1" stop-color="#1d5453"/></linearGradient>
+ <pattern id="stars" width="143" height="119" patternUnits="userSpaceOnUse"><g fill="#fff0c1"><circle cx="46" cy="17" r="1.1"/><circle cx="17" cy="63" r=".7"/><circle cx="128" cy="79" r="1"/><circle cx="104" cy="25" r=".5"/><path d="M71 77l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/></g></pattern>
+ <pattern id="windows" width="19" height="50" patternUnits="userSpaceOnUse"><path d="M3 48V20Q3 14 9 10Q15 14 15 20V48Z" fill="#082e35"/><path d="M6 41V22Q6 17 9 15Q12 17 12 22V41Z" fill="#f1c68f" opacity=".74"/></pattern>
+ <g id="tower"><path fill="url(#shade)" d="M-13 286l4-146-5-9h8V87l-4-6h5V62L0 28l5 34v19h5l-4 6v44h8l-5 9 4 146z"/><path stroke="#ffdf9e" d="M0 28V15M-9 82H9M-13 132H13M-10 136H10"/><path fill="#ffda99" d="M-2 76V65l2-3 2 3v11zM-2 121v-15l2-3 2 3v15z"/></g>
+ <g id="cupola">
+ <path fill="url(#shade)" d="M-72 240H72v84H-72z"/>
+ <path fill="url(#dome)" d="M-66 242C-97 190-24 177 0 141C24 177 97 190 66 242Z"/>
+ <g stroke="#ffe6a2" opacity=".33"><path d="M-50 242Q-71 204 0 141Q-37 200-25 242M0 141V242M25 242Q37 200 0 141Q71 204 50 242"/><path d="M-68 236H68M-72 244H72"/></g>
+ <path stroke="#f7ce83" stroke-width="2" d="M0 141V122"/><circle cy="136" r="3" fill="#f7ce83"/><path fill="#ffd78e" d="M-4 113a6 6 0 1 0 8 0a5 5 0 1 1-8 0"/>
+ <path fill="url(#windows)" d="M-67 253H67v43H-67z"/>
+ </g>
+</defs>
+<path fill="url(#dawn)" d="M0 0H640V400H0z"/>
+<path fill="url(#stars)" opacity=".69" d="M0 0H640V210H0z"/>
+<g stroke="#ffeab0" opacity=".2"><circle cx="225" cy="101" r="53"/><circle cx="225" cy="101" r="59"/><circle cx="225" cy="101" r="164"/><circle cx="225" cy="101" r="168"/></g>
+<path fill="#ffeaba" d="M245 69a38 38 0 1 0 12 52 33 33 0 0 1-12-52"/>
+<path stroke="#164444" stroke-linecap="round" stroke-width="2" d="M98 152q7-2 12 6 4-10 16-11m22 22q7-2 11 4 3-8 12-8m106 21q6-1 9 4 2-8 10-8"/>
+<path fill="#346466" opacity=".43" d="M0 205L97 235l75-32 105 66 100-35 167-59 96 28v197H0z"/>
+<path fill="#285457" opacity=".78" d="M0 284q90-17 186-37l126 57 183-53 145-17v166H0z"/>
+<use href="#tower" transform="translate(191 117) scale(.75)"/>
+<use href="#tower" transform="translate(489 17) scale(1.14)"/>
+<use href="#tower" transform="translate(283 70) scale(.95)"/>
+<use href="#cupola" transform="translate(251 153) scale(.62)"/>
+<use href="#cupola" transform="translate(493 140) scale(.64)"/>
+<use href="#cupola" transform="translate(383 6) scale(1.08)"/>
+<path fill="#103c3e" d="M106 313H571V400H106z"/><path fill="url(#windows)" d="M114 313H570v36H114z"/>
+<path stroke="#ebc47e" d="M105 313H572"/>
+<path fill="#0a2c33" d="M0 301q117 55 205 49c120-4 186 24 250 6 79-22 125-57 185-58v102H0z"/>
+<path fill="#061f27" d="M0 326q130 12 278 52t362-48v70H0z"/>
+</svg>

@@ -297,10 +297,10 @@ const GeomBg = () => (
   <svg style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',opacity:.055}} viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
     <defs>
       <pattern id="gp" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-        <path d="M20 0L40 20L20 40L0 20Z" fill="none" stroke="#d4a843" strokeWidth=".5"/>
-        <circle cx="20" cy="20" r="2.5" fill="none" stroke="#d4a843" strokeWidth=".5"/>
-        <line x1="0" y1="0" x2="40" y2="40" stroke="#d4a843" strokeWidth=".3"/>
-        <line x1="40" y1="0" x2="0" y2="40" stroke="#d4a843" strokeWidth=".3"/>
+        <path d="M20 0L40 20L20 40L0 20Z" fill="none" stroke="var(--accent)" strokeWidth=".5"/>
+        <circle cx="20" cy="20" r="2.5" fill="none" stroke="var(--accent)" strokeWidth=".5"/>
+        <line x1="0" y1="0" x2="40" y2="40" stroke="var(--accent)" strokeWidth=".3"/>
+        <line x1="40" y1="0" x2="0" y2="40" stroke="var(--accent)" strokeWidth=".3"/>
       </pattern>
     </defs>
     <rect width="400" height="200" fill="url(#gp)"/>
@@ -309,7 +309,7 @@ const GeomBg = () => (
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
 const Toast = ({msg}) => (
-  <div style={{position:'fixed',top:20,left:'50%',transform:'translateX(-50%)',background:'#0f1f12',border:'1px solid #d4a843',borderRadius:8,padding:'11px 22px',color:'#f0e8d8',fontSize:14,zIndex:9999,whiteSpace:'nowrap',boxShadow:'0 8px 32px rgba(0,0,0,.6)',fontFamily:'system-ui',animation:'toastIn .35s ease forwards'}}>
+  <div style={{position:'fixed',top:20,left:'50%',transform:'translateX(-50%)',background:'var(--surface)',border:'1px solid var(--accent)',borderRadius:8,padding:'11px 22px',color:'var(--ink)',fontSize:14,zIndex:9999,whiteSpace:'nowrap',boxShadow:'0 8px 32px rgba(0,0,0,.6)',fontFamily:'var(--ui)',animation:'toastIn .35s ease forwards'}}>
     {msg}
   </div>
 )
@@ -317,7 +317,7 @@ const Toast = ({msg}) => (
 // ── OVERLAY ───────────────────────────────────────────────────────────────────
 const Overlay = ({children,onClose}) => (
   <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.88)',zIndex:900,display:'flex',alignItems:'flex-end',padding:'0 12px'}} onClick={onClose}>
-    <div style={{background:'#0c1a0f',border:'1px solid #1a2e1f',borderRadius:'16px 16px 0 0',padding:'26px 22px 38px',width:'100%',maxWidth:520,margin:'0 auto',maxHeight:'92vh',overflowY:'auto'}}
+    <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'16px 16px 0 0',padding:'26px 22px 38px',width:'100%',maxWidth:520,margin:'0 auto',maxHeight:'92vh',overflowY:'auto'}}
       onClick={e=>e.stopPropagation()}>
       {children}
     </div>
@@ -325,15 +325,16 @@ const Overlay = ({children,onClose}) => (
 )
 
 // ── PROGRESS BAR ──────────────────────────────────────────────────────────────
-const ProgBar = ({pct,color='#d4a843',h=6}) => (
-  <div style={{background:'#1a2e1f',borderRadius:4,height:h,overflow:'hidden'}}>
+const ProgBar = ({pct,color='var(--accent)',h=6}) => (
+  <div style={{background:'var(--line)',borderRadius:4,height:h,overflow:'hidden'}}>
     <div style={{height:'100%',borderRadius:4,background:color,width:`${Math.min(pct,100)}%`,transition:'width .5s ease'}}/>
   </div>
 )
 
 // ── CARD ──────────────────────────────────────────────────────────────────────
-const Card = ({children,style={}}) => (
-  <div style={{background:'#0c1a0f',border:'1px solid #1a2e1f',borderRadius:12,padding:18,...style}}>
+const Card = ({children,style={},onClick}) => (
+  <div className="zk-card" onClick={onClick} role={onClick?'button':undefined} tabIndex={onClick?0:undefined}
+    onKeyDown={onClick?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onClick()}}:undefined} style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:12,padding:18,...style}}>
     {children}
   </div>
 )
@@ -347,79 +348,64 @@ function Onboarding({lang,setLang,onComplete}) {
   const canGo = step===0||(step===1&&name.trim().length>1)||(step===2&&!!focus)
 
   return (
-    <div className="zk-shell" dir={rtl?'rtl':'ltr'} style={{alignItems:'center',justifyContent:'center',padding:'20px 16px'}}>
+    <div className="zk-shell welcome" dir={rtl?'rtl':'ltr'} style={{alignItems:'center',justifyContent:'center',padding:'20px 16px'}}>
       <style>{`
-        .ob-inp{background:rgba(255,255,255,.05);border:1px solid #1a2e1f;color:#f0e8d8;padding:14px 18px;border-radius:6px;font-size:17px;width:100%;font-family:Georgia,serif;outline:none;transition:border .2s}
-        .ob-inp:focus{border-color:#d4a843}
-        .ob-inp::placeholder{color:#3a5045}
-        .ob-fb{border:1px solid #1a2e1f;background:#0c1a0f;border-radius:8px;padding:14px;cursor:pointer;transition:all .2s;width:100%;text-align:${rtl?'right':'left'}}
-        .ob-fb:hover{border-color:rgba(212,168,67,.5)}
-        .ob-sel{border-color:#d4a843!important;background:rgba(212,168,67,.08)!important}
+        .ob-inp{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);padding:14px 18px;border-radius:6px;font-size:17px;width:100%;font-family:Georgia,serif;outline:none;transition:border .2s}
+        .ob-inp:focus{border-color:var(--accent)}
+        .ob-inp::placeholder{color:var(--muted)}
+        .ob-fb{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:14px;cursor:pointer;transition:all .2s;width:100%;text-align:${rtl?'right':'left'}}
+        .ob-fb:hover{border-color:rgba(var(--tint),.5)}
+        .ob-sel{border-color:var(--accent)!important;background:rgba(var(--tint),.08)!important}
       `}</style>
 
-      <div style={{width:'100%',maxWidth:460,background:'#060e09',borderRadius:16,border:'1px solid #1a2e1f',overflow:'hidden',boxShadow:'0 32px 80px rgba(0,0,0,.6)'}}>
+      <div className="welcome-box" style={{width:'100%',maxWidth:460,background:'var(--base)',borderRadius:16,border:'1px solid var(--line)',overflow:'hidden',boxShadow:'0 32px 80px rgba(0,0,0,.6)'}}>
         {/* Lang toggle */}
         <div style={{padding:'16px 20px 0',display:'flex',justifyContent:rtl?'flex-start':'flex-end'}}>
-          <button onClick={()=>setLang(lang==='en'?'ar':'en')} style={{background:'rgba(212,168,67,.1)',border:'1px solid rgba(212,168,67,.25)',color:'#d4a843',borderRadius:20,padding:'5px 12px',fontSize:11,cursor:'pointer',fontFamily:'system-ui',display:'flex',alignItems:'center',gap:5}}>
+          <button onClick={()=>setLang(lang==='en'?'ar':'en')} style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.25)',color:'var(--accent)',borderRadius:20,padding:'5px 12px',fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',gap:5}}>
             <IcGlobe s={12}/> {t(lang,'lang_btn')}
           </button>
         </div>
 
-        {/* Header */}
-        <div style={{padding:'28px 28px 16px',textAlign:'center',position:'relative',overflow:'hidden'}}>
-          <GeomBg/>
-          <div style={{fontSize:44,color:'#d4a843',letterSpacing:2,position:'relative'}}>زكّاها</div>
-          <div style={{fontSize:10,letterSpacing:5,color:'#3a5045',fontFamily:'system-ui',position:'relative'}}>{t(lang,'tagline').toUpperCase()}</div>
-        </div>
-
+        <div className="welcome-art"><b>زكّاها</b><span>ZAKKAHA</span></div>
         {/* Steps */}
         <div style={{display:'flex',justifyContent:'center',gap:8,padding:'6px 0'}}>
-          {[0,1,2].map(i=><div key={i} style={{width:i===step?22:7,height:7,borderRadius:4,background:i<=step?'#d4a843':'#1a2e1f',transition:'all .3s'}}/>)}
+          {[0,1,2].map(i=><div key={i} style={{width:i===step?22:7,height:7,borderRadius:4,background:i<=step?'var(--accent)':'var(--line)',transition:'all .3s'}}/>)}
         </div>
 
         {/* Content */}
         <div style={{padding:'22px 28px',minHeight:280}} key={step} className="zu">
           {step===0&&(
-            <>
-              <div style={{color:'#d4a843',fontSize:11,letterSpacing:3,fontFamily:'system-ui',marginBottom:10}}>{t(lang,'ob_badge')}</div>
-              <h2 style={{color:'#f0e8d8',fontSize:24,lineHeight:1.35,marginBottom:14}}>{t(lang,'ob_title')}</h2>
-              <p style={{color:'#7a9082',fontSize:13,lineHeight:1.75,fontFamily:'system-ui',marginBottom:24}}>
-                {lang==='en'?'Zakkaha is your daily companion — adhkar, Quran khatma, challenges, and AI mentor. Built on ':<>زكّاها رفيقك اليومي — أذكار، ختمة قرآن، تحديات، ومرشد ذكي. مبني على </>}
-                <em style={{color:'#d4a843'}}>{lang==='en'?'tazkiyah al-nafs':'تزكية النفس'}</em>
-                {lang==='en'?', the purification of the soul.':'، تطهير الروح.'}
-              </p>
-              <div style={{background:'rgba(212,168,67,.07)',border:'1px solid rgba(212,168,67,.18)',borderRadius:8,padding:'14px 16px'}}>
-                <div style={{color:'#d4a843',fontSize:18,fontStyle:'italic',marginBottom:6}}>قَدْ أَفْلَحَ مَن زَكَّاهَا</div>
-                <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.5}}>
-                  {lang==='en'?'"He has succeeded who purifies it." — Ash-Shams 91:9':'"قَدْ أَفْلَحَ مَن زَكَّاهَا" — سورة الشمس ٩١:٩'}
-                </div>
-              </div>
-            </>
+            <div className="intro">
+              <h1>{rtl?'وقتٌ لك، كل يوم':'A moment for you, every day'}</h1>
+              <p>{rtl?'تابع صلاتك، وارجع لآخر آية قرأتها، وخُد لحظة مع أذكارك. ابدأ باللي يناسب يومك.':'Find your next prayer, pick up your Quran reading, or take a quiet moment for dhikr.'}</p>
+              <blockquote lang="ar" dir="rtl">قَدْ أَفْلَحَ مَن زَكَّىٰهَا</blockquote>
+              <small>{rtl?'الشمس · ٩':'Ash-Shams · 91:9'}</small>
+            </div>
           )}
           {step===1&&(
             <>
-              <div style={{color:'#d4a843',fontSize:11,letterSpacing:3,fontFamily:'system-ui',marginBottom:10}}>{t(lang,'ob_step1')}</div>
-              <h2 style={{color:'#f0e8d8',fontSize:24,marginBottom:8}}>{t(lang,'ob_name_title')}</h2>
-              <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',marginBottom:22}}>{t(lang,'ob_name_sub')}</p>
-              <input className="ob-inp" value={name} onChange={e=>setName(e.target.value)} placeholder={t(lang,'ob_name_ph')} autoFocus
+              <div style={{color:'var(--accent)',fontSize:11,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10}}>{t(lang,'ob_step1')}</div>
+              <h2 style={{color:'var(--ink)',fontSize:24,marginBottom:8}}>{t(lang,'ob_name_title')}</h2>
+              <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',marginBottom:22}}>{t(lang,'ob_name_sub')}</p>
+              <input className="ob-inp" maxLength={36} value={name} onChange={e=>setName(e.target.value)} placeholder={t(lang,'ob_name_ph')} autoFocus
                 onKeyDown={e=>e.key==='Enter'&&name.trim().length>1&&setStep(2)} dir={rtl?'rtl':'ltr'}/>
             </>
           )}
           {step===2&&(
             <>
-              <div style={{color:'#d4a843',fontSize:11,letterSpacing:3,fontFamily:'system-ui',marginBottom:10}}>{t(lang,'ob_step2')}</div>
-              <h2 style={{color:'#f0e8d8',fontSize:24,marginBottom:8}}>{t(lang,'ob_focus_title')}</h2>
-              <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',marginBottom:16}}>{t(lang,'ob_focus_sub')}</p>
+              <div style={{color:'var(--accent)',fontSize:11,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10}}>{t(lang,'ob_step2')}</div>
+              <h2 style={{color:'var(--ink)',fontSize:24,marginBottom:8}}>{t(lang,'ob_focus_title')}</h2>
+              <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',marginBottom:16}}>{t(lang,'ob_focus_sub')}</p>
               <div style={{display:'flex',flexDirection:'column',gap:9}}>
                 {FOCUS_AREAS.map(f=>(
                   <button key={f.id} className={`ob-fb ${focus===f.id?'ob-sel':''}`} onClick={()=>setFocus(f.id)}>
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
                       <span style={{fontSize:22}}>{f.emoji}</span>
                       <div>
-                        <div style={{color:'#f0e8d8',fontSize:14,marginBottom:1}}>{f.label}</div>
-                        <div style={{color:'#7a9082',fontSize:12}}>{f.arabic}</div>
+                        <div style={{color:'var(--ink)',fontSize:14,marginBottom:1}}>{f.label}</div>
+                        <div style={{color:'var(--muted)',fontSize:12}}>{f.arabic}</div>
                       </div>
-                      {focus===f.id&&<span style={{marginLeft:'auto',color:'#d4a843',fontSize:16}}>✓</span>}
+                      {focus===f.id&&<span style={{marginLeft:'auto',color:'var(--accent)',fontSize:16}}>✓</span>}
                     </div>
                   </button>
                 ))}
@@ -428,12 +414,13 @@ function Onboarding({lang,setLang,onComplete}) {
           )}
         </div>
 
-        <div style={{padding:'0 28px 32px'}}>
+        <div className="welcome-actions" style={{padding:'0 28px 32px'}}>
           <button onClick={()=>step<2?setStep(s=>s+1):onComplete(name.trim(),focus)}
             disabled={!canGo}
-            style={{width:'100%',padding:17,background:canGo?'#d4a843':'#1a2e1f',color:canGo?'#060e09':'#3a5045',border:'none',borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',cursor:canGo?'pointer':'not-allowed',transition:'all .3s',fontWeight:600}}>
-            {step===0?t(lang,'ob_btn0'):step===1?t(lang,'ob_btn1'):t(lang,'ob_btn2')}
+            style={{width:'100%',padding:17,background:canGo?'var(--accent)':'var(--line)',color:canGo?'var(--base)':'var(--muted)',border:'none',borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',cursor:canGo?'pointer':'not-allowed',transition:'all .3s',fontWeight:600}}>
+            {step===0?(rtl?'ابدأ الآن':'Get started'):step===1?t(lang,'ob_btn1'):t(lang,'ob_btn2')}
           </button>
+          <button className="quiet" onClick={()=>step?setStep(step-1):onComplete(rtl?'صديقي':'friend','mindfulness')}>{step?(rtl?'رجوع':'Back'):(rtl?'تصفّح كضيف':'Explore as a guest')}</button>
         </div>
       </div>
     </div>
@@ -474,7 +461,7 @@ async function fetchDorar(keyword, limit = 10) {
   })
 }
 
-function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
+function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges,badges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
   const lv=getLevelInfo(user.xp), rtl=lang==='ar'
   const xpPct=Math.min((user.xp/lv.next)*100,100)
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
@@ -510,122 +497,85 @@ function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInD
     setVerifyLoading(false)
   }
 
+  const last=S.get('zk:lastread')
+  const lastN=S.get('zk:lastayah')?.[last?.n]
+  const morning=new Date().getHours()<12
+  const date=new Date().toLocaleDateString(rtl?'ar-EG':'en',{weekday:'long',month:'long',day:'numeric'})
+  const openPrayers=()=>{
+    const box=document.getElementById('prayer-panel')
+    if(box){box.open=true;box.scrollIntoView({block:'start'})}
+  }
   return (
-    <div dir={rtl?'rtl':'ltr'}>
-      <div className="zk-banner" style={{background:'linear-gradient(180deg,#0f1f12,#060e09)',padding:'52px 20px 20px',position:'relative',overflow:'hidden'}}>
-        <GeomBg/>
-        <div style={{position:'relative'}}>
-          <div style={{color:'#7a9082',fontSize:10,letterSpacing:3,fontFamily:'system-ui',marginBottom:4}}>
-            {new Date().toLocaleDateString(rtl?'ar-SA':'en',{weekday:'long',month:'long',day:'numeric'})}
-            {hijriToday&&(
-              <span style={{color:'rgba(212,168,67,.6)',marginRight:8,marginLeft:8}}>
-                · {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]}
-              </span>
-            )}
-          </div>
-          <div style={{color:'#d4a843',fontSize:14,marginBottom:2}}>{rtl?`أهلاً، ${user.name}`:`Welcome back, ${user.name}`}</div>
-          {IslamicCal.isFastingDay()&&(
-            <div style={{display:'inline-flex',alignItems:'center',gap:6,background:'rgba(45,155,111,.1)',border:'1px solid rgba(45,155,111,.2)',borderRadius:20,padding:'4px 12px',marginTop:6}}>
-              <span>🤲</span>
-              <span style={{color:'#2d9b6f',fontSize:12,fontFamily:'system-ui'}}>{rtl?'اليوم يوم صيام سنة':'Sunnah fasting day today'}</span>
-            </div>
-          )}
+    <div className="zk-page dashboard" dir={rtl?'rtl':'ltr'}>
+      <header className="day-heading">
+        <div>
+          <p>{date}{hijriToday&&<span> · {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]}</span>}</p>
+          <h1>{rtl?(morning?'صباح الخير، ':'مساء الخير، '):(morning?'Good morning, ':'Good evening, ')}{user.name}</h1>
         </div>
+        <button className="avatar" aria-label={t(lang,'profile')} onClick={()=>setTab('profile')}>{Array.from(user.name)[0]}</button>
+      </header>
+      <section className="horizon">
+        <div className="horizon-art"/>
+        <div className="prayer-info">
+          <span>{!upcoming?(rtl?"الصلاة والقبلة":"Prayer & Qibla"):rtl?'الصلاة القادمة':'Next prayer'}</span>
+          <h2>{upcoming?upcoming.label:(rtl?'مواقيت الصلاة':'Prayer times')}</h2>
+          <p>{upcoming?<><b>{upcoming.time}</b> · {upcoming.remaining}</>:(rtl?'حدّد موقعك لمعرفة المواقيت والقبلة':'Set your location for times and Qibla')}</p>
+          <button onClick={openPrayers}>{upcoming?(rtl?'المواقيت والأذان':'Times & adhan'):(rtl?'ضبط المواقيت':'Set up prayer times')} <IcArrow s={17} left={rtl}/></button>
+        </div>
+      </section>
+      {prayerPanel}
+      <div className="section-heading"><h2>{rtl?'وِرد اليوم':'Today’s practice'}</h2>
+        {IslamicCal.isFastingDay()&&<small>{rtl?'يوم صيام سنّة':'Sunnah fasting day'}</small>}
       </div>
-
-      <div className="zk-page" style={{paddingTop:14}}>
-        {/* Streak + XP card */}
-        <Card style={{background:'linear-gradient(135deg,#0f1f12,#0a1a0c)',border:'1px solid rgba(212,168,67,.25)',marginBottom:12,marginTop:-18,position:'relative',overflow:'hidden'}}>
-          <div style={{position:'absolute',top:-24,right:-24,width:100,height:100,borderRadius:'50%',background:'rgba(212,168,67,.04)',border:'1px solid rgba(212,168,67,.06)'}}/>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-            <div>
-              <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:4}}>{t(lang,'streak')}</div>
-              <div style={{display:'flex',alignItems:'flex-end',gap:6}}>
-                <span style={{fontSize:50,color:'#d4a843',lineHeight:1,fontFamily:'Georgia,serif'}}>{user.streak}</span>
-                <span style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',marginBottom:6}}>{t(lang,'days')}</span>
-              </div>
-              <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui',marginTop:2}}>{user.streak===0?t(lang,'begin_today'):t(lang,'keep_going')}</div>
-            </div>
-            <div style={{textAlign:'center'}}>
-              <div style={{fontSize:36}}>🔥</div>
-              <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui',marginTop:3}}>{user.totalCheckIns} {t(lang,'days')}</div>
-            </div>
-          </div>
-          <div style={{marginTop:12}}>
-            <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
-              <div style={{color:'#d4a843',fontSize:10,fontFamily:'system-ui'}}>{lv.name} <span style={{color:'#3a5045'}}>{lv.arabic}</span></div>
-              <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
-            </div>
-            <ProgBar pct={xpPct} color={`linear-gradient(90deg,${lv.color},#d4a843)`}/>
-          </div>
-        </Card>
-
-        {/* Check-in */}
-        <button onClick={doCheckIn} disabled={checkInDone} style={{
-          width:'100%',marginBottom:11,padding:16,fontFamily:'Georgia,serif',fontWeight:600,fontSize:15,
-          background:checkInDone?'rgba(45,155,111,.1)':'#d4a843',color:checkInDone?'#2d9b6f':'#060e09',
-          border:checkInDone?'1px solid rgba(45,155,111,.25)':'none',borderRadius:10,
-          cursor:checkInDone?'default':'pointer',transition:'all .3s',
-          display:'flex',alignItems:'center',justifyContent:'center',gap:10,
-        }}>
-          {checkInDone?<><IcCheck s={18}/>{t(lang,'checkin_done')}</>:t(lang,'checkin_btn')}
+      <div className="practice">
+        <button onClick={()=>resume(last?.n||1)}>
+          <i><IcBook s={24}/></i>
+          <span>{rtl?'القرآن الكريم':'Quran'}<small>{last?(rtl?'سورة '+last.ar:last.en)+(lastN?(rtl?' · آية ':' · Verse ')+lastN:''):(rtl?'ابدأ بسورة الفاتحة':'Start Al-Fatiha')}</small></span>
+          <IcArrow left={rtl} s={18}/>
         </button>
-
-        {/* Focus + Adhkar quick access */}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:11}} className="g2">
-          <Card style={{display:'flex',alignItems:'center',gap:10,padding:14,cursor:'pointer'}} onClick={()=>setTab('adhkar')}>
-            <div style={{fontSize:26}}>{fa.emoji}</div>
-            <div>
-              <div style={{color:'#7a9082',fontSize:9,letterSpacing:2,fontFamily:'system-ui',marginBottom:2}}>{t(lang,'your_focus')}</div>
-              <div style={{color:'#f0e8d8',fontSize:13}}>{fa.label}</div>
-              <div style={{color:'#d4a843',fontSize:11,fontStyle:'italic'}}>{fa.arabic}</div>
-            </div>
-          </Card>
-          <Card style={{display:'flex',alignItems:'center',gap:10,padding:14,cursor:'pointer',borderColor:'rgba(212,168,67,.2)'}} onClick={()=>setTab('adhkar')}>
-            <div style={{fontSize:26}}>📿</div>
-            <div>
-              <div style={{color:'#7a9082',fontSize:9,letterSpacing:2,fontFamily:'system-ui',marginBottom:2}}>{rtl?'الأذكار':'ADHKAR'}</div>
-              <div style={{color:'#f0e8d8',fontSize:13}}>{rtl?'أذكار اليوم':'Daily Dhikr'}</div>
-              <div style={{color:'#d4a843',fontSize:11}}>{rtl?'صباحاً ومساءً':'Morning & Evening'}</div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Khatma mini progress */}
-        {khatma?.startDate&&(
-          <Card style={{marginBottom:11,cursor:'pointer',borderColor:'rgba(45,155,111,.2)'}} onClick={()=>setTab('quran')}>
-            <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
-              <span style={{fontSize:24}}>📖</span>
-              <div style={{flex:1}}>
-                <div style={{color:'#7a9082',fontSize:9,letterSpacing:2,fontFamily:'system-ui',marginBottom:2}}>{rtl?'ختمة القرآن':'QURAN KHATMA'}</div>
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                  <span style={{color:'#f0e8d8',fontSize:13}}>{(khatma.completedSurahs||[]).length}/114 {rtl?'سورة':'surahs'}</span>
-                  <span style={{color:'#2d9b6f',fontSize:12,fontFamily:'system-ui'}}>{Math.round(((khatma.completedSurahs||[]).length/114)*100)}%</span>
-                </div>
-              </div>
-            </div>
-            <ProgBar pct={((khatma.completedSurahs||[]).length/114)*100} color="#2d9b6f"/>
-          </Card>
-        )}
-
+        <button onClick={()=>setTab('adhkar')}>
+          <i><IcStar s={24}/></i><span>{rtl?'الأذكار':'Adhkar'}<small>{rtl?'الصباح والمساء':'Morning & evening'}</small></span>
+          <IcArrow left={rtl} s={18}/>
+        </button>
+        <button onClick={()=>setTab('mentor')}>
+          <i><IcMsg s={24}/></i><span>{rtl?'رفيقي':'Companion'}<small>{rtl?'تحدّث عن يومك':'Talk about your day'}</small></span>
+          <IcArrow left={rtl} s={18}/>
+        </button>
+      </div>
+      <div className="daily-pair">
+        <section className="reflection">
+          <h3>{rtl?'آية اليوم':'Verse of the day'}</h3>
+          <blockquote dir="rtl" lang="ar">{verse.arabic}</blockquote>
+          <small>{rtl?['الشرح ٦','الطلاق ٢','الأحزاب ٣','البقرة ١٨٦','البقرة ١٥٢','البقرة ١٥٣','آل عمران ١٣٩'][new Date().getDay()]:verse.en+' · '+verse.ref}</small>
+        </section>
+        <section className="progress-card">
+          <div><h3>{rtl?'خطواتك':'Your progress'}</h3><small>{rtl?fa.arabic:fa.label}</small></div>
+          <strong>{user.streak} {t(lang,'days')}</strong>
+          <div><span>{rtl?lv.arabic:lv.name}</span><span dir="ltr">{user.xp} / {lv.next} XP</span></div>
+          <ProgBar pct={xpPct} color="var(--mint)"/>
+          <button disabled={checkInDone} onClick={doCheckIn}>{checkInDone?(rtl?'✓ سجّلت حضورك':'✓ Checked in'):(rtl?'تسجيل حضور اليوم':'Check in today')}</button>
+        </section>
+      </div>
+      <div>
+        {khatma&&<button className="khatma-link" onClick={()=>setTab('quran')}><IcBook/> {rtl?'تقدّم الختمة':'Khatma progress'} <b>{(khatma.completedSurahs||[]).length} / 114</b></button>}
         {/* Active challenges mini */}
         {challenges.length>0&&(
           <div style={{marginBottom:11}}>
-            <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:8}}>{t(lang,'active_ch')}</div>
+            <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:8}}>{t(lang,'active_ch')}</div>
             {challenges.slice(0,2).map(c=>{
               const ch=CHALLENGES_DATA.find(x=>x.id===c.id); if(!ch) return null
               const pct=Math.min((c.daysDone/ch.days)*100,100), done=c.daysDone>=ch.days
               return (
-                <Card key={c.id} style={{marginBottom:8,borderColor:done?'rgba(45,155,111,.25)':'#1a2e1f'}}>
+                <Card key={c.id} style={{marginBottom:8,borderColor:done?'rgba(45,155,111,.25)':'var(--line)'}}>
                   <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
                     <span style={{fontSize:20}}>{ch.emoji}</span>
                     <div style={{flex:1}}>
-                      <div style={{color:done?'#2d9b6f':'#f0e8d8',fontSize:13,marginBottom:1}}>{lang==='ar'?ch.nameAr:ch.name}</div>
-                      <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui'}}>{done?t(lang,'done_badge'):t(lang,'day_of',{d:c.daysDone,t:ch.days})}</div>
+                      <div style={{color:done?'var(--mint)':'var(--ink)',fontSize:13,marginBottom:1}}>{lang==='ar'?ch.nameAr:ch.name}</div>
+                      <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{done?t(lang,'done_badge'):t(lang,'day_of',{d:c.daysDone,t:ch.days})}</div>
                     </div>
                     {done&&<IcCheck s={16} />}
                   </div>
-                  <ProgBar pct={pct} color={done?'#2d9b6f':`linear-gradient(90deg,#2d9b6f,#d4a843)`}/>
+                  <ProgBar pct={pct} color={done?'var(--mint)':`linear-gradient(90deg,var(--mint),var(--accent))`}/>
                 </Card>
               )
             })}
@@ -641,62 +591,55 @@ function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInD
           ].map(s=>(
             <Card key={s.l} style={{textAlign:'center',padding:13}}>
               <div style={{fontSize:18,marginBottom:4}}>{s.e}</div>
-              <div style={{color:'#d4a843',fontSize:18,fontFamily:'Georgia,serif'}}>{s.v}</div>
-              <div style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>{s.l}</div>
+              <div style={{color:'var(--accent)',fontSize:18,fontFamily:'Georgia,serif'}}>{s.v}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{s.l}</div>
             </Card>
           ))}
         </div>
 
-        {/* Daily verse */}
-        <Card style={{textAlign:'center',border:'1px solid rgba(212,168,67,.12)',marginBottom:11}}>
-          <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:10}}>{t(lang,'daily_ref')}</div>
-          <div style={{color:'#d4a843',fontSize:18,fontStyle:'italic',lineHeight:1.7,marginBottom:8}}>{verse.arabic}</div>
-          <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.5}}>{verse.en} — {verse.ref}</div>
-        </Card>
-
-        {prayerPanel}
+        <div className="section-heading"><h2>{rtl?'من السُّنّة':'Hadith'}</h2></div>
         {/* ── حديث اليوم — Dorar Daily Hadith ── */}
         {dailyHadith && (
           <Card style={{marginBottom:11,border:'1px solid rgba(45,155,111,.2)',position:'relative',overflow:'hidden'}}>
             <div style={{position:'absolute',top:0,right:0,background:'rgba(45,155,111,.08)',padding:'3px 10px',borderRadius:'0 0 0 8px'}}>
-              <span style={{color:'#2d9b6f',fontSize:9,letterSpacing:2,fontFamily:'system-ui'}}>📿 الدرر السنية</span>
+              <span style={{color:'var(--mint)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)'}}>📿 الدرر السنية</span>
             </div>
-            <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:10,marginTop:6}}>
+            <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10,marginTop:6}}>
               {rtl?`حديث اليوم — ${fa.arabic}`:`Today's Hadith — ${fa.label}`}
             </div>
-            <div style={{color:'#f0e8d8',fontSize:16,lineHeight:2,fontFamily:"'Amiri',Georgia,serif",direction:'rtl',textAlign:'right',marginBottom:10}}>
+            <div style={{color:'var(--ink)',fontSize:16,lineHeight:2,fontFamily:"'Amiri',Georgia,serif",direction:'rtl',textAlign:'right',marginBottom:10}}>
               {dailyHadith.text}
             </div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',marginBottom:8}}>
-              {dailyHadith.narrator&&<span style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>رواه: {dailyHadith.narrator}</span>}
+              {dailyHadith.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>رواه: {dailyHadith.narrator}</span>}
               {dailyHadith.grade&&(
                 <span style={{
-                  color: dailyHadith.grade.includes('صحيح')?'#2d9b6f':dailyHadith.grade.includes('ضعيف')?'#e07050':'#d4a843',
-                  background: dailyHadith.grade.includes('صحيح')?'rgba(45,155,111,.12)':dailyHadith.grade.includes('ضعيف')?'rgba(224,112,80,.1)':'rgba(212,168,67,.1)',
-                  fontSize:10,fontFamily:'system-ui',padding:'2px 8px',borderRadius:4,fontWeight:600
+                  color: dailyHadith.grade.includes('صحيح')?'var(--mint)':dailyHadith.grade.includes('ضعيف')?'var(--error)':'var(--accent)',
+                  background: dailyHadith.grade.includes('صحيح')?'rgba(45,155,111,.12)':dailyHadith.grade.includes('ضعيف')?'rgba(224,112,80,.1)':'rgba(var(--tint),.1)',
+                  fontSize:10,fontFamily:'var(--ui)',padding:'2px 8px',borderRadius:4,fontWeight:600
                 }}>{dailyHadith.grade}</span>
               )}
-              {dailyHadith.source&&<span style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{dailyHadith.source}</span>}
+              {dailyHadith.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{dailyHadith.source}</span>}
             </div>
             <a href={dailyHadith.dorarUrl||'https://dorar.net'} target="_blank" rel="noreferrer"
-              style={{display:'flex',alignItems:'center',gap:5,color:'#2d9b6f',fontSize:11,fontFamily:'system-ui',textDecoration:'none'}}>
+              style={{display:'flex',alignItems:'center',gap:5,color:'var(--mint)',fontSize:11,fontFamily:'var(--ui)',textDecoration:'none'}}>
               <IcGlobe s={12}/> {rtl?'اقرأ المزيد على الدرر السنية ←':'Read more on Dorar.net →'}
             </a>
           </Card>
         )}
 
         {/* ── تحقق من الحديث — Hadith Checker ── */}
-        <Card style={{marginBottom:11,border:'1px solid rgba(212,168,67,.12)'}}>
+        <Card style={{marginBottom:11,border:'1px solid rgba(var(--tint),.12)'}}>
           <button onClick={()=>{setHadithCheckerOpen(p=>!p);setVerifyResult(null);setVerifyText('')}}
             style={{width:'100%',background:'none',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'space-between',padding:0}}>
             <div style={{display:'flex',alignItems:'center',gap:10}}>
               <span style={{fontSize:20}}>🔍</span>
               <div style={{textAlign:'right',direction:'rtl'}}>
-                <div style={{color:'#f0e8d8',fontSize:13}}>{rtl?'تحقق من صحة الحديث':'Verify Hadith Authenticity'}</div>
-                <div style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>{rtl?'الدرر السنية — محدثون موثوقون':'Dorar.net — trusted scholars'}</div>
+                <div style={{color:'var(--ink)',fontSize:13}}>{rtl?'تحقق من صحة الحديث':'Verify Hadith Authenticity'}</div>
+                <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{rtl?'الدرر السنية — محدثون موثوقون':'Dorar.net — trusted scholars'}</div>
               </div>
             </div>
-            <span style={{color:'#3a5045',fontSize:14}}>{hadithCheckerOpen?'▲':'▼'}</span>
+            <span style={{color:'var(--muted)',fontSize:14}}>{hadithCheckerOpen?'▲':'▼'}</span>
           </button>
 
           {hadithCheckerOpen && (
@@ -705,38 +648,38 @@ function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInD
                 disabled={verifyLoading} value={verifyText} onChange={e=>setVerifyText(e.target.value)}
                 placeholder={rtl?'الصق نص الحديث هنا...':'Paste hadith text here...'}
                 rows={3} dir="rtl"
-                style={{width:'100%',background:'rgba(255,255,255,.04)',border:'1px solid #1a2e1f',color:'#f0e8d8',padding:'10px 12px',borderRadius:8,fontSize:13,fontFamily:"'Amiri',Georgia,serif",resize:'none',outline:'none',boxSizing:'border-box',lineHeight:1.8}}
+                style={{width:'100%',background:'rgba(255,255,255,.04)',border:'1px solid var(--line)',color:'var(--ink)',padding:'10px 12px',borderRadius:8,fontSize:13,fontFamily:"'Amiri',Georgia,serif",resize:'none',outline:'none',boxSizing:'border-box',lineHeight:1.8}}
               />
               <button onClick={verifyHadith} disabled={!verifyText.trim()||verifyLoading}
-                style={{width:'100%',marginTop:8,padding:'10px',background:verifyText.trim()?'#d4a843':'#1a2e1f',color:verifyText.trim()?'#060e09':'#3a5045',border:'none',borderRadius:8,fontSize:13,fontFamily:'system-ui',cursor:verifyText.trim()?'pointer':'default',fontWeight:600,transition:'all .2s'}}>
+                style={{width:'100%',marginTop:8,padding:'10px',background:verifyText.trim()?'var(--accent)':'var(--line)',color:verifyText.trim()?'var(--base)':'var(--muted)',border:'none',borderRadius:8,fontSize:13,fontFamily:'var(--ui)',cursor:verifyText.trim()?'pointer':'default',fontWeight:600,transition:'all .2s'}}>
                 {verifyLoading?(rtl?'...جارٍ التحقق':'Checking...'):(rtl?'تحقق من الحديث 🔍':'Verify Hadith 🔍')}
               </button>
 
               {verifyResult !== null && (
                 <div style={{marginTop:10}}>
                   {verifyResult === false ? (
-                    <div style={{color:'#d4a843'}}>{rtl?'تعذّر الاتصال. افتح البحث الكامل أدناه.':'Search unavailable. Open the full search below.'}</div>
+                    <div style={{color:'var(--accent)'}}>{rtl?'تعذّر الاتصال. افتح البحث الكامل أدناه.':'Search unavailable. Open the full search below.'}</div>
                   ) : verifyResult.length === 0 ? (
 
-                    <div style={{color:'#e07050',fontSize:12,fontFamily:'system-ui',padding:'8px 0'}}>
+                    <div style={{color:'var(--error)',fontSize:12,fontFamily:'var(--ui)',padding:'8px 0'}}>
                       {rtl?'لا توجد نتائج مطابقة. جرّب كلمات أقل.':'No matches. Try fewer words.'}
                     </div>
                   ) : verifyResult.map((h,i) => (
-                    <div key={i} style={{background:'rgba(45,155,111,.05)',border:'1px solid #1a2e1f',borderRadius:8,padding:'10px 12px',marginBottom:6}}>
-                      <div style={{color:'#e8dfc8',fontSize:13,lineHeight:1.8,fontFamily:"'Amiri',Georgia,serif",marginBottom:6,direction:'rtl',textAlign:'right'}}>
+                    <div key={i} style={{background:'rgba(45,155,111,.05)',border:'1px solid var(--line)',borderRadius:8,padding:'10px 12px',marginBottom:6}}>
+                      <div style={{color:'var(--ink)',fontSize:13,lineHeight:1.8,fontFamily:"'Amiri',Georgia,serif",marginBottom:6,direction:'rtl',textAlign:'right'}}>
                         {h.text}
                       </div>
                       <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
                         {h.grade&&(
                           <span style={{
-                            color: h.grade.includes('صحيح')?'#2d9b6f':h.grade.includes('ضعيف')?'#e07050':'#d4a843',
-                            background: h.grade.includes('صحيح')?'rgba(45,155,111,.15)':h.grade.includes('ضعيف')?'rgba(224,112,80,.1)':'rgba(212,168,67,.1)',
-                            fontSize:11,fontFamily:'system-ui',padding:'3px 10px',borderRadius:4,fontWeight:700,
+                            color: h.grade.includes('صحيح')?'var(--mint)':h.grade.includes('ضعيف')?'var(--error)':'var(--accent)',
+                            background: h.grade.includes('صحيح')?'rgba(45,155,111,.15)':h.grade.includes('ضعيف')?'rgba(224,112,80,.1)':'rgba(var(--tint),.1)',
+                            fontSize:11,fontFamily:'var(--ui)',padding:'3px 10px',borderRadius:4,fontWeight:700,
                           }}>{h.grade.includes('صحيح')?'✓ '+h.grade:h.grade.includes('ضعيف')?'⚠ '+h.grade:h.grade}</span>
                         )}
-                        {h.source&&<span style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{h.source}</span>}
+                        {h.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{h.source}</span>}
                       </div>
-                      <div style={{display:'flex',gap:12,flexWrap:'wrap',fontSize:13,color:'#d4a843'}}>
+                      <div style={{display:'flex',gap:12,flexWrap:'wrap',fontSize:13,color:'var(--accent)'}}>
                         {h.narrator}
                         {[[h.dorarUrl,rtl?'المصدر':'Source'],[h.services?.sharh,rtl?'الشرح':'Explanation'],[h.services?.similar,rtl?'أحاديث مشابهة':'Similar'],[h.services?.osoul,rtl?'الأصول':'Origins']].map(([url,label]) =>
                           url?.startsWith('https://dorar.net/') && <a key={label} style={{color:'inherit'}} href={url} target="_blank" rel="noreferrer">{label}</a>)}
@@ -744,7 +687,7 @@ function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInD
                     </div>
                   ))}
                   <a href={`https://dorar.net/hadith/search?skey=${encodeURIComponent(verifyText.trim())}`} target="_blank" rel="noreferrer"
-                    style={{display:'flex',alignItems:'center',gap:5,color:'#2d9b6f',fontSize:11,fontFamily:'system-ui',textDecoration:'none',marginTop:6}}>
+                    style={{display:'flex',alignItems:'center',gap:5,color:'var(--mint)',fontSize:11,fontFamily:'var(--ui)',textDecoration:'none',marginTop:6}}>
                     <IcGlobe s={12}/> {rtl?'تفصيل أكثر على الدرر السنية':'Full results on Dorar.net'}
                   </a>
                 </div>
@@ -756,11 +699,11 @@ function HomeTab({prayerPanel,user,lang,logs,journals,challenges,badges,checkInD
         {/* Action buttons */}
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}} className="g2">
           <button onClick={()=>{const p=JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en;setJournalPrompt(p[Math.floor(Math.random()*p.length)]);setJournalView('write');setTab('journal')}}
-            style={{background:'rgba(212,168,67,.08)',border:'1px solid rgba(212,168,67,.18)',color:'#d4a843',borderRadius:8,padding:14,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer'}}>
+            style={{background:'rgba(var(--tint),.08)',border:'1px solid rgba(var(--tint),.18)',color:'var(--accent)',borderRadius:8,padding:14,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer'}}>
             {t(lang,'write_j')}
           </button>
           <button onClick={()=>setTab('challenges')}
-            style={{background:'rgba(45,155,111,.09)',border:'1px solid rgba(45,155,111,.22)',color:'#2d9b6f',borderRadius:8,padding:14,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer'}}>
+            style={{background:'rgba(45,155,111,.09)',border:'1px solid rgba(45,155,111,.22)',color:'var(--mint)',borderRadius:8,padding:14,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer'}}>
             {t(lang,'challenges_btn')}
           </button>
         </div>
@@ -785,7 +728,7 @@ function QuranFinder({rtl, go}) {
   const [limit,more]=useState(15)
   const labels=rtl?['','','الصفحة','الجزء','الحزب','نص الآية']:['','','Page','Juz','Hizb','Verse text']
   const max=[0,0,604,30,60][mode]
-  const style={border:'1px solid #375848',borderRadius:9,padding:10,background:'#10281e',color:'#f0e8d8',fontSize:15}
+  const style={border:'1px solid var(--line)',borderRadius:9,padding:10,background:'var(--surface)',color:'var(--ink)',fontSize:15}
   async function submit(e){
     e.preventDefault()
     const q=normalizeVerse(query)
@@ -808,18 +751,18 @@ function QuranFinder({rtl, go}) {
       update(hits.length?'':rtl?'لا توجد نتائج':'No results')
     }catch{update(rtl?'تعذر تحميل الفهرس. حاول مرة أخرى.':'Index unavailable. Try again.')}
   }
-  return <section dir={rtl?'rtl':'ltr'} style={{...style,background:'#091c14',padding:14,marginBottom:14}}>
-    <strong style={{color:'#e4c276'}}>{rtl?'البحث في القرآن والانتقال':'Search and navigate the Quran'}</strong>
+  return <section dir={rtl?'rtl':'ltr'} style={{...style,background:'var(--base)',padding:14,marginBottom:14}}>
+    <strong style={{color:'var(--accent)'}}>{rtl?'البحث في القرآن والانتقال':'Search and navigate the Quran'}</strong>
     <form onSubmit={submit} style={{display:'flex',gap:6,marginTop:10,flexWrap:'wrap'}}>
       <select disabled={status==='busy'} aria-label={rtl?'نوع البحث':'Search by'} style={style} value={mode} onChange={e=>{modeSet(+e.target.value);change('');show([]);update('')}}>
         {[5,2,3,4].map(i=><option key={i} value={i}>{labels[i]}</option>)}
       </select>
       <input style={{...style,minWidth:80,flex:'1 1 100px'}} disabled={status==='busy'} aria-label={labels[mode]} inputMode={max?'numeric':'text'} placeholder={max?'1 – '+max:rtl?'مثال: الصبر':'Arabic text'} value={query} onChange={e=>{change(e.target.value);show([]);update('')}}/>
-      <button disabled={status==='busy'} style={{...style,background:'#d4a843',color:'#07120a'}}>{rtl?'بحث':'Find'}</button>
+      <button disabled={status==='busy'} style={{...style,background:'var(--accent)',color:'var(--base)'}}>{rtl?'بحث':'Find'}</button>
     </form>
     <div role="status">{status==='busy'?(rtl?'جارٍ البحث…':'Searching…'):status|| (rows.length?rows.length+' '+(rtl?'نتيجة':'results'):'')}</div>
     {rows.slice(0,limit).map(([s,n,page,j,h,verse])=><button key={s+'-'+n} style={{...style,width:'100%',marginTop:6,textAlign:'start'}} onClick={()=>go(SURAHS.find(x=>x.n===s),n)}>
-      <span style={{color:'#e4c276'}}>{SURAHS.find(x=>x.n===s)?.ar} · {n} · {labels[2]} {page} · {labels[3]} {j} · {labels[4]} {h}</span>
+      <span style={{color:'var(--accent)'}}>{SURAHS.find(x=>x.n===s)?.ar} · {n} · {labels[2]} {page} · {labels[3]} {j} · {labels[4]} {h}</span>
       <div dir="rtl" style={{lineHeight:1.9,fontSize:18}}>{verse}</div>
     </button>)}
     {rows.length>limit&&<button style={style} onClick={()=>more(limit+15)}>{rtl?'المزيد':'More'}</button>}
@@ -887,42 +830,42 @@ const AyahRow = React.forwardRef(function AyahRow(
     return (
       <div ref={ref} style={{
         marginBottom: 20, borderRadius: 16,
-        background: kidsRead ? 'rgba(45,155,111,.12)' : isLastRead ? 'rgba(212,168,67,.1)' : 'rgba(15,31,18,.6)',
-        border: `2px solid ${kidsRead ? 'rgba(45,155,111,.4)' : isLastRead ? 'rgba(212,168,67,.4)' : '#1a2e1f'}`,
+        background: kidsRead ? 'rgba(45,155,111,.12)' : isLastRead ? 'rgba(var(--tint),.1)' : 'var(--surface)',
+        border: `2px solid ${kidsRead ? 'rgba(45,155,111,.4)' : isLastRead ? 'rgba(var(--tint),.4)' : 'var(--line)'}`,
         padding: '18px 16px', transition: 'all .3s',
-        boxShadow: isLastRead ? '0 0 20px rgba(212,168,67,.12)' : 'none',
+        boxShadow: isLastRead ? '0 0 20px rgba(var(--tint),.12)' : 'none',
       }}>
         {/* Ayah number + bookmark */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(212,168,67,.15)', border: '2px solid rgba(212,168,67,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d4a843', fontSize: 14, fontWeight: 700 }}>{a.n}</div>
-            {isLastRead && <span style={{ background: 'rgba(212,168,67,.2)', color: '#d4a843', fontSize: 10, borderRadius: 6, padding: '2px 8px', fontFamily: 'system-ui' }}>📍 {rtl ? 'توقفت هنا' : 'You stopped here'}</span>}
+            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(var(--tint),.15)', border: '2px solid rgba(var(--tint),.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', fontSize: 14, fontWeight: 700 }}>{a.n}</div>
+            {isLastRead && <span style={{ background: 'rgba(var(--tint),.2)', color: 'var(--accent)', fontSize: 10, borderRadius: 6, padding: '2px 8px', fontFamily: 'var(--ui)' }}>📍 {rtl ? 'توقفت هنا' : 'You stopped here'}</span>}
           </div>
           {kidsRead && <span style={{ fontSize: 22 }}>⭐</span>}
         </div>
 
         {/* Big Arabic text */}
-        <div style={{ fontSize: 30, lineHeight: 2.4, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", marginBottom: 14 }}>
+        <div style={{ fontSize: 30, lineHeight: 2.4, color: 'var(--ink)', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", marginBottom: 14 }}>
           {a.text}
         </div>
 
         {/* Translation */}
-        {transLoad && <div style={{ color: '#3a5045', fontSize: 12, fontFamily: 'system-ui', marginBottom: 10 }}>⏳</div>}
+        {transLoad && <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)', marginBottom: 10 }}>⏳</div>}
         {!transLoad && translation && (
-          <div style={{ color: '#7a9082', fontSize: 14, lineHeight: 1.8, fontFamily: 'system-ui', direction: 'ltr', textAlign: 'left', marginBottom: 14, fontStyle: 'italic', paddingRight: 8, borderRight: '3px solid rgba(45,155,111,.3)' }}>
+          <div style={{ color: 'var(--muted)', fontSize: 14, lineHeight: 1.8, fontFamily: 'var(--ui)', direction: 'ltr', textAlign: 'left', marginBottom: 14, fontStyle: 'italic', paddingRight: 8, borderRight: '3px solid rgba(45,155,111,.3)' }}>
             "{translation}"
           </div>
         )}
 
         {/* Action buttons */}
         <div style={{ display: 'flex', gap: 10 }}>
-          {failed && <span role="alert" style={{color:"#e5ad80"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}
+          {failed && <span role="alert" style={{color:"var(--error)"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}
           <button onClick={playAyahAudio}
-            style={{ flex: 1, background: 'rgba(212,168,67,.12)', border: '1px solid rgba(212,168,67,.3)', color: '#d4a843', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'system-ui', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600 }}>
+            style={{ flex: 1, background: 'rgba(var(--tint),.12)', border: '1px solid rgba(var(--tint),.3)', color: 'var(--accent)', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'var(--ui)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600 }}>
             🔊 {rtl ? 'استمع' : 'Listen'}
           </button>
           <button onClick={markKidsRead} disabled={kidsRead}
-            style={{ flex: 1, background: kidsRead ? 'rgba(45,155,111,.15)' : '#2d9b6f', border: 'none', color: kidsRead ? '#2d9b6f' : '#fff', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'system-ui', cursor: kidsRead ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600, transition: 'all .2s' }}>
+            style={{ flex: 1, background: kidsRead ? 'rgba(45,155,111,.15)' : 'var(--mint)', border: 'none', color: kidsRead ? 'var(--mint)' : '#fff', borderRadius: 10, padding: '11px 0', fontSize: 13, fontFamily: 'var(--ui)', cursor: kidsRead ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 600, transition: 'all .2s' }}>
             {kidsRead ? '⭐ ' + (rtl ? 'أحسنت!' : 'Done!') : '✓ ' + (rtl ? 'حفظت الآية' : 'Got it!')}
           </button>
         </div>
@@ -935,28 +878,28 @@ const AyahRow = React.forwardRef(function AyahRow(
     <div ref={ref} style={{
       marginBottom: 18, paddingBottom: 18,
       borderBottom: '1px solid rgba(26,46,31,.5)',
-      background: isLastRead ? 'rgba(212,168,67,.05)' : 'transparent',
+      background: isLastRead ? 'rgba(var(--tint),.05)' : 'transparent',
       borderRadius: isLastRead ? 8 : 0,
       padding: isLastRead ? '12px 10px' : undefined,
-      border: isLastRead ? '1px solid rgba(212,168,67,.2)' : undefined,
+      border: isLastRead ? '1px solid rgba(var(--tint),.2)' : undefined,
       margin: isLastRead ? '0 0 18px' : undefined,
     }}>
       {/* Bookmark badge */}
       {isLastRead && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
           <span style={{ fontSize: 14 }}>📍</span>
-          <span style={{ color: '#d4a843', fontSize: 10, letterSpacing: 2, fontFamily: 'system-ui' }}>{rtl ? 'توقفت هنا' : 'YOU STOPPED HERE'}</span>
+          <span style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: 2, fontFamily: 'var(--ui)' }}>{rtl ? 'توقفت هنا' : 'YOU STOPPED HERE'}</span>
         </div>
       )}
 
-      {failed && <span role="alert" style={{color:"#e5ad80"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}
-      <button type="button" onClick={playAyahAudio} style={{background:'transparent',color:'#dfbd70',border:'1px solid #375848',padding:'6px 12px',borderRadius:16}}>{active?(rtl?'■ إيقاف':'■ Stop'):(rtl?'▶ استمع للآية':'▶ Play verse')}</button>
+      {failed && <span role="alert" style={{color:"var(--error)"}}>{rtl?"تعذّر تشغيل الآية بصوت القارئ المحدد":"Verse unavailable for this reciter"}</span>}
+      <button type="button" onClick={playAyahAudio} style={{background:'transparent',color:'var(--accent)',border:'1px solid var(--line)',padding:'6px 12px',borderRadius:16}}>{active?(rtl?'■ إيقاف':'■ Stop'):(rtl?'▶ استمع للآية':'▶ Play verse')}</button>
       {/* Ayah text */}
-      <div style={{ fontSize: 23, lineHeight: 2.3, color: '#f0e8d8', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', 'Scheherazade New', Georgia, serif" }}
+      <div style={{ fontSize: 23, lineHeight: 2.3, color: 'var(--ink)', direction: 'rtl', textAlign: 'right', fontFamily: "'Amiri Quran', 'Amiri', 'Scheherazade New', Georgia, serif" }}
         onClick={onRead}>
         {a.text}
         {' '}
-        <span style={{ display: 'inline-block', width: 32, height: 32, borderRadius: '50%', border: '1px solid rgba(212,168,67,.3)', textAlign: 'center', lineHeight: '30px', color: '#d4a843', fontSize: 12, fontFamily: 'system-ui', verticalAlign: 'middle', flexShrink: 0, cursor: 'pointer' }}>
+        <span style={{ display: 'inline-block', width: 32, height: 32, borderRadius: '50%', border: '1px solid rgba(var(--tint),.3)', textAlign: 'center', lineHeight: '30px', color: 'var(--accent)', fontSize: 12, fontFamily: 'var(--ui)', verticalAlign: 'middle', flexShrink: 0, cursor: 'pointer' }}>
           {a.n}
         </span>
       </div>
@@ -964,17 +907,17 @@ const AyahRow = React.forwardRef(function AyahRow(
       {/* Learn mode: tafsir */}
       {learnMode && (
         <div ref={tafsirBox} style={{ marginTop: 10, background: 'rgba(45,155,111,.05)', border: '1px solid rgba(45,155,111,.15)', borderRadius: 8, padding: '10px 12px' }}>
-          <div style={{ color: '#2d9b6f', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 6 }}>
+          <div style={{ color: 'var(--mint)', fontSize: 9, letterSpacing: 2, fontFamily: 'var(--ui)', marginBottom: 6 }}>
             📚 {{'ar.jalalayn':'تفسير الجلالين','ar.muyassar':'التفسير الميسر','en.sahih':'Saheeh International','en.asad':'Muhammad Asad'}[edition]}
           </div>
-          {tafsirLoad && <div style={{ color: '#3a5045', fontSize: 12, fontFamily: 'system-ui' }}>{rtl ? 'جارٍ التحميل...' : 'Loading...'}</div>}
+          {tafsirLoad && <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)' }}>{rtl ? 'جارٍ التحميل...' : 'Loading...'}</div>}
           {!tafsirLoad && tafsir && (
-            <div style={{ color: '#c8dfc8', fontSize: 14, lineHeight: 1.9, fontFamily: rtl ? "'Amiri', Georgia, serif" : 'system-ui', direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>
+            <div style={{ color: 'var(--ink)', fontSize: 14, lineHeight: 1.9, fontFamily: rtl ? "'Amiri', Georgia, serif" : 'system-ui', direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>
               {tafsir}
             </div>
           )}
           {!tafsirLoad && tafsir === null && (
-            <div style={{ color: '#3a5045', fontSize: 12, fontFamily: 'system-ui' }}>
+            <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)' }}>
               {rtl ? 'التفسير غير متاح الآن' : 'Translation unavailable'}
             </div>
           )}
@@ -989,7 +932,7 @@ function MushafText({ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs,saved,m
   const pages={}
   for(const a of ayahs)(pages[a.page] ||= []).push(a)
   return <>
-    <div style={{textAlign:'center',color:'#b8b39b',fontSize:13,marginBottom:12}}>
+    <div style={{textAlign:'center',color:'var(--muted)',fontSize:13,marginBottom:12}}>
       {rtl?'اضغط على الآية للاستماع أو الإيقاف، وعلى رقمها لحفظ موضعك':'Tap a verse to play or stop. Tap its number to bookmark.'}
     </div>
     {Object.entries(pages).map(([page,list])=><section className="mushaf-sheet" dir="rtl" key={page}>
@@ -1013,7 +956,7 @@ function MushafText({ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs,saved,m
   </>
 }
 
-function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
+function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) {
   const rtl = lang === 'ar'
 
   // ── view: 'list' | 'reader' | 'khatma' ──
@@ -1187,6 +1130,9 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     audio.ontimeupdate=()=>{if(!audio.ended && audio.currentTime>=end-0.05)finish()}
     audio.play().catch(fail)
   }
+  useEffect(()=>{
+    if(initialSurah && SURAHS[initialSurah-1])openSurah(SURAHS[initialSurah-1])
+  },[])
   function openSurah(s,target=null) {
     jumpTarget.current=target
     setAyahs([])
@@ -1292,20 +1238,20 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         <audio ref={audioRef} preload="none" />
 
         {/* ── Top bar ── */}
-        <div style={{ background: '#07120a', borderBottom: '1px solid #1a2e1f', padding: '50px 16px 12px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ background: 'var(--base)', borderBottom: '1px solid var(--line)', padding: '50px 16px 12px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
           <GeomBg />
           <div style={{ position: 'relative' }}>
 
             {/* Nav row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, direction: 'ltr' }}>
               <button onClick={() => { if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = '' }; setPlaying(false); setView('list') }}
-                style={{ background: 'rgba(212,168,67,.1)', border: '1px solid rgba(212,168,67,.22)', color: '#d4a843', borderRadius: 8, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: 'system-ui', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
+                style={{ background: 'rgba(var(--tint),.1)', border: '1px solid rgba(var(--tint),.22)', color: 'var(--accent)', borderRadius: 8, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: 'var(--ui)', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
                 ← {rtl ? 'القائمة' : 'List'}
               </button>
 
               <div style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{ color: '#f0e8d8', fontSize: 19, direction: 'rtl' }}>{surah.ar}</div>
-                <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>
+                <div style={{ color: 'var(--ink)', fontSize: 19, direction: 'rtl' }}>{surah.ar}</div>
+                <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)' }}>
                   {surah.en} · {surah.ayahs} {rtl ? 'آية' : 'ayahs'} · {rtl ? (surah.type === 'Meccan' ? 'مكية' : 'مدنية') : surah.type} · {rtl ? `ج${surah.juz}` : `Juz ${surah.juz}`}
                 </div>
               </div>
@@ -1313,23 +1259,23 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               {/* Prev / Next */}
               <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
                 <button onClick={prevSurah} disabled={surah.n <= 1}
-                  style={{ background: surah.n <= 1 ? 'transparent' : 'rgba(255,255,255,.05)', border: '1px solid #1a2e1f', color: surah.n <= 1 ? '#3a5045' : '#7a9082', borderRadius: 7, padding: '7px 11px', fontSize: 14, cursor: surah.n <= 1 ? 'default' : 'pointer' }}>‹</button>
+                  style={{ background: surah.n <= 1 ? 'transparent' : 'rgba(255,255,255,.05)', border: '1px solid var(--line)', color: surah.n <= 1 ? 'var(--muted)' : 'var(--muted)', borderRadius: 7, padding: '7px 11px', fontSize: 14, cursor: surah.n <= 1 ? 'default' : 'pointer' }}>‹</button>
                 <button onClick={nextSurah} disabled={surah.n >= 114}
-                  style={{ background: surah.n >= 114 ? 'transparent' : 'rgba(255,255,255,.05)', border: '1px solid #1a2e1f', color: surah.n >= 114 ? '#3a5045' : '#7a9082', borderRadius: 7, padding: '7px 11px', fontSize: 14, cursor: surah.n >= 114 ? 'default' : 'pointer' }}>›</button>
+                  style={{ background: surah.n >= 114 ? 'transparent' : 'rgba(255,255,255,.05)', border: '1px solid var(--line)', color: surah.n >= 114 ? 'var(--muted)' : 'var(--muted)', borderRadius: 7, padding: '7px 11px', fontSize: 14, cursor: surah.n >= 114 ? 'default' : 'pointer' }}>›</button>
               </div>
             </div>
 
             {/* ── Audio player ── */}
-            <div style={{ background: 'rgba(212,168,67,.06)', border: '1px solid rgba(212,168,67,.15)', borderRadius: 10, padding: '11px 14px', direction: 'ltr' }}>
+            <div style={{ background: 'rgba(var(--tint),.06)', border: '1px solid rgba(var(--tint),.15)', borderRadius: 10, padding: '11px 14px', direction: 'ltr' }}>
               {/* ── Reciter groups + mode buttons ── */}
               {/* Kids mode prominent button — always visible */}
               <div style={{display:'flex',gap:8,marginBottom:8}}>
                 <button onClick={()=>setKidsMode(p=>!p)}
-                  style={{flex:1,background:kidsMode?'linear-gradient(135deg,rgba(212,168,67,.25),rgba(45,155,111,.2))':'rgba(212,168,67,.08)',border:`2px solid ${kidsMode?'#d4a843':'rgba(212,168,67,.3)'}`,color:kidsMode?'#d4a843':'#7a9082',borderRadius:10,padding:'10px 8px',fontSize:13,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:6}}>
+                  style={{flex:1,background:kidsMode?'linear-gradient(135deg,rgba(var(--tint),.25),rgba(45,155,111,.2))':'rgba(var(--tint),.08)',border:`2px solid ${kidsMode?'var(--accent)':'rgba(var(--tint),.3)'}`,color:kidsMode?'var(--accent)':'var(--muted)',borderRadius:10,padding:'10px 8px',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:6}}>
                   🌟 {rtl?(kidsMode?'⬅ وضع القرآن التعليمي — اضغط للخروج':'القرآن التعليمي للأطفال'):(kidsMode?'⬅ Kids Mode ON — tap to exit':'Kids Learning Mode')}
                 </button>
                 <button onClick={()=>setLearnMode(p=>!p)}
-                  style={{background:learnMode?'rgba(45,155,111,.15)':'transparent',border:`1px solid ${learnMode?'rgba(45,155,111,.4)':'#1a2e1f'}`,color:learnMode?'#2d9b6f':'#3a5045',borderRadius:8,padding:'8px 10px',fontSize:11,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',flexShrink:0}}>
+                  style={{background:learnMode?'rgba(45,155,111,.15)':'transparent',border:`1px solid ${learnMode?'rgba(45,155,111,.4)':'var(--line)'}`,color:learnMode?'var(--mint)':'var(--muted)',borderRadius:8,padding:'8px 10px',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s',flexShrink:0}}>
                   📚 {rtl?'التفسير':'Tafsir'}
                 </button>
               </div>
@@ -1340,11 +1286,11 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 const changeReciter = key=>{stopVerse();setReciter(key);setBuffering(false);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
                 const BtnRow = ({label, items}) => (
                   <div style={{marginBottom:6}}>
-                    <div style={{color:'#3a5045',fontSize:8,letterSpacing:2,fontFamily:'system-ui',marginBottom:3}}>{label}</div>
+                    <div style={{color:'var(--muted)',fontSize:8,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
                       {items.map(([key,r])=>(
                         <button key={key} onClick={()=>changeReciter(key)}
-                          style={{flexShrink:0,background:reciter===key?'rgba(212,168,67,.15)':'transparent',border:`1px solid ${reciter===key?'rgba(212,168,67,.4)':'#1a2e1f'}`,color:reciter===key?'#d4a843':'#7a9082',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
+                          style={{flexShrink:0,background:reciter===key?'rgba(var(--tint),.15)':'transparent',border:`1px solid ${reciter===key?'rgba(var(--tint),.4)':'var(--line)'}`,color:reciter===key?'var(--accent)':'var(--muted)',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
                           🎙️ {rtl?r.label:r.labelEn}
                         </button>
                       ))}
@@ -1353,42 +1299,42 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
                 )
                 return (<><BtnRow label={rtl?'حفص':'HAFS'} items={hafs}/><BtnRow label={rtl?'تجويد':'TAJWEED'} items={tajweed}/></>)
               })()}
-              <div style={{ color: '#7a9082', fontSize: 10, letterSpacing: 1, fontFamily: 'system-ui', marginBottom: 8, textAlign: 'center' }}>
-                {buffering && !audioErr && <span style={{ color: '#d4a843' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
-                {audioErr && <span style={{ color: '#e07050' }}>⚠ {rtl ? 'الصوت غير متاح' : 'audio unavailable'}</span>}
+              <div style={{ color: 'var(--muted)', fontSize: 10, letterSpacing: 1, fontFamily: 'var(--ui)', marginBottom: 8, textAlign: 'center' }}>
+                {buffering && !audioErr && <span style={{ color: 'var(--accent)' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
+                {audioErr && <span style={{ color: 'var(--error)' }}>⚠ {rtl ? 'الصوت غير متاح' : 'audio unavailable'}</span>}
                 {!buffering && !audioErr && audioPos?.reciter === reciter && audioPos.n === surah.n && progress > 3 && (
-                  <span style={{ color: '#2d9b6f' }}>⏱ {rtl ? 'استؤنف من '+fmtTime(audioPos.time) : 'resumed from '+fmtTime(audioPos.time)}</span>
+                  <span style={{ color: 'var(--mint)' }}>⏱ {rtl ? 'استؤنف من '+fmtTime(audioPos.time) : 'resumed from '+fmtTime(audioPos.time)}</span>
                 )}
               </div>
 
               {/* Progress bar — clickable */}
-              <div onClick={seek} style={{ background: '#1a2e1f', borderRadius: 4, height: 6, cursor: 'pointer', marginBottom: 8, overflow: 'hidden', position: 'relative' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', borderRadius: 4, background: 'linear-gradient(90deg,#2d9b6f,#d4a843)', width: `${progPct}%`, transition: 'width .2s linear' }} />
+              <div onClick={seek} style={{ background: 'var(--line)', borderRadius: 4, height: 6, cursor: 'pointer', marginBottom: 8, overflow: 'hidden', position: 'relative' }}>
+                <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', borderRadius: 4, background: 'linear-gradient(90deg,var(--mint),var(--accent))', width: `${progPct}%`, transition: 'width .2s linear' }} />
               </div>
 
               {/* Controls row */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ color: '#3a5045', fontSize: 10, fontFamily: 'system-ui', minWidth: 32 }}>{fmtTime(progress)}</span>
+                <span style={{ color: 'var(--muted)', fontSize: 10, fontFamily: 'var(--ui)', minWidth: 32 }}>{fmtTime(progress)}</span>
 
                 {/* Skip back 10s */}
                 <button onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.max(0, progress - 10) }}
-                  style={{ background: 'none', border: 'none', color: '#7a9082', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="-10s">⏪</button>
+                  style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="-10s">⏪</button>
 
                 {/* Play/Pause */}
                 <button onClick={togglePlay}
-                  style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(212,168,67,.15)' : '#d4a843', color: playing ? '#d4a843' : '#060e09', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
+                  style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(var(--tint),.15)' : 'var(--accent)', color: playing ? 'var(--accent)' : 'var(--base)', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
                   {buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
                 </button>
 
                 {/* Skip forward 10s */}
                 <button onClick={() => { if (audioRef.current) audioRef.current.currentTime = Math.min(duration, progress + 10) }}
-                  style={{ background: 'none', border: 'none', color: '#7a9082', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="+10s">⏩</button>
+                  style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }} title="+10s">⏩</button>
 
-                <span style={{ color: '#3a5045', fontSize: 10, fontFamily: 'system-ui', minWidth: 32, textAlign: 'right' }}>{fmtTime(duration)}</span>
+                <span style={{ color: 'var(--muted)', fontSize: 10, fontFamily: 'var(--ui)', minWidth: 32, textAlign: 'right' }}>{fmtTime(duration)}</span>
 
                 {/* Mark as read button */}
                 <button onClick={() => isDone ? unmarkSurah(surah.n) : markSurahRead(surah.n)}
-                  style={{ marginLeft: 'auto', background: isDone ? 'rgba(45,155,111,.15)' : 'rgba(45,155,111,.08)', border: `1px solid ${isDone ? 'rgba(45,155,111,.45)' : 'rgba(45,155,111,.22)'}`, color: isDone ? '#2d9b6f' : '#7a9082', borderRadius: 8, padding: '6px 12px', fontSize: 11, fontFamily: 'system-ui', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  style={{ marginLeft: 'auto', background: isDone ? 'rgba(45,155,111,.15)' : 'rgba(45,155,111,.08)', border: `1px solid ${isDone ? 'rgba(45,155,111,.45)' : 'rgba(45,155,111,.22)'}`, color: isDone ? 'var(--mint)' : 'var(--muted)', borderRadius: 8, padding: '6px 12px', fontSize: 11, fontFamily: 'var(--ui)', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 5 }}>
                   {isDone ? '✓ ' : '+ '}{rtl ? (isDone ? 'تمت القراءة' : 'علّم قُرئت') : (isDone ? 'Read ✓' : 'Mark Read')}
                 </button>
               </div>
@@ -1400,30 +1346,30 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         <div className="scrl" style={{ flex: 1, overflowY: 'auto', padding: '20px 16px' }}>
           {/* Kids mode banner */}
           {kidsMode && !loadText && (
-            <div style={{ background: 'linear-gradient(135deg,rgba(212,168,67,.15),rgba(45,155,111,.15))', border: '1px solid rgba(212,168,67,.3)', borderRadius: 14, padding: '14px 16px', marginBottom: 16, textAlign: 'center' }}>
+            <div style={{ background: 'linear-gradient(135deg,rgba(var(--tint),.15),rgba(45,155,111,.15))', border: '1px solid rgba(var(--tint),.3)', borderRadius: 14, padding: '14px 16px', marginBottom: 16, textAlign: 'center' }}>
               <div style={{ fontSize: 28, marginBottom: 6 }}>🌟</div>
-              <div style={{ color: '#d4a843', fontSize: 16, fontFamily: 'Georgia,serif', marginBottom: 4 }}>{rtl ? 'وضع القرآن التعليمي' : 'Kids Learning Mode'}</div>
-              <div style={{ color: '#7a9082', fontSize: 12, fontFamily: 'system-ui', lineHeight: 1.6 }}>
+              <div style={{ color: 'var(--accent)', fontSize: 16, fontFamily: 'Georgia,serif', marginBottom: 4 }}>{rtl ? 'وضع القرآن التعليمي' : 'Kids Learning Mode'}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)', lineHeight: 1.6 }}>
                 {rtl ? 'استمع لكل آية ✓ واضغط "حفظت الآية" لتجميع النجوم ⭐ واضغط على رقم الآية لحفظ مكانك 📍' : 'Listen to each ayah ✓ tap "Got it!" to earn stars ⭐ tap the ayah number to bookmark your place 📍'}
               </div>
             </div>
           )}
 
-          {!kidsMode && !learnMode && <button type="button" style={{background:'#132c20',color:'#edcc85',padding:10,borderRadius:12,border:'1px solid #38533d',width:'100%',marginBottom:14}}
+          {!kidsMode && !learnMode && <button type="button" style={{background:'var(--surface)',color:'var(--accent)',padding:10,borderRadius:12,border:'1px solid var(--line)',width:'100%',marginBottom:14}}
             onClick={()=>{setContinuous(!continuous);S.set('zk:continuous',!continuous)}}>
             {mushaf?(rtl?'عرض آية آية':'Verse by verse'):(rtl?'عرض المصحف':'Mushaf view')}
           </button>}
           {/* Bismillah — all surahs except At-Tawbah (9) */}
           {!loadText && ayahs.length > 0 && surah.n !== 9 && surah.n !== 1 && (
-            <div style={{ textAlign: 'center', color: '#d4a843', fontSize: 26, lineHeight: 2.2, marginBottom: 16, fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", direction: 'rtl' }}>
+            <div style={{ textAlign: 'center', color: 'var(--accent)', fontSize: 26, lineHeight: 2.2, marginBottom: 16, fontFamily: "'Amiri Quran', 'Amiri', Georgia, serif", direction: 'rtl' }}>
               بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
             </div>
           )}
 
           {loadText && (
             <div style={{ textAlign: 'center', padding: 48 }}>
-              <div style={{ width: 30, height: 30, border: '2px solid #1a2e1f', borderTopColor: '#d4a843', borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 1s linear infinite' }} />
-              <div style={{ color: '#7a9082', fontSize: 13, fontFamily: 'system-ui' }}>{rtl ? 'جارٍ تحميل النص...' : 'Loading text...'}</div>
+              <div style={{ width: 30, height: 30, border: '2px solid var(--line)', borderTopColor: 'var(--accent)', borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 1s linear infinite' }} />
+              <div style={{ color: 'var(--muted)', fontSize: 13, fontFamily: 'var(--ui)' }}>{rtl ? 'جارٍ تحميل النص...' : 'Loading text...'}</div>
             </div>
           )}
 
@@ -1442,14 +1388,14 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
               </select>
             </label>
           )}
-          {!loadText && ayahs.length>0 && <div style={{display:'flex',justifyContent:'center',gap:12,flexWrap:'wrap',color:'#e4c276',marginBottom:18}}>
+          {!loadText && ayahs.length>0 && <div style={{display:'flex',justifyContent:'center',gap:12,flexWrap:'wrap',color:'var(--accent)',marginBottom:18}}>
             <label>{rtl?'تكرار الآية ':'Verse repeats '}<select value={repeatCount} onChange={e=>{stopVerse();setRepeatCount(+e.target.value)}}>{[1,2,3,5,10].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
             {learnMode && <label>{rtl?'التفسير ':'Translation '}<select value={edition.startsWith(rtl?'ar.':'en.')?edition:rtl?'ar.jalalayn':'en.sahih'} onChange={e=>setEdition(e.target.value)}>
               {rtl?<><option value="ar.jalalayn">الجلالين</option><option value="ar.muyassar">الميسر</option></>:<><option value="en.sahih">Saheeh International</option><option value="en.asad">Muhammad Asad</option></>}
             </select></label>}
           </div>}
           {textErr && (
-            <div style={{ textAlign: 'center', padding: 40, color: '#7a9082', fontSize: 14, fontFamily: 'system-ui', lineHeight: 1.7 }}>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14, fontFamily: 'var(--ui)', lineHeight: 1.7 }}>
               ⚠️ {rtl ? 'تعذّر تحميل النص. تحقق من الاتصال بالإنترنت.' : 'Could not load text. Check your internet connection.'}
               <br/><button type="button" onClick={()=>setRetryText(n=>n+1)}>{rtl?'إعادة المحاولة':'Retry'}</button>
             </div>
@@ -1472,7 +1418,7 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           {!loadText && !textErr && ayahs.length > 0 && (
             <div style={{ textAlign: 'center', padding: '16px 0 32px' }}>
               <button onClick={() => isDone ? unmarkSurah(surah.n) : markSurahRead(surah.n)}
-                style={{ background: isDone ? 'rgba(45,155,111,.1)' : '#d4a843', color: isDone ? '#2d9b6f' : '#060e09', border: isDone ? '1px solid rgba(45,155,111,.3)' : 'none', borderRadius: 10, padding: '14px 32px', fontSize: 15, fontFamily: 'Georgia, serif', cursor: 'pointer', fontWeight: 600, transition: 'all .3s' }}>
+                style={{ background: isDone ? 'rgba(45,155,111,.1)' : 'var(--accent)', color: isDone ? 'var(--mint)' : 'var(--base)', border: isDone ? '1px solid rgba(45,155,111,.3)' : 'none', borderRadius: 10, padding: '14px 32px', fontSize: 15, fontFamily: 'Georgia, serif', cursor: 'pointer', fontWeight: 600, transition: 'all .3s' }}>
                 {isDone ? (rtl ? '✓ تمت القراءة — إلغاء؟' : '✓ Marked as read — Undo?') : (rtl ? 'علّم هذه السورة مقروءة ✓' : 'Mark this surah as read ✓')}
               </button>
             </div>
@@ -1489,17 +1435,17 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
     <div dir={rtl ? 'rtl' : 'ltr'} className="zk-page" style={{ paddingTop: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
         <button onClick={() => setView('list')}
-          style={{ background: 'rgba(212,168,67,.1)', border: '1px solid rgba(212,168,67,.2)', color: '#d4a843', borderRadius: 8, padding: '8px 14px', fontSize: 13, cursor: 'pointer', fontFamily: 'system-ui' }}>
+          style={{ background: 'rgba(var(--tint),.1)', border: '1px solid rgba(var(--tint),.2)', color: 'var(--accent)', borderRadius: 8, padding: '8px 14px', fontSize: 13, cursor: 'pointer', fontFamily: 'var(--ui)' }}>
           ← {rtl ? 'رجوع' : 'Back'}
         </button>
         <div style={{ flex: 1 }}>
-          <h2 style={{ color: '#f0e8d8', fontSize: 20 }}>{rtl ? 'ختمة القرآن' : 'Quran Khatma'}</h2>
-          <div style={{ color: '#7a9082', fontSize: 12, fontFamily: 'system-ui' }}>
+          <h2 style={{ color: 'var(--ink)', fontSize: 20 }}>{rtl ? 'ختمة القرآن' : 'Quran Khatma'}</h2>
+          <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)' }}>
             {rtl ? 'ضع علامة على كل سورة بعد قراءتها' : 'Mark each surah after you finish reading it'}
           </div>
         </div>
         <button onClick={resetKhatma}
-          style={{ background: 'rgba(181,69,27,.08)', border: '1px solid rgba(181,69,27,.2)', color: '#e07050', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontFamily: 'system-ui', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+          style={{ background: 'rgba(181,69,27,.08)', border: '1px solid rgba(181,69,27,.2)', color: 'var(--error)', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontFamily: 'var(--ui)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
           <IcReset s={13} /> {rtl ? 'إعادة' : 'Reset'}
         </button>
       </div>
@@ -1507,8 +1453,8 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       {isKhatmaComplete && (
         <Card style={{ textAlign: 'center', border: '1px solid rgba(45,155,111,.4)', marginBottom: 16, padding: 24 }}>
           <div style={{ fontSize: 44, marginBottom: 10 }}>🎉</div>
-          <div style={{ color: '#2d9b6f', fontSize: 20, marginBottom: 4 }}>{rtl ? 'أتممت الختمة!' : 'Khatma Complete!'}</div>
-          <div style={{ color: '#7a9082', fontSize: 13, fontFamily: 'system-ui' }}>{rtl ? 'تقبل الله منك. قراءة بركة.' : 'May Allah accept it from you. +1000 XP'}</div>
+          <div style={{ color: 'var(--mint)', fontSize: 20, marginBottom: 4 }}>{rtl ? 'أتممت الختمة!' : 'Khatma Complete!'}</div>
+          <div style={{ color: 'var(--muted)', fontSize: 13, fontFamily: 'var(--ui)' }}>{rtl ? 'تقبل الله منك. قراءة بركة.' : 'May Allah accept it from you. +1000 XP'}</div>
         </Card>
       )}
 
@@ -1516,20 +1462,20 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       <Card style={{ marginBottom: 14, border: '1px solid rgba(45,155,111,.2)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 10 }}>
           {[
-            { v: completedSurahs.length, l: rtl ? 'سورة مقروءة' : 'Surahs Read',     c: '#2d9b6f' },
-            { v: `${khatmaPct}%`,        l: rtl ? 'مكتمل' : 'Complete',              c: '#d4a843' },
-            { v: 114 - completedSurahs.length, l: rtl ? 'متبقٍ' : 'Remaining',      c: '#f0e8d8' },
+            { v: completedSurahs.length, l: rtl ? 'سورة مقروءة' : 'Surahs Read',     c: 'var(--mint)' },
+            { v: `${khatmaPct}%`,        l: rtl ? 'مكتمل' : 'Complete',              c: 'var(--accent)' },
+            { v: 114 - completedSurahs.length, l: rtl ? 'متبقٍ' : 'Remaining',      c: 'var(--ink)' },
           ].map(s => (
             <div key={s.l} style={{ textAlign: 'center' }}>
               <div style={{ color: s.c, fontSize: 24, fontFamily: 'Georgia, serif' }}>{s.v}</div>
-              <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>{s.l}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)' }}>{s.l}</div>
             </div>
           ))}
         </div>
-        <ProgBar pct={khatmaPct} color="linear-gradient(90deg,#2d9b6f,#d4a843)" h={8} />
+        <ProgBar pct={khatmaPct} color="linear-gradient(90deg,var(--mint),var(--accent))" h={8} />
       </Card>
 
-      <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui', marginBottom: 12 }}>
+      <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)', marginBottom: 12 }}>
         {rtl ? 'اضغط على السورة للقراءة · اضغط ✓ لتعليمها مقروءة' : 'Tap surah name to read · Tap ✓ to mark as read'}
       </div>
 
@@ -1538,19 +1484,19 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         {SURAHS.map(s => {
           const done = completedSurahs.includes(s.n)
           return (
-            <div key={s.n} style={{ display: 'flex', alignItems: 'center', gap: 8, background: done ? 'rgba(45,155,111,.07)' : '#0c1a0f', border: `1px solid ${done ? 'rgba(45,155,111,.25)' : '#1a2e1f'}`, borderRadius: 8, padding: '8px 12px', transition: 'all .2s' }}>
+            <div key={s.n} style={{ display: 'flex', alignItems: 'center', gap: 8, background: done ? 'rgba(45,155,111,.07)' : 'var(--surface)', border: `1px solid ${done ? 'rgba(45,155,111,.25)' : 'var(--line)'}`, borderRadius: 8, padding: '8px 12px', transition: 'all .2s' }}>
               {/* Number */}
-              <div style={{ color: '#3a5045', fontSize: 11, fontFamily: 'system-ui', minWidth: 22, textAlign: 'center' }}>{s.n}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)', minWidth: 22, textAlign: 'center' }}>{s.n}</div>
               {/* Name — tap to open reader */}
               <button onClick={() => openSurah(s)} style={{ flex: 1, background: 'none', border: 'none', cursor: 'pointer', textAlign: rtl ? 'right' : 'left', padding: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ color: done ? 'rgba(240,232,216,.55)' : '#f0e8d8', fontSize: 14, fontFamily: 'Georgia, serif' }}>{s.ar}</span>
-                <span style={{ color: '#3a5045', fontSize: 11, fontFamily: 'system-ui' }}>{s.en}</span>
+                <span style={{ color: done ? 'rgba(240,232,216,.55)' : 'var(--ink)', fontSize: 14, fontFamily: 'Georgia, serif' }}>{s.ar}</span>
+                <span style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)' }}>{s.en}</span>
               </button>
               {/* Juz badge */}
-              <div style={{ color: '#3a5045', fontSize: 10, fontFamily: 'system-ui', flexShrink: 0 }}>{rtl ? `ج${s.juz}` : `J${s.juz}`}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 10, fontFamily: 'var(--ui)', flexShrink: 0 }}>{rtl ? `ج${s.juz}` : `J${s.juz}`}</div>
               {/* Mark button */}
               <button onClick={() => done ? unmarkSurah(s.n) : markSurahRead(s.n)}
-                style={{ width: 30, height: 30, borderRadius: '50%', border: `1px solid ${done ? 'rgba(45,155,111,.4)' : '#1a2e1f'}`, background: done ? 'rgba(45,155,111,.15)' : 'transparent', color: done ? '#2d9b6f' : '#3a5045', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
+                style={{ width: 30, height: 30, borderRadius: '50%', border: `1px solid ${done ? 'rgba(45,155,111,.4)' : 'var(--line)'}`, background: done ? 'rgba(45,155,111,.15)' : 'transparent', color: done ? 'var(--mint)' : 'var(--muted)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
                 {done ? '✓' : '+'}
               </button>
             </div>
@@ -1566,10 +1512,10 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
   // ══════════════════════════════════════════════════════════════════════════
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="zk-page" style={{ paddingTop: 52 }}>
-      <div style={{ color: '#d4a843', fontSize: 10, letterSpacing: 4, fontFamily: 'system-ui', marginBottom: 4 }}>
+      <div style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: 4, fontFamily: 'var(--ui)', marginBottom: 4 }}>
         {(rtl ? 'القرآن الكريم' : 'HOLY QURAN').toUpperCase()}
       </div>
-      <h2 style={{ color: '#f0e8d8', fontSize: 24, marginBottom: 16 }}>
+      <h2 style={{ color: 'var(--ink)', fontSize: 24, marginBottom: 16 }}>
         {rtl ? '١١٤ سورة' : '114 Surahs'}
       </h2>
 
@@ -1579,17 +1525,17 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         return rs ? (
           <button onClick={() => openSurah(rs)}
             style={{ width: '100%', background: 'rgba(45,155,111,.08)', border: '1px solid rgba(45,155,111,.28)', borderRadius: 11, padding: '12px 16px', cursor: 'pointer', textAlign: 'left', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12, transition: 'all .2s' }}>
-            <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#2d9b6f', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, color: '#fff', flexShrink: 0 }}>▶</div>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--mint)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, color: '#fff', flexShrink: 0 }}>▶</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: '#2d9b6f', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 3 }}>
+              <div style={{ color: 'var(--mint)', fontSize: 9, letterSpacing: 2, fontFamily: 'var(--ui)', marginBottom: 3 }}>
                 {rtl ? '⏱ استأنف من حيث توقفت' : '⏱ RESUME WHERE YOU LEFT OFF'}
               </div>
-              <div style={{ color: '#f0e8d8', fontSize: 15 }}>{rs.ar}</div>
-              <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>
+              <div style={{ color: 'var(--ink)', fontSize: 15 }}>{rs.ar}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)' }}>
                 {rs.en} · {rtl ? `من الدقيقة ${fmtTime(audioPos.time)}` : `from ${fmtTime(audioPos.time)}`}
               </div>
             </div>
-            <div style={{ color: '#2d9b6f', fontSize: 22, flexShrink: 0 }}>›</div>
+            <div style={{ color: 'var(--mint)', fontSize: 22, flexShrink: 0 }}>›</div>
           </button>
         ) : null
       })()}
@@ -1599,37 +1545,37 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
         {/* Last Read */}
         {lastRead ? (
           <button onClick={() => openSurah(SURAHS.find(s => s.n === lastRead.n) || SURAHS[0])}
-            style={{ background: 'rgba(212,168,67,.07)', border: '1px solid rgba(212,168,67,.22)', borderRadius: 10, padding: 14, cursor: 'pointer', textAlign: rtl ? 'right' : 'left' }}>
-            <div style={{ color: '#d4a843', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
-            <div style={{ color: '#f0e8d8', fontSize: 15 }}>{lastRead.ar}</div>
-            <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui' }}>{lastRead.en}</div>
+            style={{ background: 'rgba(var(--tint),.07)', border: '1px solid rgba(var(--tint),.22)', borderRadius: 10, padding: 14, cursor: 'pointer', textAlign: rtl ? 'right' : 'left' }}>
+            <div style={{ color: 'var(--accent)', fontSize: 9, letterSpacing: 2, fontFamily: 'var(--ui)', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
+            <div style={{ color: 'var(--ink)', fontSize: 15 }}>{lastRead.ar}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)' }}>{lastRead.en}</div>
             {audioPos?.reciter === reciter && audioPos.n === lastRead.n && audioPos.time > 3 && (
-              <div style={{ color: '#2d9b6f', fontSize: 10, fontFamily: 'system-ui', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ color: 'var(--mint)', fontSize: 10, fontFamily: 'var(--ui)', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span>⏱</span>
                 <span>{rtl ? `يستأنف عند ${fmtTime(audioPos.time)}` : `Resumes at ${fmtTime(audioPos.time)}`}</span>
               </div>
             )}
           </button>
         ) : (
-          <div style={{ background: 'rgba(212,168,67,.04)', border: '1px solid #1a2e1f', borderRadius: 10, padding: 14, textAlign: rtl ? 'right' : 'left' }}>
-            <div style={{ color: '#d4a843', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
-            <div style={{ color: '#3a5045', fontSize: 13, fontFamily: 'system-ui' }}>{rtl ? 'ابدأ القراءة الآن' : 'Start reading below'}</div>
+          <div style={{ background: 'rgba(var(--tint),.04)', border: '1px solid var(--line)', borderRadius: 10, padding: 14, textAlign: rtl ? 'right' : 'left' }}>
+            <div style={{ color: 'var(--accent)', fontSize: 9, letterSpacing: 2, fontFamily: 'var(--ui)', marginBottom: 5 }}>{rtl ? '📖 آخر قراءة' : '📖 LAST READ'}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 13, fontFamily: 'var(--ui)' }}>{rtl ? 'ابدأ القراءة الآن' : 'Start reading below'}</div>
           </div>
         )}
 
         {/* Khatma progress or start */}
         <button onClick={() => khatma ? setView('khatma') : setShowKhatmaPrompt(p => !p)}
           style={{ background: 'rgba(45,155,111,.07)', border: '1px solid rgba(45,155,111,.22)', borderRadius: 10, padding: 14, cursor: 'pointer', textAlign: rtl ? 'right' : 'left' }}>
-          <div style={{ color: '#2d9b6f', fontSize: 9, letterSpacing: 2, fontFamily: 'system-ui', marginBottom: 5 }}>{rtl ? '📿 الختمة' : '📿 KHATMA'}</div>
+          <div style={{ color: 'var(--mint)', fontSize: 9, letterSpacing: 2, fontFamily: 'var(--ui)', marginBottom: 5 }}>{rtl ? '📿 الختمة' : '📿 KHATMA'}</div>
           {khatma ? (
             <>
-              <div style={{ color: '#f0e8d8', fontSize: 15 }}>{completedSurahs.length}/114 {rtl ? 'سورة' : 'surahs'}</div>
-              <div style={{ marginTop: 6 }}><ProgBar pct={khatmaPct} color="#2d9b6f" h={4} /></div>
+              <div style={{ color: 'var(--ink)', fontSize: 15 }}>{completedSurahs.length}/114 {rtl ? 'سورة' : 'surahs'}</div>
+              <div style={{ marginTop: 6 }}><ProgBar pct={khatmaPct} color="var(--mint)" h={4} /></div>
             </>
           ) : (
             <>
-              <div style={{ color: '#f0e8d8', fontSize: 14 }}>{rtl ? 'ابدأ ختمة' : 'Start Khatma'}</div>
-              <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui', marginTop: 2 }}>{rtl ? 'تتبع قراءتك سورة بسورة' : 'Track surah by surah'}</div>
+              <div style={{ color: 'var(--ink)', fontSize: 14 }}>{rtl ? 'ابدأ ختمة' : 'Start Khatma'}</div>
+              <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)', marginTop: 2 }}>{rtl ? 'تتبع قراءتك سورة بسورة' : 'Track surah by surah'}</div>
             </>
           )}
         </button>
@@ -1638,15 +1584,15 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       {/* Khatma start prompt */}
       {showKhatmaPrompt && !khatma && (
         <div style={{ background: 'rgba(45,155,111,.07)', border: '1px solid rgba(45,155,111,.25)', borderRadius: 10, padding: 16, marginBottom: 14 }}>
-          <div style={{ color: '#f0e8d8', fontSize: 14, marginBottom: 8 }}>{rtl ? 'هل تريد بدء ختمة جديدة؟' : 'Start a new Khatma?'}</div>
-          <div style={{ color: '#7a9082', fontSize: 12, fontFamily: 'system-ui', marginBottom: 14 }}>
+          <div style={{ color: 'var(--ink)', fontSize: 14, marginBottom: 8 }}>{rtl ? 'هل تريد بدء ختمة جديدة؟' : 'Start a new Khatma?'}</div>
+          <div style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--ui)', marginBottom: 14 }}>
             {rtl ? 'ستتتبع قراءتك سورة بسورة حتى تتم القرآن كاملاً.' : 'Track your reading surah by surah until you complete the full Quran.'}
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={startKhatma} style={{ flex: 1, background: '#2d9b6f', color: '#fff', border: 'none', borderRadius: 8, padding: '11px', fontSize: 14, fontFamily: 'Georgia, serif', cursor: 'pointer', fontWeight: 600 }}>
+            <button onClick={startKhatma} style={{ flex: 1, background: 'var(--mint)', color: '#fff', border: 'none', borderRadius: 8, padding: '11px', fontSize: 14, fontFamily: 'Georgia, serif', cursor: 'pointer', fontWeight: 600 }}>
               {rtl ? 'ابدأ الختمة ←' : 'Start Khatma →'}
             </button>
-            <button onClick={() => setShowKhatmaPrompt(false)} style={{ background: 'transparent', border: '1px solid #1a2e1f', color: '#7a9082', borderRadius: 8, padding: '11px 16px', fontSize: 13, fontFamily: 'system-ui', cursor: 'pointer' }}>
+            <button onClick={() => setShowKhatmaPrompt(false)} style={{ background: 'transparent', border: '1px solid var(--line)', color: 'var(--muted)', borderRadius: 8, padding: '11px 16px', fontSize: 13, fontFamily: 'var(--ui)', cursor: 'pointer' }}>
               {rtl ? 'إلغاء' : 'Cancel'}
             </button>
           </div>
@@ -1657,11 +1603,11 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
       <input value={search} onChange={e => setSearch(e.target.value)}
         placeholder={rtl ? 'ابحث باسم السورة أو رقمها...' : 'Search by name or number...'}
         dir={rtl ? 'rtl' : 'ltr'}
-        style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid #1a2e1f', color: '#f0e8d8', padding: '11px 14px', borderRadius: 8, fontSize: 14, fontFamily: 'system-ui', outline: 'none', marginBottom: 12, transition: 'border .2s' }}
+        style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid var(--line)', color: 'var(--ink)', padding: '11px 14px', borderRadius: 8, fontSize: 14, fontFamily: 'var(--ui)', outline: 'none', marginBottom: 12, transition: 'border .2s' }}
       />
 
       {/* Count */}
-      <div style={{ color: '#3a5045', fontSize: 11, fontFamily: 'system-ui', marginBottom: 10 }}>
+      <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)', marginBottom: 10 }}>
         {rtl ? `${filtered.length} سورة` : `${filtered.length} surahs`}
       </div>
 
@@ -1672,31 +1618,31 @@ function QuranTab({ lang, khatma, setKhatma, setUser, showNotif }) {
           const isLastRead = lastRead?.n === s.n
           return (
             <button key={s.n} onClick={() => openSurah(s)}
-              style={{ background: isLastRead ? 'rgba(212,168,67,.08)' : done ? 'rgba(45,155,111,.05)' : '#0c1a0f', border: `1px solid ${isLastRead ? 'rgba(212,168,67,.28)' : done ? 'rgba(45,155,111,.2)' : '#1a2e1f'}`, borderRadius: 9, padding: '12px 14px', cursor: 'pointer', textAlign: 'left', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 12, direction: 'ltr' }}>
+              style={{ background: isLastRead ? 'rgba(var(--tint),.08)' : done ? 'rgba(45,155,111,.05)' : 'var(--surface)', border: `1px solid ${isLastRead ? 'rgba(var(--tint),.28)' : done ? 'rgba(45,155,111,.2)' : 'var(--line)'}`, borderRadius: 9, padding: '12px 14px', cursor: 'pointer', textAlign: 'left', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 12, direction: 'ltr' }}>
               {/* Number */}
-              <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(212,168,67,.07)', border: '1px solid rgba(212,168,67,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d4a843', fontSize: 13, fontFamily: 'system-ui', fontWeight: 600, flexShrink: 0 }}>
+              <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(var(--tint),.07)', border: '1px solid rgba(var(--tint),.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', fontSize: 13, fontFamily: 'var(--ui)', fontWeight: 600, flexShrink: 0 }}>
                 {s.n}
               </div>
               {/* Names */}
               <div style={{ flex: 1, minWidth: 0, textAlign: rtl ? 'right' : 'left' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ color: done ? 'rgba(240,232,216,.6)' : '#f0e8d8', fontSize: 15 }}>{s.ar}</span>
-                  {isLastRead && <span style={{ background: 'rgba(212,168,67,.15)', color: '#d4a843', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', letterSpacing: 1, flexShrink: 0 }}>LAST READ</span>}
+                  <span style={{ color: done ? 'rgba(240,232,216,.6)' : 'var(--ink)', fontSize: 15 }}>{s.ar}</span>
+                  {isLastRead && <span style={{ background: 'rgba(var(--tint),.15)', color: 'var(--accent)', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'var(--ui)', letterSpacing: 1, flexShrink: 0 }}>LAST READ</span>}
                   {audioPos?.reciter === reciter && audioPos.n === s.n && audioPos.time > 3 && (
-                    <span style={{ background: 'rgba(45,155,111,.14)', color: '#2d9b6f', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'system-ui', flexShrink: 0 }}>
+                    <span style={{ background: 'rgba(45,155,111,.14)', color: 'var(--mint)', fontSize: 9, borderRadius: 4, padding: '2px 6px', fontFamily: 'var(--ui)', flexShrink: 0 }}>
                       ⏱ {fmtTime(audioPos.time)}
                     </span>
                   )}
-                  {done && !isLastRead && <span style={{ color: '#2d9b6f', fontSize: 12 }}>✓</span>}
+                  {done && !isLastRead && <span style={{ color: 'var(--mint)', fontSize: 12 }}>✓</span>}
                 </div>
-                <div style={{ color: '#7a9082', fontSize: 11, fontFamily: 'system-ui', marginTop: 2 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 11, fontFamily: 'var(--ui)', marginTop: 2 }}>
                   {s.en} · {s.ayahs} {rtl ? 'آية' : 'ayahs'} · {rtl ? (s.type === 'Meccan' ? 'مكية' : 'مدنية') : s.type}
                 </div>
               </div>
               {/* Juz + play icon */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>
-                <div style={{ color: '#3a5045', fontSize: 10, fontFamily: 'system-ui' }}>{rtl ? `ج${s.juz}` : `J${s.juz}`}</div>
-                <div style={{ color: '#7a9082', fontSize: 14 }}>▶</div>
+                <div style={{ color: 'var(--muted)', fontSize: 10, fontFamily: 'var(--ui)' }}>{rtl ? `ج${s.juz}` : `J${s.juz}`}</div>
+                <div style={{ color: 'var(--muted)', fontSize: 14 }}>▶</div>
               </div>
             </button>
           )
@@ -1745,23 +1691,23 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
     return (
       <div dir={rtl?'rtl':'ltr'} style={{display:'flex',flexDirection:'column',height:'calc(100vh - 70px)'}}>
         {/* Header */}
-        <div style={{background:'#0c1a0f',borderBottom:'1px solid #1a2e1f',padding:'52px 20px 14px',flexShrink:0,position:'relative',overflow:'hidden'}}>
+        <div style={{background:'var(--surface)',borderBottom:'1px solid var(--line)',padding:'52px 20px 14px',flexShrink:0,position:'relative',overflow:'hidden'}}>
           <GeomBg/>
           <div style={{position:'relative',display:'flex',alignItems:'center',gap:12}}>
-            <button onClick={()=>{setCatId(null);setCounts({})}} style={{background:'rgba(212,168,67,.1)',border:'1px solid rgba(212,168,67,.2)',color:'#d4a843',borderRadius:8,padding:'8px 12px',fontSize:13,cursor:'pointer',fontFamily:'system-ui',display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
+            <button onClick={()=>{setCatId(null);setCounts({})}} style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:8,padding:'8px 12px',fontSize:13,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
               {rtl?<IcArrow s={16}/>:<IcArrow s={16} left/>}
             </button>
             <div>
-              <div style={{color:'#d4a843',fontSize:13}}>{cat?.emoji} {rtl?cat?.labelAr:cat?.label}</div>
-              <div style={{color:'#7a9082',fontSize:11,fontFamily:'system-ui'}}>{list.length} {rtl?'ذكر':'adhkar'}</div>
+              <div style={{color:'var(--accent)',fontSize:13}}>{cat?.emoji} {rtl?cat?.labelAr:cat?.label}</div>
+              <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{list.length} {rtl?'ذكر':'adhkar'}</div>
             </div>
-            <button onClick={resetSession} style={{marginLeft:'auto',background:'none',border:'none',color:'#3a5045',cursor:'pointer',display:'flex',alignItems:'center',gap:4,fontSize:12,fontFamily:'system-ui'}}>
+            <button onClick={resetSession} style={{marginLeft:'auto',background:'none',border:'none',color:'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',gap:4,fontSize:12,fontFamily:'var(--ui)'}}>
               <IcReset s={14}/> {t(lang,'a_reset')}
             </button>
           </div>
           {/* Overall progress */}
           <div style={{marginTop:12,position:'relative'}}>
-            <ProgBar pct={(list.filter(a=>(counts[`${catId}_${a.id}`]||0)>=a.count).length/list.length)*100} color={cat?.color||'#d4a843'} h={4}/>
+            <ProgBar pct={(list.filter(a=>(counts[`${catId}_${a.id}`]||0)>=a.count).length/list.length)*100} color={cat?.color||'var(--accent)'} h={4}/>
           </div>
         </div>
 
@@ -1771,20 +1717,20 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
             const cur=counts[`${catId}_${a.id}`]||0
             const done=cur>=a.count
             return (
-              <div key={a.id} style={{background:done?'rgba(45,155,111,.07)':'#0c1a0f',border:`1px solid ${done?'rgba(45,155,111,.3)':'#1a2e1f'}`,borderRadius:12,padding:16,transition:'all .3s'}}>
+              <div key={a.id} style={{background:done?'rgba(45,155,111,.07)':'var(--surface)',border:`1px solid ${done?'rgba(45,155,111,.3)':'var(--line)'}`,borderRadius:12,padding:16,transition:'all .3s'}}>
                 {/* Counter badge */}
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:10}}>
-                  <div style={{background:'#1a2e1f',borderRadius:20,padding:'3px 10px',fontSize:11,fontFamily:'system-ui',color:'#7a9082'}}>
+                  <div style={{background:'var(--line)',borderRadius:20,padding:'3px 10px',fontSize:11,fontFamily:'var(--ui)',color:'var(--muted)'}}>
                     {i+1}/{list.length}
                   </div>
                   <div style={{display:'flex',alignItems:'center',gap:8}}>
                     {done?
-                      <div style={{background:'rgba(45,155,111,.15)',color:'#2d9b6f',borderRadius:20,padding:'4px 12px',fontSize:12,fontFamily:'system-ui'}}>✓</div>
+                      <div style={{background:'rgba(45,155,111,.15)',color:'var(--mint)',borderRadius:20,padding:'4px 12px',fontSize:12,fontFamily:'var(--ui)'}}>✓</div>
                     :
                       <button onClick={()=>tap(a.id,a.count)} style={{
-                        background: cur>0?'rgba(212,168,67,.12)':'rgba(212,168,67,.07)',
-                        border:`1px solid ${cur>0?'rgba(212,168,67,.4)':'rgba(212,168,67,.15)'}`,
-                        color:'#d4a843',borderRadius:8,padding:'6px 14px',fontSize:13,fontFamily:'system-ui',cursor:'pointer',
+                        background: cur>0?'rgba(var(--tint),.12)':'rgba(var(--tint),.07)',
+                        border:`1px solid ${cur>0?'rgba(var(--tint),.4)':'rgba(var(--tint),.15)'}`,
+                        color:'var(--accent)',borderRadius:8,padding:'6px 14px',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',
                         transition:'all .15s',minWidth:64,textAlign:'center',
                       }}>
                         {a.count===1?t(lang,'a_tap'):`${cur}/${a.count}`}
@@ -1794,21 +1740,21 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
                 </div>
 
                 {/* Arabic text */}
-                <div style={{color:done?'rgba(240,232,216,.6)':'#f0e8d8',fontSize:17,lineHeight:1.9,marginBottom:10,direction:'rtl',textAlign:'right',whiteSpace:'pre-line'}}>
+                <div style={{color:done?'rgba(240,232,216,.6)':'var(--ink)',fontSize:17,lineHeight:1.9,marginBottom:10,direction:'rtl',textAlign:'right',whiteSpace:'pre-line'}}>
                   {a.arabic}
                 </div>
 
                 {/* Translation */}
-                <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.6,marginBottom:8,fontStyle:'italic'}}>
+                <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',lineHeight:1.6,marginBottom:8,fontStyle:'italic'}}>
                   {rtl?a.translationAr:a.translation}
                 </div>
 
                 {/* Benefit */}
-                <div style={{background:'rgba(212,168,67,.06)',borderRadius:6,padding:'8px 10px',border:'1px solid rgba(212,168,67,.1)'}}>
-                  <span style={{color:'#d4a843',fontSize:10,letterSpacing:1,fontFamily:'system-ui'}}>{t(lang,'a_benefit')}: </span>
-                  <span style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui'}}>{a.benefit}</span>
+                <div style={{background:'rgba(var(--tint),.06)',borderRadius:6,padding:'8px 10px',border:'1px solid rgba(var(--tint),.1)'}}>
+                  <span style={{color:'var(--accent)',fontSize:10,letterSpacing:1,fontFamily:'var(--ui)'}}>{t(lang,'a_benefit')}: </span>
+                  <span style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{a.benefit}</span>
                 </div>
-                <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui',marginTop:6}}>
+                <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',marginTop:6}}>
                   {t(lang,'a_source')}: {a.source}
                 </div>
               </div>
@@ -1819,8 +1765,8 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
 
         {/* Complete session button */}
         {allDone&&(
-          <div style={{padding:'12px 14px',background:'#060e09',borderTop:'1px solid #1a2e1f',flexShrink:0}}>
-            <button onClick={()=>markSessionDone(catId)} style={{width:'100%',padding:16,background:'#2d9b6f',color:'#fff',border:'none',borderRadius:10,fontSize:15,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>
+          <div style={{padding:'12px 14px',background:'var(--base)',borderTop:'1px solid var(--line)',flexShrink:0}}>
+            <button onClick={()=>markSessionDone(catId)} style={{width:'100%',padding:16,background:'var(--solid)',color:'#fff',border:'none',borderRadius:10,fontSize:15,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>
               {t(lang,'a_done')} +40 XP
             </button>
           </div>
@@ -1832,9 +1778,9 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
   // Category list view
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
-      <div style={{color:'#d4a843',fontSize:10,letterSpacing:4,fontFamily:'system-ui',marginBottom:4}}>{t(lang,'a_title').toUpperCase()}</div>
-      <h2 style={{color:'#f0e8d8',fontSize:24,marginBottom:6}}>{t(lang,'a_title')}</h2>
-      <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.65,marginBottom:22}}>{t(lang,'a_sub')}</p>
+      <div style={{color:'var(--accent)',fontSize:10,letterSpacing:4,fontFamily:'var(--ui)',marginBottom:4}}>{t(lang,'a_title').toUpperCase()}</div>
+      <h2 style={{color:'var(--ink)',fontSize:24,marginBottom:6}}>{t(lang,'a_title')}</h2>
+      <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.65,marginBottom:22}}>{t(lang,'a_sub')}</p>
 
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
         {ADHKAR_CATEGORIES.map(cat=>{
@@ -1842,18 +1788,18 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
           const list=ADHKAR[cat.id]||[]
           return (
             <button key={cat.id} onClick={()=>setCatId(cat.id)}
-              style={{background:done?'rgba(45,155,111,.08)':'#0c1a0f',border:`2px solid ${done?'rgba(45,155,111,.4)':cat.color+'30'}`,borderRadius:14,padding:'16px 12px',cursor:'pointer',textAlign:'center',transition:'all .2s',display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
+              style={{background:done?'rgba(45,155,111,.08)':'var(--surface)',border:`2px solid ${done?'rgba(45,155,111,.4)':cat.color+'30'}`,borderRadius:14,padding:'16px 12px',cursor:'pointer',textAlign:'center',transition:'all .2s',display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
               <div style={{width:50,height:50,borderRadius:12,background:cat.color+'18',border:`1px solid ${cat.color}40`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,flexShrink:0}}>
                 {cat.emoji}
               </div>
               <div style={{flex:1,width:'100%'}}>
-                <div style={{color:done?'#2d9b6f':'#f0e8d8',fontSize:12,fontWeight:600,marginBottom:3,lineHeight:1.3}}>
+                <div style={{color:done?'var(--mint)':'var(--ink)',fontSize:12,fontWeight:600,marginBottom:3,lineHeight:1.3}}>
                   {rtl?cat.labelAr:cat.label}
                   {done&&<span style={{marginRight:4}}> ✓</span>}
                 </div>
-                <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{list.length} {rtl?'ذكر':'adhkar'}</div>
+                <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{list.length} {rtl?'ذكر':'adhkar'}</div>
               </div>
-              {done&&<div style={{color:'#2d9b6f',fontSize:10,fontFamily:'system-ui'}}>✓ {t(lang,'a_session_done')}</div>}
+              {done&&<div style={{color:'var(--mint)',fontSize:10,fontFamily:'var(--ui)'}}>✓ {t(lang,'a_session_done')}</div>}
             </button>
           )
         })}
@@ -1867,52 +1813,52 @@ function ChallengesTab({lang,challenges,setChallenge}) {
   const rtl=lang==='ar'
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
-      <div style={{color:'#d4a843',fontSize:10,letterSpacing:4,fontFamily:'system-ui',marginBottom:4}}>{t(lang,'ch_title').toUpperCase()}</div>
-      <h2 style={{color:'#f0e8d8',fontSize:24,marginBottom:6}}>{t(lang,'ch_sub')}</h2>
-      <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.65,marginBottom:22}}>
+      <div style={{color:'var(--accent)',fontSize:10,letterSpacing:4,fontFamily:'var(--ui)',marginBottom:4}}>{t(lang,'ch_title').toUpperCase()}</div>
+      <h2 style={{color:'var(--ink)',fontSize:24,marginBottom:6}}>{t(lang,'ch_sub')}</h2>
+      <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.65,marginBottom:22}}>
         {rtl?'كل تحدٍّ هو عهد مع نفسك. تسجيل الدخول اليومي يُحسب في جميع التحديات النشطة.':'Each challenge is a covenant with yourself. Daily check-in counts toward every active challenge.'}
       </p>
 
       {challenges.length>0&&(
         <div style={{marginBottom:24}}>
-          <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:12}}>{t(lang,'ch_your')}</div>
+          <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>{t(lang,'ch_your')}</div>
           {challenges.map(c=>{
             const ch=CHALLENGES_DATA.find(x=>x.id===c.id); if(!ch) return null
             const pct=Math.min((c.daysDone/ch.days)*100,100), done=c.daysDone>=ch.days
             return (
-              <Card key={c.id} style={{marginBottom:10,borderColor:done?'rgba(45,155,111,.35)':'rgba(212,168,67,.15)'}}>
+              <Card key={c.id} style={{marginBottom:10,borderColor:done?'rgba(45,155,111,.35)':'rgba(var(--tint),.15)'}}>
                 <div style={{display:'flex',gap:12,alignItems:'center',marginBottom:10}}>
                   <span style={{fontSize:24}}>{ch.emoji}</span>
                   <div style={{flex:1}}>
-                    <div style={{color:done?'#2d9b6f':'#f0e8d8',fontSize:14,marginBottom:2}}>{rtl?ch.nameAr:ch.name}</div>
-                    <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui'}}>{done?t(lang,'done_badge'):t(lang,'day_of',{d:c.daysDone,t:ch.days})}</div>
+                    <div style={{color:done?'var(--mint)':'var(--ink)',fontSize:14,marginBottom:2}}>{rtl?ch.nameAr:ch.name}</div>
+                    <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{done?t(lang,'done_badge'):t(lang,'day_of',{d:c.daysDone,t:ch.days})}</div>
                   </div>
-                  <div style={{color:'#d4a843',fontSize:12,fontFamily:'system-ui'}}>{Math.round(pct)}%</div>
+                  <div style={{color:'var(--accent)',fontSize:12,fontFamily:'var(--ui)'}}>{Math.round(pct)}%</div>
                 </div>
-                <ProgBar pct={pct} color={done?'#2d9b6f':'linear-gradient(90deg,#2d9b6f,#d4a843)'}/>
+                <ProgBar pct={pct} color={done?'var(--mint)':'linear-gradient(90deg,var(--mint),var(--accent))'}/>
               </Card>
             )
           })}
         </div>
       )}
 
-      <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:12}}>{t(lang,'ch_available')}</div>
+      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>{t(lang,'ch_available')}</div>
       <div style={{display:'flex',flexDirection:'column',gap:10}}>
         {CHALLENGES_DATA.filter(ch=>!challenges.some(c=>c.id===ch.id)).map(ch=>(
-          <button key={ch.id} onClick={()=>setChallenge(ch)} style={{background:'#0c1a0f',border:'1px solid #1a2e1f',borderRadius:12,padding:16,cursor:'pointer',textAlign:rtl?'right':'left',transition:'all .2s'}}>
+          <button key={ch.id} onClick={()=>setChallenge(ch)} style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:12,padding:16,cursor:'pointer',textAlign:rtl?'right':'left',transition:'all .2s'}}>
             <div style={{display:'flex',alignItems:'center',gap:12}}>
               <span style={{fontSize:24}}>{ch.emoji}</span>
               <div style={{flex:1}}>
-                <div style={{color:'#f0e8d8',fontSize:14,marginBottom:3}}>{rtl?ch.nameAr:ch.name}</div>
-                <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',marginBottom:4}}>{rtl?ch.descAr:ch.desc}</div>
-                <div style={{color:'#d4a843',fontSize:11,fontFamily:'system-ui'}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
+                <div style={{color:'var(--ink)',fontSize:14,marginBottom:3}}>{rtl?ch.nameAr:ch.name}</div>
+                <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',marginBottom:4}}>{rtl?ch.descAr:ch.desc}</div>
+                <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
               </div>
               {rtl?<IcChev s={16} left/>:<IcChev s={16}/>}
             </div>
           </button>
         ))}
         {!CHALLENGES_DATA.some(ch=>!challenges.some(c=>c.id===ch.id))&&(
-          <div style={{textAlign:'center',color:'#7a9082',fontSize:14,fontFamily:'system-ui',padding:24}}>{t(lang,'ch_all_done')}</div>
+          <div style={{textAlign:'center',color:'var(--muted)',fontSize:14,fontFamily:'var(--ui)',padding:24}}>{t(lang,'ch_all_done')}</div>
         )}
       </div>
     </div>
@@ -2049,19 +1995,19 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
 
   return (
     <div style={{display:'flex',flexDirection:'column',height:'calc(100vh - 70px)'}} className="zk-mentor-h" dir={rtl?'rtl':'ltr'}>
-      <div style={{background:'#0c1a0f',borderBottom:'1px solid #1a2e1f',padding:'52px 20px 10px',flexShrink:0,position:'relative',overflow:'hidden'}}>
+      <div style={{background:'var(--surface)',borderBottom:'1px solid var(--line)',padding:'52px 20px 10px',flexShrink:0,position:'relative',overflow:'hidden'}}>
         <GeomBg/>
         <div style={{position:'relative',display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
-          <div style={{width:44,height:44,borderRadius:'50%',background:'rgba(212,168,67,.1)',border:'1px solid rgba(212,168,67,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>🔮</div>
+          <div style={{width:44,height:44,borderRadius:'50%',background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>🔮</div>
           <div>
-            <div style={{color:'#f0e8d8',fontSize:15}}>{t(lang,'m_name')}</div>
-            <div style={{color:'#d4a843',fontSize:11,fontFamily:'system-ui'}}>{t(lang,'m_sub')}</div>
+            <div style={{color:'var(--ink)',fontSize:15}}>{t(lang,'m_name')}</div>
+            <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{t(lang,'m_sub')}</div>
           </div>
         </div>
         {/* ── Permanent disclaimer ── */}
         <div style={{position:'relative',background:'rgba(224,112,80,.08)',border:'1px solid rgba(224,112,80,.25)',borderRadius:8,padding:'8px 12px',display:'flex',alignItems:'flex-start',gap:8}}>
-          <span style={{color:'#e07050',fontSize:14,flexShrink:0,marginTop:1}}>⚠️</span>
-          <div style={{color:'#e07050',fontSize:11,fontFamily:'system-ui',lineHeight:1.6}}>
+          <span style={{color:'var(--error)',fontSize:14,flexShrink:0,marginTop:1}}>⚠️</span>
+          <div style={{color:'var(--error)',fontSize:11,fontFamily:'var(--ui)',lineHeight:1.6}}>
             {rtl
               ?'تحقق دائماً من المصادر — هذا مساعد ذكي وليس عالم دين. كل نص شرعي يجب التثبت منه من مصادره الأصلية.'
               :'Always verify sources — this is an AI assistant, not a religious scholar. Every Islamic text must be checked against original sources.'}
@@ -2073,10 +2019,10 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         {msgs.length===0&&(
           <div style={{textAlign:'center',padding:'28px 14px'}}>
             <div style={{fontSize:36,marginBottom:12}}>🌿</div>
-            <div style={{color:'#f0e8d8',fontSize:16,marginBottom:6}}>{t(lang,'m_greeting')}, {user.name}</div>
-            <div style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.7,marginBottom:20}}>{t(lang,'m_intro')}</div>
+            <div style={{color:'var(--ink)',fontSize:16,marginBottom:6}}>{t(lang,'m_greeting')}, {user.name}</div>
+            <div style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.7,marginBottom:20}}>{t(lang,'m_intro')}</div>
             {starters.map(q=>(
-              <button key={q} onClick={()=>setInput(q)} style={{display:'block',width:'100%',background:'rgba(212,168,67,.06)',border:'1px solid rgba(212,168,67,.14)',borderRadius:8,padding:'11px 14px',color:'#7a9082',fontSize:13,fontFamily:'system-ui',cursor:'pointer',marginBottom:8,textAlign:rtl?'right':'left',lineHeight:1.5,transition:'all .2s'}}>
+              <button key={q} onClick={()=>setInput(q)} style={{display:'block',width:'100%',background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.14)',borderRadius:8,padding:'11px 14px',color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',marginBottom:8,textAlign:rtl?'right':'left',lineHeight:1.5,transition:'all .2s'}}>
                 {q}
               </button>
             ))}
@@ -2087,16 +2033,16 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
             maxWidth:'86%',padding:'12px 15px',fontSize:14,lineHeight:1.8,
             fontFamily:m.role==='assistant'?'Georgia,serif':'system-ui',
             alignSelf:m.role==='user'?'flex-end':'flex-start',
-            background:m.role==='user'?'rgba(212,168,67,.1)':'#0f1f12',
-            border:`1px solid ${m.role==='user'?'rgba(212,168,67,.2)':'#1a2e1f'}`,
+            background:m.role==='user'?'rgba(var(--tint),.1)':'var(--surface)',
+            border:`1px solid ${m.role==='user'?'rgba(var(--tint),.2)':'var(--line)'}`,
             borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',
-            color:m.role==='user'?'#f0e8d8':'#e8dfc8',
+            color:m.role==='user'?'var(--ink)':'var(--ink)',
             whiteSpace:'pre-wrap',direction:rtl?'rtl':'ltr',
           }}>{m.content}</div>
         ))}
         {loading&&(
-          <div style={{background:'#0f1f12',border:'1px solid #1a2e1f',borderRadius:'16px 16px 16px 4px',padding:'14px 16px',maxWidth:'55%',alignSelf:'flex-start',display:'flex',gap:6}}>
-            {[0,.2,.4].map(d=><div key={d} style={{width:8,height:8,background:'#2d9b6f',borderRadius:'50%',animation:`pulse 1.2s ease-in-out ${d}s infinite`}}/>)}
+          <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'16px 16px 16px 4px',padding:'14px 16px',maxWidth:'55%',alignSelf:'flex-start',display:'flex',gap:6}}>
+            {[0,.2,.4].map(d=><div key={d} style={{width:8,height:8,background:'var(--mint)',borderRadius:'50%',animation:`pulse 1.2s ease-in-out ${d}s infinite`}}/>)}
           </div>
         )}
         <div ref={endRef}/>
@@ -2104,48 +2050,48 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
 
       {/* ── Dorar Hadith Results Panel — sibling above input bar ── */}
       {hadithRes !== null && (
-        <div style={{flexShrink:0,background:'#0a1a0c',borderTop:'1px solid rgba(212,168,67,.2)',maxHeight:220,overflowY:'auto',padding:'10px 12px'}}>
-          <div style={{color:'#d4a843',fontSize:10,letterSpacing:2,fontFamily:'system-ui',marginBottom:8}}>
+        <div style={{flexShrink:0,background:'var(--base)',borderTop:'1px solid rgba(var(--tint),.2)',maxHeight:220,overflowY:'auto',padding:'10px 12px'}}>
+          <div style={{color:'var(--accent)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:8}}>
             {rtl ? `📿 نتائج الدرر السنية (${hadithRes.length})` : `📿 Dorar results (${hadithRes.length})`}
           </div>
-          {hadithLoad && <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',padding:'8px 0'}}>{rtl?'جارٍ البحث...':'Searching...'}</div>}
+          {hadithLoad && <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',padding:'8px 0'}}>{rtl?'جارٍ البحث...':'Searching...'}</div>}
           {!hadithLoad && hadithRes.length === 0 && (
-            <div style={{color:'#3a5045',fontSize:12,fontFamily:'system-ui'}}>{rtl?'لا نتائج — جرب كلمة أخرى':'No results — try another keyword'}</div>
+            <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{rtl?'لا نتائج — جرب كلمة أخرى':'No results — try another keyword'}</div>
           )}
           {hadithRes.map((h,i) => (
             <button key={i} onClick={()=>insertHadithToInput(h)}
-              style={{display:'block',width:'100%',background:'rgba(212,168,67,.05)',border:'1px solid rgba(212,168,67,.12)',borderRadius:8,padding:'10px 12px',marginBottom:6,cursor:'pointer',textAlign:'right',direction:'rtl'}}>
-              <div style={{color:'#e8dfc8',fontSize:13,lineHeight:1.7,fontFamily:"'Amiri',Georgia,serif",marginBottom:4,whiteSpace:'pre-wrap',textAlign:'right'}}>
+              style={{display:'block',width:'100%',background:'rgba(var(--tint),.05)',border:'1px solid rgba(var(--tint),.12)',borderRadius:8,padding:'10px 12px',marginBottom:6,cursor:'pointer',textAlign:'right',direction:'rtl'}}>
+              <div style={{color:'var(--ink)',fontSize:13,lineHeight:1.7,fontFamily:"'Amiri',Georgia,serif",marginBottom:4,whiteSpace:'pre-wrap',textAlign:'right'}}>
                 {h.text?.replace(/<[^>]+>/g,'').slice(0,180)}{h.text?.length>180?'...':''}
               </div>
               <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                {h.narrator&&<span style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>رواه: {h.narrator}</span>}
-                {h.grade&&<span style={{color:'#2d9b6f',fontSize:10,fontFamily:'system-ui',background:'rgba(45,155,111,.1)',padding:'1px 6px',borderRadius:4}}>{h.grade}</span>}
-                {h.source&&<span style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{h.source}</span>}
+                {h.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>رواه: {h.narrator}</span>}
+                {h.grade&&<span style={{color:'var(--mint)',fontSize:10,fontFamily:'var(--ui)',background:'rgba(45,155,111,.1)',padding:'1px 6px',borderRadius:4}}>{h.grade}</span>}
+                {h.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{h.source}</span>}
               </div>
-              <div style={{color:'#d4a843',fontSize:9,fontFamily:'system-ui',marginTop:4}}>{rtl?'اضغط لاستشارة المرشد ←':'Tap to ask mentor →'}</div>
+              <div style={{color:'var(--accent)',fontSize:9,fontFamily:'var(--ui)',marginTop:4}}>{rtl?'اضغط لاستشارة المرشد ←':'Tap to ask mentor →'}</div>
             </button>
           ))}
           <button onClick={()=>{setHadithRes(null);setHadithQ('')}}
-            style={{background:'none',border:'none',color:'#3a5045',fontSize:11,fontFamily:'system-ui',cursor:'pointer',padding:'4px 0'}}>
+            style={{background:'none',border:'none',color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',padding:'4px 0'}}>
             {rtl?'✕ إغلاق':'✕ Close'}
           </button>
         </div>
       )}
 
       {/* ── Input bar ── */}
-      <div style={{flexShrink:0,background:'#0c1a0f',borderTop:'1px solid #1a2e1f',padding:'10px 12px',display:'flex',gap:9,alignItems:'flex-end'}}>
+      <div style={{flexShrink:0,background:'var(--surface)',borderTop:'1px solid var(--line)',padding:'10px 12px',display:'flex',gap:9,alignItems:'flex-end'}}>
         {/* TTS toggle */}
         <button onClick={()=>{ setTtsOn(p=>!p); if(window.speechSynthesis) window.speechSynthesis.cancel() }}
           title={rtl?'تشغيل/إيقاف الصوت':'Toggle voice output'}
-          style={{width:38,height:38,borderRadius:'50%',border:`1px solid ${ttsOn?'rgba(45,155,111,.4)':'#1a2e1f'}`,background:ttsOn?'rgba(45,155,111,.12)':'transparent',color:ttsOn?'#2d9b6f':'#3a5045',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:15,transition:'all .2s'}}>
+          style={{width:38,height:38,borderRadius:'50%',border:`1px solid ${ttsOn?'rgba(45,155,111,.4)':'var(--line)'}`,background:ttsOn?'rgba(45,155,111,.12)':'transparent',color:ttsOn?'var(--mint)':'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:15,transition:'all .2s'}}>
           {ttsOn ? '🔊' : '🔇'}
         </button>
 
         {/* Dorar hadith search toggle */}
         <button onClick={()=>{ if(hadithRes!==null){setHadithRes(null);setHadithQ('')}else{setHadithRes([])} }}
           title={rtl?'بحث في الحديث النبوي (الدرر السنية)':'Search Hadith (Dorar)'}
-          style={{width:38,height:38,borderRadius:'50%',border:`1px solid ${hadithRes!==null?'rgba(212,168,67,.4)':'#1a2e1f'}`,background:hadithRes!==null?'rgba(212,168,67,.1)':'transparent',color:hadithRes!==null?'#d4a843':'#3a5045',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:15,transition:'all .2s'}}>
+          style={{width:38,height:38,borderRadius:'50%',border:`1px solid ${hadithRes!==null?'rgba(var(--tint),.4)':'var(--line)'}`,background:hadithRes!==null?'rgba(var(--tint),.1)':'transparent',color:hadithRes!==null?'var(--accent)':'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:15,transition:'all .2s'}}>
           📿
         </button>
 
@@ -2156,16 +2102,16 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
               onKeyDown={e=>{if(e.key==='Enter')searchHadith()}}
               placeholder={rtl?'ابحث في الحديث النبوي...':'Search hadith...'}
               dir="rtl"
-              style={{flex:1,background:'rgba(255,255,255,.05)',border:'1px solid rgba(212,168,67,.25)',color:'#f0e8d8',padding:'10px 14px',borderRadius:22,fontSize:14,fontFamily:'system-ui',outline:'none'}}
+              style={{flex:1,background:'rgba(255,255,255,.05)',border:'1px solid rgba(var(--tint),.25)',color:'var(--ink)',padding:'10px 14px',borderRadius:22,fontSize:14,fontFamily:'var(--ui)',outline:'none'}}
             />
             <button onClick={searchHadith} disabled={!hadithQ.trim()||hadithLoad}
-              style={{width:44,height:44,borderRadius:'50%',border:'none',background:hadithQ.trim()?'#d4a843':'#1a2e1f',color:hadithQ.trim()?'#060e09':'#3a5045',cursor:hadithQ.trim()?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:16}}>
+              style={{width:44,height:44,borderRadius:'50%',border:'none',background:hadithQ.trim()?'var(--accent)':'var(--line)',color:hadithQ.trim()?'var(--base)':'var(--muted)',cursor:hadithQ.trim()?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:16}}>
               {hadithLoad?'⏳':'🔍'}
             </button>
           </div>
         ) : (
           <textarea value={input} onChange={e=>setInput(e.target.value)} placeholder={t(lang,'m_ph')} rows={1}
-            style={{flex:1,background:'rgba(255,255,255,.05)',border:'1px solid #1a2e1f',color:'#f0e8d8',padding:'12px 14px',borderRadius:22,fontSize:14,fontFamily:'system-ui',resize:'none',outline:'none',minHeight:44,maxHeight:110,lineHeight:1.5,direction:rtl?'rtl':'ltr'}}
+            style={{flex:1,background:'rgba(255,255,255,.05)',border:'1px solid var(--line)',color:'var(--ink)',padding:'12px 14px',borderRadius:22,fontSize:14,fontFamily:'var(--ui)',resize:'none',outline:'none',minHeight:44,maxHeight:110,lineHeight:1.5,direction:rtl?'rtl':'ltr'}}
             onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()} }}
             onInput={e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,110)+'px'}}
           />
@@ -2174,12 +2120,12 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         {/* Mic button */}
         <button onClick={listening ? stopListening : startListening}
           title={rtl?'تحدث للمرشد':'Voice input'}
-          style={{width:44,height:44,borderRadius:'50%',border:`1px solid ${listening?'rgba(212,168,67,.5)':'#1a2e1f'}`,background:listening?'rgba(212,168,67,.15)':'transparent',color:listening?'#d4a843':'#7a9082',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:18,transition:'all .2s',animation:listening?'pulse 1s ease-in-out infinite':undefined}}>
+          style={{width:44,height:44,borderRadius:'50%',border:`1px solid ${listening?'rgba(var(--tint),.5)':'var(--line)'}`,background:listening?'rgba(var(--tint),.15)':'transparent',color:listening?'var(--accent)':'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:18,transition:'all .2s',animation:listening?'pulse 1s ease-in-out infinite':undefined}}>
           {listening ? '⏹' : '🎤'}
         </button>
 
         {hadithRes === null && (
-          <button onClick={send} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'#d4a843':'#1a2e1f',color:input.trim()&&!loading?'#060e09':'#3a5045',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
+          <button onClick={send} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'var(--accent)':'var(--line)',color:input.trim()&&!loading?'var(--base)':'var(--muted)',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
             <IcSend s={17}/>
           </button>
         )}
@@ -2204,35 +2150,35 @@ function JournalTab({lang,journals,view,setView,prompt,setPrompt,setJournals,set
 
   if(reading) return (
     <div style={{padding:'24px',minHeight:'100vh'}} dir={rtl?'rtl':'ltr'}>
-      <button onClick={()=>setReading(null)} style={{background:'none',border:'none',color:'#7a9082',cursor:'pointer',display:'flex',alignItems:'center',gap:8,fontSize:14,fontFamily:'system-ui',marginBottom:22,padding:0}}>
+      <button onClick={()=>setReading(null)} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',gap:8,fontSize:14,fontFamily:'var(--ui)',marginBottom:22,padding:0}}>
         {rtl?<IcArrow s={16}/>:<IcArrow s={16} left/>} {t(lang,'j_back')}
       </button>
-      <div style={{color:'#d4a843',fontSize:10,letterSpacing:3,fontFamily:'system-ui',marginBottom:6}}>{fmtDate(reading.date,lang)}</div>
-      <div style={{color:'#7a9082',fontSize:13,fontStyle:'italic',lineHeight:1.6,marginBottom:16,paddingBottom:14,borderBottom:'1px solid #1a2e1f'}}>{reading.prompt}</div>
-      <div style={{color:'#f0e8d8',fontSize:16,lineHeight:1.85,whiteSpace:'pre-wrap'}}>{reading.content}</div>
+      <div style={{color:'var(--accent)',fontSize:10,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:6}}>{fmtDate(reading.date,lang)}</div>
+      <div style={{color:'var(--muted)',fontSize:13,fontStyle:'italic',lineHeight:1.6,marginBottom:16,paddingBottom:14,borderBottom:'1px solid var(--line)'}}>{reading.prompt}</div>
+      <div style={{color:'var(--ink)',fontSize:16,lineHeight:1.85,whiteSpace:'pre-wrap'}}>{reading.content}</div>
     </div>
   )
 
   if(view==='write') return (
     <div style={{padding:'24px',display:'flex',flexDirection:'column',minHeight:'100vh'}} dir={rtl?'rtl':'ltr'}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:22}}>
-        <button onClick={()=>setView('list')} style={{background:'none',border:'none',color:'#7a9082',cursor:'pointer',padding:0,display:'flex',alignItems:'center',gap:6,fontSize:14,fontFamily:'system-ui'}}>
+        <button onClick={()=>setView('list')} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',padding:0,display:'flex',alignItems:'center',gap:6,fontSize:14,fontFamily:'var(--ui)'}}>
           {rtl?<IcArrow s={16}/>:<IcArrow s={16} left/>} {t(lang,'j_cancel')}
         </button>
-        <div style={{color:'#d4a843',fontSize:10,letterSpacing:3,fontFamily:'system-ui'}}>{fmtDate(todayStr(),lang)}</div>
+        <div style={{color:'var(--accent)',fontSize:10,letterSpacing:3,fontFamily:'var(--ui)'}}>{fmtDate(todayStr(),lang)}</div>
       </div>
-      <div style={{background:'rgba(212,168,67,.06)',border:'1px solid rgba(212,168,67,.18)',borderRadius:8,padding:'13px 15px',marginBottom:18}}>
-        <div style={{color:'#d4a843',fontSize:9,letterSpacing:2,fontFamily:'system-ui',marginBottom:5}}>{t(lang,'j_prompt')}</div>
-        <div style={{color:'#f0e8d8',fontSize:15,fontStyle:'italic',lineHeight:1.65}}>{prompt}</div>
+      <div style={{background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.18)',borderRadius:8,padding:'13px 15px',marginBottom:18}}>
+        <div style={{color:'var(--accent)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:5}}>{t(lang,'j_prompt')}</div>
+        <div style={{color:'var(--ink)',fontSize:15,fontStyle:'italic',lineHeight:1.65}}>{prompt}</div>
       </div>
       <textarea value={text} onChange={e=>setText(e.target.value)} placeholder={t(lang,'j_ph')} autoFocus
-        style={{flex:1,minHeight:240,background:'rgba(255,255,255,.04)',border:'1px solid #1a2e1f',color:'#f0e8d8',padding:14,borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',resize:'none',outline:'none',lineHeight:1.75,direction:rtl?'rtl':'ltr'}}/>
+        style={{flex:1,minHeight:240,background:'rgba(255,255,255,.04)',border:'1px solid var(--line)',color:'var(--ink)',padding:14,borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',resize:'none',outline:'none',lineHeight:1.75,direction:rtl?'rtl':'ltr'}}/>
       <div style={{marginTop:16,display:'grid',gridTemplateColumns:'1fr 2fr',gap:12}}>
         <button onClick={()=>{const p=JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en;setPrompt(p[Math.floor(Math.random()*p.length)])}}
-          style={{background:'rgba(212,168,67,.08)',border:'1px solid rgba(212,168,67,.2)',color:'#d4a843',borderRadius:8,padding:13,fontSize:13,fontFamily:'system-ui',cursor:'pointer'}}>
+          style={{background:'rgba(var(--tint),.08)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:8,padding:13,fontSize:13,fontFamily:'var(--ui)',cursor:'pointer'}}>
           {t(lang,'j_new_prompt')}
         </button>
-        <button onClick={save} disabled={!text.trim()} style={{background:text.trim()?'#d4a843':'#1a2e1f',color:text.trim()?'#060e09':'#3a5045',border:'none',borderRadius:8,padding:13,fontSize:14,fontFamily:'Georgia,serif',cursor:text.trim()?'pointer':'default',fontWeight:600}}>
+        <button onClick={save} disabled={!text.trim()} style={{background:text.trim()?'var(--accent)':'var(--line)',color:text.trim()?'var(--base)':'var(--muted)',border:'none',borderRadius:8,padding:13,fontSize:14,fontFamily:'Georgia,serif',cursor:text.trim()?'pointer':'default',fontWeight:600}}>
           {t(lang,'j_save')}
         </button>
       </div>
@@ -2243,40 +2189,40 @@ function JournalTab({lang,journals,view,setView,prompt,setPrompt,setJournals,set
     <div className="zk-page" style={{paddingTop:52}} dir={rtl?'rtl':'ltr'}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
         <div>
-          <div style={{color:'#d4a843',fontSize:10,letterSpacing:4,fontFamily:'system-ui',marginBottom:4}}>{t(lang,'j_title').toUpperCase()}</div>
-          <h2 style={{color:'#f0e8d8',fontSize:24,marginBottom:4}}>{t(lang,'j_sub')}</h2>
-          <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui'}}>{journals.length} {rtl?'مقالة':'entries'}</div>
+          <div style={{color:'var(--accent)',fontSize:10,letterSpacing:4,fontFamily:'var(--ui)',marginBottom:4}}>{t(lang,'j_title').toUpperCase()}</div>
+          <h2 style={{color:'var(--ink)',fontSize:24,marginBottom:4}}>{t(lang,'j_sub')}</h2>
+          <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{journals.length} {rtl?'مقالة':'entries'}</div>
         </div>
         <button onClick={()=>{const p=JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en;setPrompt(p[Math.floor(Math.random()*p.length)]);setView('write')}}
-          style={{background:'#d4a843',color:'#060e09',border:'none',borderRadius:8,padding:'11px 16px',fontSize:13,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600,whiteSpace:'nowrap'}}>
+          style={{background:'var(--accent)',color:'var(--base)',border:'none',borderRadius:8,padding:'11px 16px',fontSize:13,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600,whiteSpace:'nowrap'}}>
           {t(lang,'j_new')}
         </button>
       </div>
 
       {!journals.some(j=>j.date===todayStr())&&(
         <div onClick={()=>{const p=JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en;setPrompt(p[Math.floor(Math.random()*p.length)]);setView('write')}}
-          style={{background:'rgba(212,168,67,.06)',border:'1px solid rgba(212,168,67,.2)',borderRadius:12,padding:16,marginBottom:16,cursor:'pointer'}}>
-          <div style={{color:'#d4a843',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:6}}>{t(lang,'j_today_cta')}</div>
-          <div style={{color:'#f0e8d8',fontSize:14,fontStyle:'italic',lineHeight:1.6,marginBottom:8}}>{(JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en)[new Date().getDay()%10]}</div>
-          <div style={{color:'#3a5045',fontSize:12,fontFamily:'system-ui'}}>{t(lang,'j_tap')}</div>
+          style={{background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.2)',borderRadius:12,padding:16,marginBottom:16,cursor:'pointer'}}>
+          <div style={{color:'var(--accent)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:6}}>{t(lang,'j_today_cta')}</div>
+          <div style={{color:'var(--ink)',fontSize:14,fontStyle:'italic',lineHeight:1.6,marginBottom:8}}>{(JOURNAL_PROMPTS[lang]||JOURNAL_PROMPTS.en)[new Date().getDay()%10]}</div>
+          <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{t(lang,'j_tap')}</div>
         </div>
       )}
 
       {journals.length===0?(
         <div style={{textAlign:'center',padding:'44px 20px'}}>
           <div style={{fontSize:42,marginBottom:12}}>📜</div>
-          <div style={{color:'#7a9082',fontSize:14,fontFamily:'system-ui',lineHeight:1.7,whiteSpace:'pre-line'}}>{t(lang,'j_empty')}</div>
+          <div style={{color:'var(--muted)',fontSize:14,fontFamily:'var(--ui)',lineHeight:1.7,whiteSpace:'pre-line'}}>{t(lang,'j_empty')}</div>
         </div>
       ):(
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
           {journals.map(j=>(
-            <button key={j.id} onClick={()=>setReading(j)} style={{background:'#0c1a0f',border:'1px solid #1a2e1f',borderRadius:12,padding:16,cursor:'pointer',textAlign:rtl?'right':'left',transition:'all .2s'}}>
+            <button key={j.id} onClick={()=>setReading(j)} style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:12,padding:16,cursor:'pointer',textAlign:rtl?'right':'left',transition:'all .2s'}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:5}}>
-                <div style={{color:'#d4a843',fontSize:10,letterSpacing:2,fontFamily:'system-ui'}}>{fmtDate(j.date,lang)}</div>
+                <div style={{color:'var(--accent)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)'}}>{fmtDate(j.date,lang)}</div>
                 {rtl?<IcChev s={14} left/>:<IcChev s={14}/>}
               </div>
-              <div style={{color:'#7a9082',fontSize:12,fontStyle:'italic',marginBottom:6,lineHeight:1.4}}>{j.prompt}</div>
-              <div style={{color:'#f0e8d8',fontSize:13,lineHeight:1.6,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{j.content}</div>
+              <div style={{color:'var(--muted)',fontSize:12,fontStyle:'italic',marginBottom:6,lineHeight:1.4}}>{j.prompt}</div>
+              <div style={{color:'var(--ink)',fontSize:13,lineHeight:1.6,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{j.content}</div>
             </button>
           ))}
         </div>
@@ -2300,23 +2246,23 @@ function ReferralModal({user,lang,onClose,showNotif}) {
     <Overlay onClose={onClose}>
       <div style={{textAlign:'center',marginBottom:22}} dir={rtl?'rtl':'ltr'}>
         <div style={{fontSize:38,marginBottom:10}}>🔗</div>
-        <h3 style={{color:'#f0e8d8',fontSize:21,marginBottom:6}}>{t(lang,'ref_title')}</h3>
-        <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.65}}>{t(lang,'ref_desc')}</p>
+        <h3 style={{color:'var(--ink)',fontSize:21,marginBottom:6}}>{t(lang,'ref_title')}</h3>
+        <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.65}}>{t(lang,'ref_desc')}</p>
       </div>
-      <div style={{background:'rgba(212,168,67,.06)',border:'1px solid rgba(212,168,67,.18)',borderRadius:8,padding:14,marginBottom:14,textAlign:'center'}}>
-        <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:6}}>{t(lang,'ref_code')}</div>
-        <div style={{color:'#d4a843',fontSize:20,fontFamily:'Georgia,serif',letterSpacing:4,marginBottom:6}}>{code}</div>
-        <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui',wordBreak:'break-all'}}>{link}</div>
+      <div style={{background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.18)',borderRadius:8,padding:14,marginBottom:14,textAlign:'center'}}>
+        <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:6}}>{t(lang,'ref_code')}</div>
+        <div style={{color:'var(--accent)',fontSize:20,fontFamily:'Georgia,serif',letterSpacing:4,marginBottom:6}}>{code}</div>
+        <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',wordBreak:'break-all'}}>{link}</div>
       </div>
       <div style={{display:'flex',flexDirection:'column',gap:10}}>
-        <button onClick={copy} style={{width:'100%',padding:15,background:copied?'#2d9b6f':'#d4a843',color:'#060e09',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:8,transition:'all .2s'}}>
+        <button onClick={copy} style={{width:'100%',padding:15,background:copied?'var(--mint)':'var(--accent)',color:'var(--base)',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:8,transition:'all .2s'}}>
           {copied?<><IcCheck s={16}/> {t(lang,'ref_copied')}</>:<><IcCopy/> {t(lang,'ref_copy')}</>}
         </button>
         <button onClick={()=>window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(t(lang,'ref_msg',{link}))}`)+'_blank'}
-          style={{width:'100%',padding:14,background:'rgba(37,211,102,.85)',color:'#fff',border:'none',borderRadius:8,fontSize:14,fontFamily:'system-ui',cursor:'pointer',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
+          style={{width:'100%',padding:14,background:'rgba(37,211,102,.85)',color:'#fff',border:'none',borderRadius:8,fontSize:14,fontFamily:'var(--ui)',cursor:'pointer',fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
           <span style={{fontSize:16}}>📱</span> {t(lang,'ref_wa')}
         </button>
-        <button onClick={onClose} style={{width:'100%',padding:12,background:'transparent',color:'#7a9082',border:'1px solid #1a2e1f',borderRadius:8,fontSize:14,fontFamily:'system-ui',cursor:'pointer'}}>
+        <button onClick={onClose} style={{width:'100%',padding:12,background:'transparent',color:'var(--muted)',border:'1px solid var(--line)',borderRadius:8,fontSize:14,fontFamily:'var(--ui)',cursor:'pointer'}}>
           {t(lang,'ref_close')}
         </button>
       </div>
@@ -2381,31 +2327,31 @@ function SupportModal({lang,onClose}) {
     <Overlay onClose={onClose}>
       <div style={{textAlign:'center',marginBottom:18}} dir={rtl?'rtl':'ltr'}>
         <div style={{fontSize:36,marginBottom:8}}>❤️</div>
-        <h3 style={{color:'#f0e8d8',fontSize:20,marginBottom:4}}>{t(lang,'sup_title')}</h3>
-        <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.6}}>{t(lang,'sup_sub')}</p>
+        <h3 style={{color:'var(--ink)',fontSize:20,marginBottom:4}}>{t(lang,'sup_title')}</h3>
+        <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.6}}>{t(lang,'sup_sub')}</p>
       </div>
 
       <div style={{marginBottom:16}} dir={rtl?'rtl':'ltr'}>
-        <div style={{color:'#7a9082',fontSize:10,letterSpacing:2,fontFamily:'system-ui',marginBottom:10,textAlign:'center'}}>{t(lang,'sup_split')}</div>
+        <div style={{color:'var(--muted)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:10,textAlign:'center'}}>{t(lang,'sup_split')}</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-          <div style={{background:'rgba(212,168,67,.06)',border:'1px solid rgba(212,168,67,.2)',borderRadius:10,padding:14,textAlign:'center'}}>
+          <div style={{background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.2)',borderRadius:10,padding:14,textAlign:'center'}}>
             <div style={{fontSize:24,marginBottom:4}}>💻</div>
-            <div style={{color:'#d4a843',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>20%</div>
-            <div style={{color:'#f0e8d8',fontSize:12,fontFamily:'system-ui',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_dev')}</div>
-            <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui',lineHeight:1.4}}>{t(lang,'sup_dev_d')}</div>
+            <div style={{color:'var(--accent)',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>20%</div>
+            <div style={{color:'var(--ink)',fontSize:12,fontFamily:'var(--ui)',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_dev')}</div>
+            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.4}}>{t(lang,'sup_dev_d')}</div>
           </div>
           <div style={{background:'rgba(45,155,111,.06)',border:'1px solid rgba(45,155,111,.22)',borderRadius:10,padding:14,textAlign:'center'}}>
             <div style={{fontSize:24,marginBottom:4}}>🕌</div>
-            <div style={{color:'#2d9b6f',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>80%</div>
-            <div style={{color:'#f0e8d8',fontSize:12,fontFamily:'system-ui',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_charity')}</div>
-            <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui',lineHeight:1.4}}>{t(lang,'sup_charity_d')}</div>
+            <div style={{color:'var(--mint)',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>80%</div>
+            <div style={{color:'var(--ink)',fontSize:12,fontFamily:'var(--ui)',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_charity')}</div>
+            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.4}}>{t(lang,'sup_charity_d')}</div>
           </div>
         </div>
       </div>
 
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}} dir={rtl?'rtl':'ltr'}>
         {['once','monthly'].map(m=>(
-          <button key={m} onClick={()=>setMode(m)} style={{padding:10,borderRadius:6,border:`1px solid ${mode===m?'#d4a843':'#1a2e1f'}`,background:mode===m?'rgba(212,168,67,.1)':'transparent',color:mode===m?'#d4a843':'#7a9082',fontSize:13,fontFamily:'system-ui',cursor:'pointer',transition:'all .2s'}}>
+          <button key={m} onClick={()=>setMode(m)} style={{padding:10,borderRadius:6,border:`1px solid ${mode===m?'var(--accent)':'var(--line)'}`,background:mode===m?'rgba(var(--tint),.1)':'transparent',color:mode===m?'var(--accent)':'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s'}}>
             {t(lang,`sup_${m}`)}
           </button>
         ))}
@@ -2413,39 +2359,39 @@ function SupportModal({lang,onClose}) {
 
       {/* Free amount entry — no minimum */}
       <div style={{marginBottom:16}} dir={rtl?'rtl':'ltr'}>
-        <div style={{color:'#7a9082',fontSize:10,letterSpacing:2,fontFamily:'system-ui',marginBottom:8,textAlign:'center'}}>{rtl?'المبلغ بالجنيه المصري':'AMOUNT IN EGP'}</div>
-        <div style={{display:'flex',alignItems:'center',background:'#0c1a0f',border:'1px solid rgba(212,168,67,.3)',borderRadius:8,overflow:'hidden'}}>
-          <span style={{color:'#d4a843',fontSize:16,fontFamily:'Georgia,serif',padding:'0 12px',flexShrink:0}}>ج.م</span>
+        <div style={{color:'var(--muted)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:8,textAlign:'center'}}>{rtl?'المبلغ بالجنيه المصري':'AMOUNT IN EGP'}</div>
+        <div style={{display:'flex',alignItems:'center',background:'var(--surface)',border:'1px solid rgba(var(--tint),.3)',borderRadius:8,overflow:'hidden'}}>
+          <span style={{color:'var(--accent)',fontSize:16,fontFamily:'Georgia,serif',padding:'0 12px',flexShrink:0}}>ج.م</span>
           <input type="number" min="1" step="1"
             value={amount===0?'':amount}
             onChange={e=>setAmount(Number(e.target.value)||0)}
             placeholder={rtl?'أدخل المبلغ':'Enter amount'}
-            style={{flex:1,background:'transparent',border:'none',color:'#f0e8d8',padding:'13px 10px',fontSize:20,fontFamily:'Georgia,serif',outline:'none',textAlign:'center',direction:'ltr'}}
+            style={{flex:1,background:'transparent',border:'none',color:'var(--ink)',padding:'13px 10px',fontSize:20,fontFamily:'Georgia,serif',outline:'none',textAlign:'center',direction:'ltr'}}
           />
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginTop:8}}>
           {[20,50,100,200].map(a=>(
-            <button key={a} onClick={()=>setAmount(a)} style={{padding:'8px 0',borderRadius:6,border:`1px solid ${amount===a?'#d4a843':'#1a2e1f'}`,background:amount===a?'rgba(212,168,67,.1)':'transparent',color:amount===a?'#d4a843':'#7a9082',fontSize:13,fontFamily:'system-ui',cursor:'pointer'}}>
+            <button key={a} onClick={()=>setAmount(a)} style={{padding:'8px 0',borderRadius:6,border:`1px solid ${amount===a?'var(--accent)':'var(--line)'}`,background:amount===a?'rgba(var(--tint),.1)':'transparent',color:amount===a?'var(--accent)':'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer'}}>
               {a}
             </button>
           ))}
         </div>
       </div>
 
-      {err&&<div style={{background:'rgba(181,69,27,.1)',border:'1px solid rgba(181,69,27,.25)',borderRadius:8,padding:'9px 12px',marginBottom:12,color:'#e07050',fontSize:13,fontFamily:'system-ui',textAlign:'center'}}>{err}</div>}
+      {err&&<div style={{background:'rgba(181,69,27,.1)',border:'1px solid rgba(181,69,27,.25)',borderRadius:8,padding:'9px 12px',marginBottom:12,color:'var(--error)',fontSize:13,fontFamily:'var(--ui)',textAlign:'center'}}>{err}</div>}
 
       {payUrl ? (
         <a href={payUrl} target="_blank" rel="noreferrer"
-          style={{display:'block',width:'100%',padding:15,background:'#2d9b6f',color:'#fff',borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',fontWeight:700,textDecoration:'none',textAlign:'center',marginBottom:8,boxSizing:'border-box'}}>
+          style={{display:'block',width:'100%',padding:15,background:'var(--solid)',color:'#fff',borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',fontWeight:700,textDecoration:'none',textAlign:'center',marginBottom:8,boxSizing:'border-box'}}>
           {rtl ? '✓ اضغط هنا للدفع الآن 💳' : '✓ Tap here to pay now 💳'}
         </a>
       ) : (
-        <button onClick={preparePayment} disabled={paying} style={{width:'100%',padding:15,background:paying?'#1a2e1f':'#d4a843',color:paying?'#3a5045':'#060e09',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:paying?'default':'pointer',fontWeight:600,transition:'all .2s'}}>
+        <button onClick={preparePayment} disabled={paying} style={{width:'100%',padding:15,background:paying?'var(--line)':'var(--accent)',color:paying?'var(--muted)':'var(--base)',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:paying?'default':'pointer',fontWeight:600,transition:'all .2s'}}>
           {paying?(rtl?'...جارٍ تجهيز رابط الدفع':'Preparing payment link...'):t(lang,'sup_donate',{a:`${amount} EGP${mode==='monthly'?'/mo':''}`})}
         </button>
       )}
-      <div style={{color:'#3a5045',fontSize:11,fontFamily:'system-ui',textAlign:'center',margin:'10px 0',lineHeight:1.5}}>{t(lang,'sup_secure')}</div>
-      <button onClick={onClose} style={{width:'100%',padding:11,background:'transparent',color:'#7a9082',border:'1px solid #1a2e1f',borderRadius:8,fontSize:13,fontFamily:'system-ui',cursor:'pointer'}}>{t(lang,'sup_close')}</button>
+      <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',textAlign:'center',margin:'10px 0',lineHeight:1.5}}>{t(lang,'sup_secure')}</div>
+      <button onClick={onClose} style={{width:'100%',padding:11,background:'transparent',color:'var(--muted)',border:'1px solid var(--line)',borderRadius:8,fontSize:13,fontFamily:'var(--ui)',cursor:'pointer'}}>{t(lang,'sup_close')}</button>
     </Overlay>
   )
 }
@@ -2457,21 +2403,21 @@ function ChallengeModal({ch,lang,active,onStart,onClose}) {
     <Overlay onClose={onClose}>
       <div style={{textAlign:'center',marginBottom:18}} dir={rtl?'rtl':'ltr'}>
         <div style={{fontSize:46,marginBottom:7}}>{ch.emoji}</div>
-        <h3 style={{color:'#f0e8d8',fontSize:21,marginBottom:4}}>{rtl?ch.nameAr:ch.name}</h3>
-        <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',marginBottom:14}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
-        <div style={{background:'rgba(212,168,67,.07)',border:'1px solid rgba(212,168,67,.15)',borderRadius:8,padding:'11px 14px',marginBottom:14}}>
-          <div style={{color:'#d4a843',fontSize:14,fontStyle:'italic',lineHeight:1.6}}>{ch.verse}</div>
+        <h3 style={{color:'var(--ink)',fontSize:21,marginBottom:4}}>{rtl?ch.nameAr:ch.name}</h3>
+        <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',marginBottom:14}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
+        <div style={{background:'rgba(var(--tint),.07)',border:'1px solid rgba(var(--tint),.15)',borderRadius:8,padding:'11px 14px',marginBottom:14}}>
+          <div style={{color:'var(--accent)',fontSize:14,fontStyle:'italic',lineHeight:1.6}}>{ch.verse}</div>
         </div>
-        <p style={{color:'#7a9082',fontSize:13,fontFamily:'system-ui',lineHeight:1.6}}>{rtl?ch.descAr:ch.desc}</p>
+        <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.6}}>{rtl?ch.descAr:ch.desc}</p>
       </div>
       {active?
-        <div style={{textAlign:'center',color:'#2d9b6f',fontSize:14,fontFamily:'system-ui',padding:10}}>{t(lang,'ch_already')}</div>
+        <div style={{textAlign:'center',color:'var(--mint)',fontSize:14,fontFamily:'var(--ui)',padding:10}}>{t(lang,'ch_already')}</div>
       :
-        <button onClick={()=>onStart(ch.id)} style={{width:'100%',padding:15,background:'#d4a843',color:'#060e09',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>
+        <button onClick={()=>onStart(ch.id)} style={{width:'100%',padding:15,background:'var(--accent)',color:'var(--base)',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>
           {t(lang,'ch_accept')}
         </button>
       }
-      <button onClick={onClose} style={{width:'100%',padding:11,background:'transparent',color:'#7a9082',border:'1px solid #1a2e1f',borderRadius:8,fontSize:13,fontFamily:'system-ui',cursor:'pointer',marginTop:8}}>{t(lang,'ch_cancel')}</button>
+      <button onClick={onClose} style={{width:'100%',padding:11,background:'transparent',color:'var(--muted)',border:'1px solid var(--line)',borderRadius:8,fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',marginTop:8}}>{t(lang,'ch_cancel')}</button>
     </Overlay>
   )
 }
@@ -2486,8 +2432,8 @@ function ReminderVoice({rtl}) {
   }
   return <Card style={{marginBottom:12}}>
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-      <label style={{color:'#f0e8d8',fontSize:14}}>
-        <input type="checkbox" checked={enabled} style={{accentColor:'#2d9b6f',marginInlineEnd:8}}
+      <label style={{color:'var(--ink)',fontSize:14}}>
+        <input type="checkbox" checked={enabled} style={{accentColor:'var(--mint)',marginInlineEnd:8}}
           onChange={e=>{
             const on=e.target.checked
             S.set('zk:spokenReminder',on)
@@ -2496,22 +2442,24 @@ function ReminderVoice({rtl}) {
           }}/>
         {rtl?'صوت التذكير':'Spoken reminder'} · صَلِّ على محمد ﷺ
       </label>
-      <button onClick={preview} style={{background:'#2d9b6f',color:'#fff',border:0,borderRadius:8,padding:'9px 12px',cursor:'pointer'}}>
+      <button onClick={preview} style={{background:'var(--solid)',color:'#fff',border:0,borderRadius:8,padding:'9px 12px',cursor:'pointer'}}>
         {rtl?'جرّب الصوت':'Preview'}
       </button>
     </div>
-    <div style={{color:'#a2b5a9',fontSize:12,marginTop:8}}>
+    <div style={{color:'var(--muted)',fontSize:12,marginTop:8}}>
       {rtl?'يعمل أثناء فتح التطبيق. عند إغلاقه يُستخدم صوت إشعارات الجهاز.':'Works while the app is open. When closed, the device controls notification sounds.'}
     </div>
-    {error && <div role="alert" style={{color:'#edb584'}}>{rtl?'تعذّر النطق. تأكد من وجود صوت عربي في إعدادات الجهاز والسماح بالصوت.':'Unable to speak. Check your Arabic voice and browser sound permissions.'}</div>}
+    {error && <div role="alert" style={{color:'var(--error)'}}>{rtl?'تعذّر النطق. تأكد من وجود صوت عربي في إعدادات الجهاز والسماح بالصوت.':'Unable to speak. Check your Arabic voice and browser sound permissions.'}</div>}
   </Card>
 }
 
-function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
+function ProfileTab({user,setUser,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
   const rtl=lang==='ar'
   const lv=getLevelInfo(user.xp), xpPct=Math.min((user.xp/lv.next)*100,100)
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
 
+  const [alias,rename]=useState(user.name)
+  const [focus,choose]=useState(user.focusArea)
   // ── Nawawi 40 ────────────────────────────────────────────────────────────
   const [nawawiOpen,  setNawawiOpen]  = useState(false)
   const [nawawiIdx,   setNawawiIdx]   = useState(0)
@@ -2545,29 +2493,44 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
       {/* Profile card */}
-      <div style={{background:'linear-gradient(135deg,#0f1f12,#0a1a0c)',border:'1px solid rgba(212,168,67,.18)',borderRadius:16,padding:22,marginBottom:16,position:'relative',overflow:'hidden',textAlign:'center'}}>
+      <div style={{background:'linear-gradient(135deg,var(--surface),var(--base))',border:'1px solid rgba(var(--tint),.18)',borderRadius:16,padding:22,marginBottom:16,position:'relative',overflow:'hidden',textAlign:'center'}}>
         <GeomBg/>
         <div style={{position:'relative'}}>
-          <div style={{width:64,height:64,borderRadius:'50%',background:'rgba(212,168,67,.1)',border:`2px solid ${lv.color}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,margin:'0 auto 10px'}}>{fa.emoji}</div>
-          <div style={{color:'#f0e8d8',fontSize:20,marginBottom:3}}>{user.name}</div>
-          <div style={{color:'#d4a843',fontSize:13,marginBottom:1}}>{lv.name}</div>
-          <div style={{color:'#7a9082',fontSize:12,fontStyle:'italic',marginBottom:14}}>{lv.arabic}</div>
+          <div style={{width:64,height:64,borderRadius:'50%',background:'rgba(var(--tint),.1)',border:`2px solid ${lv.color}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,margin:'0 auto 10px'}}>{fa.emoji}</div>
+          <div style={{color:'var(--ink)',fontSize:20,marginBottom:3}}>{user.name}</div>
+          <div style={{color:'var(--accent)',fontSize:13,marginBottom:1}}>{rtl?lv.arabic:lv.name}</div>
+          <div style={{color:'var(--muted)',fontSize:12,fontStyle:'italic',marginBottom:14}}>{rtl?fa.arabic:fa.label}</div>
           <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
-            <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{t(lang,'level')} {lv.level}</div>
-            <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
+            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{t(lang,'level')} {lv.level}</div>
+            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
           </div>
-          <ProgBar pct={xpPct} color={`linear-gradient(90deg,${lv.color},#d4a843)`}/>
+          <ProgBar pct={xpPct} color={`linear-gradient(90deg,${lv.color},var(--accent))`}/>
         </div>
       </div>
 
+      <details className="preferences">
+        <summary>{rtl?'تعديل الاسم والهدف اليومي':'Edit name and daily focus'}</summary>
+        <form onSubmit={e=>{
+          e.preventDefault()
+          if(!alias.trim())return
+          setUser(prev=>({...prev,name:alias.trim(),focusArea:focus}))
+          e.currentTarget.closest('details').open=false
+        }}>
+          <label>{rtl?'الاسم':'Name'}<input required maxLength={36} value={alias} onChange={e=>rename(e.target.value)}/></label>
+          <label>{rtl?'الهدف':'Focus'}<select value={focus} onChange={e=>choose(e.target.value)}>
+            {FOCUS_AREAS.map(item=><option key={item.id} value={item.id}>{rtl?item.arabic:item.label}</option>)}
+          </select></label>
+          <button disabled={!alias.trim()}>{rtl?'حفظ':'Save'}</button>
+        </form>
+      </details>
       {/* Action buttons */}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}} className="g3">
         {[
-          {label:t(lang,'invite_btn'),icon:<IcShare s={17}/>,onClick:openReferral,bg:'rgba(212,168,67,.08)',bc:'rgba(212,168,67,.2)',c:'#d4a843'},
-          {label:t(lang,'sup_btn'),  icon:<IcHeart s={17}/>,onClick:openSupport,  bg:'rgba(181,69,27,.08)', bc:'rgba(181,69,27,.2)', c:'#e07050'},
-          {label:'Baytzaki', icon:<IcGlobe s={17}/>,onClick:()=>window.open('https://baytzaki.com','_blank'),bg:'rgba(45,155,111,.08)',bc:'rgba(45,155,111,.2)',c:'#2d9b6f'},
+          {label:t(lang,'invite_btn'),icon:<IcShare s={17}/>,onClick:openReferral,bg:'rgba(var(--tint),.08)',bc:'rgba(var(--tint),.2)',c:'var(--accent)'},
+          {label:t(lang,'sup_btn'),  icon:<IcHeart s={17}/>,onClick:openSupport,  bg:'rgba(181,69,27,.08)', bc:'rgba(181,69,27,.2)', c:'var(--error)'},
+          {label:'Baytzaki', icon:<IcGlobe s={17}/>,onClick:()=>window.open('https://baytzaki.com','_blank'),bg:'rgba(45,155,111,.08)',bc:'rgba(45,155,111,.2)',c:'var(--mint)'},
         ].map(b=>(
-          <button key={b.label} onClick={b.onClick} style={{background:b.bg,border:`1px solid ${b.bc}`,color:b.c,borderRadius:10,padding:'12px 6px',fontSize:11,fontFamily:'system-ui',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:5}}>
+          <button key={b.label} onClick={b.onClick} style={{background:b.bg,border:`1px solid ${b.bc}`,color:b.c,borderRadius:10,padding:'12px 6px',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:5}}>
             {b.icon}{b.label}
           </button>
         ))}
@@ -2586,23 +2549,23 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
           <Card key={s.l} style={{display:'flex',alignItems:'center',gap:12,padding:14}}>
             <span style={{fontSize:20}}>{s.e}</span>
             <div>
-              <div style={{color:'#d4a843',fontSize:17,fontFamily:'Georgia,serif'}}>{s.v}</div>
-              <div style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>{s.l}</div>
+              <div style={{color:'var(--accent)',fontSize:17,fontFamily:'Georgia,serif'}}>{s.v}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{s.l}</div>
             </div>
           </Card>
         ))}
       </div>
 
       {/* Badges */}
-      <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:12}}>{t(lang,'badges_title')} ({badges.length}/{BADGES_DATA.length})</div>
+      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>{t(lang,'badges_title')} ({badges.length}/{BADGES_DATA.length})</div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:9,marginBottom:18}} className="g4">
         {BADGES_DATA.map(b=>{
           const earned=badges.includes(b.id)
           return (
-            <div key={b.id} style={{background:'#0c1a0f',border:`1px solid ${earned?'rgba(212,168,67,.28)':'#1a2e1f'}`,borderRadius:10,padding:'12px 8px',textAlign:'center',opacity:earned?1:.38}}>
+            <div key={b.id} style={{background:'var(--surface)',border:`1px solid ${earned?'rgba(var(--tint),.28)':'var(--line)'}`,borderRadius:10,padding:'12px 8px',textAlign:'center',opacity:earned?1:.38}}>
               <div style={{fontSize:24,marginBottom:6,filter:earned?'none':'grayscale(1)'}}>{b.emoji}</div>
-              <div style={{color:earned?'#f0e8d8':'#7a9082',fontSize:11,marginBottom:2,lineHeight:1.3}}>{rtl?b.nameAr:b.name}</div>
-              {!earned&&<div style={{color:'#3a5045',fontSize:9,fontFamily:'system-ui',marginTop:2}}>{b.desc}</div>}
+              <div style={{color:earned?'var(--ink)':'var(--muted)',fontSize:11,marginBottom:2,lineHeight:1.3}}>{rtl?b.nameAr:b.name}</div>
+              {!earned&&<div style={{color:'var(--muted)',fontSize:9,fontFamily:'var(--ui)',marginTop:2}}>{b.desc}</div>}
             </div>
           )
         })}
@@ -2610,20 +2573,20 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
 
       {/* ── HIJRI DATE ── */}
       {hijriToday&&(
-        <Card style={{textAlign:'center',border:'1px solid rgba(212,168,67,.12)',marginBottom:12}}>
-          <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:6}}>
+        <Card style={{textAlign:'center',border:'1px solid rgba(var(--tint),.12)',marginBottom:12}}>
+          <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:6}}>
             {rtl?'التاريخ الهجري':'HIJRI DATE'}
           </div>
-          <div style={{color:'#d4a843',fontSize:20,fontFamily:'Georgia,serif',marginBottom:2}}>
+          <div style={{color:'var(--accent)',fontSize:20,fontFamily:'Georgia,serif',marginBottom:2}}>
             {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]} {hijriToday.year} هـ
           </div>
           {IslamicCal.daysUntilRamadan()>0&&IslamicCal.daysUntilRamadan()<=60&&(
-            <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui'}}>
+            <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>
               🌙 {rtl?`رمضان بعد ~${IslamicCal.daysUntilRamadan()} يوم`:`~${IslamicCal.daysUntilRamadan()} days until Ramadan`}
             </div>
           )}
           {IslamicCal.isFastingDay()&&(
-            <div style={{color:'#2d9b6f',fontSize:12,fontFamily:'system-ui',marginTop:4}}>
+            <div style={{color:'var(--mint)',fontSize:12,fontFamily:'var(--ui)',marginTop:4}}>
               🤲 {rtl?'اليوم يوم صيام سنة':'Today is a Sunnah fasting day'}
             </div>
           )}
@@ -2631,12 +2594,12 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
       )}
 
       {/* ── NOTIFICATIONS ── */}
-      <Card style={{marginBottom:12,border:`1px solid ${notifPerm==='granted'?'rgba(45,155,111,.25)':'rgba(212,168,67,.15)'}`}}>
+      <Card style={{marginBottom:12,border:`1px solid ${notifPerm==='granted'?'rgba(45,155,111,.25)':'rgba(var(--tint),.15)'}`}}>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
           <span style={{fontSize:24}}>🔔</span>
           <div style={{flex:1}}>
-            <div style={{color:'#f0e8d8',fontSize:14,marginBottom:2}}>{rtl?'تذكيرات إسلامية':'Islamic Reminders'}</div>
-            <div style={{color:'#7a9082',fontSize:11,fontFamily:'system-ui',lineHeight:1.5}}>
+            <div style={{color:'var(--ink)',fontSize:14,marginBottom:2}}>{rtl?'تذكيرات إسلامية':'Islamic Reminders'}</div>
+            <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',lineHeight:1.5}}>
               {notifPerm==='granted'
                 ?(rtl?'مفعّلة — فجر، أذكار، صيام، رمضان، ذو الحجة':'Active — Fajr, adhkar, fasting, Ramadan, Dhul Hijjah')
                 :notifPerm==='denied'
@@ -2645,12 +2608,12 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
             </div>
           </div>
           {notifPerm!=='granted'&&notifPerm!=='denied'&&(
-            <button onClick={requestNotifs} style={{background:'#2d9b6f',color:'#fff',border:'none',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'system-ui',cursor:'pointer',fontWeight:600,flexShrink:0}}>
+            <button onClick={requestNotifs} style={{background:'var(--solid)',color:'#fff',border:'none',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'var(--ui)',cursor:'pointer',fontWeight:600,flexShrink:0}}>
               {rtl?'تفعيل':'Enable'}
             </button>
           )}
-          {notifPerm==='granted'&&<span style={{color:'#2d9b6f',fontSize:18,flexShrink:0}}>✓</span>}
-          {notifPerm==='denied'&&<span style={{color:'#e07050',fontSize:18,flexShrink:0}}>✗</span>}
+          {notifPerm==='granted'&&<span style={{color:'var(--mint)',fontSize:18,flexShrink:0}}>✓</span>}
+          {notifPerm==='denied'&&<span style={{color:'var(--error)',fontSize:18,flexShrink:0}}>✗</span>}
         </div>
       </Card>
 
@@ -2661,8 +2624,8 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
           <div style={{display:'flex',alignItems:'center',gap:12}}>
             <span style={{fontSize:20}}>🧪</span>
             <div style={{flex:1}}>
-              <div style={{color:'#f0e8d8',fontSize:13,marginBottom:1}}>{rtl?'اختبار الإشعارات':'Test Notifications'}</div>
-              <div style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>{rtl?'اضغط لاستقبال إشعار فوري':'Tap to receive an immediate notification'}</div>
+              <div style={{color:'var(--ink)',fontSize:13,marginBottom:1}}>{rtl?'اختبار الإشعارات':'Test Notifications'}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{rtl?'اضغط لاستقبال إشعار فوري':'Tap to receive an immediate notification'}</div>
             </div>
             <button onClick={async ()=>{
               await PWA.showNotif(
@@ -2670,7 +2633,7 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
                 rtl?'اللهم صلِّ على محمد وعلى آل محمد — الإشعارات تعمل ✓':'Notifications are working correctly ✓',
                 'test', '/?tab=adhkar'
               )
-            }} style={{background:'#2d9b6f',color:'#fff',border:'none',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'system-ui',cursor:'pointer',fontWeight:600,flexShrink:0}}>
+            }} style={{background:'var(--solid)',color:'#fff',border:'none',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'var(--ui)',cursor:'pointer',fontWeight:600,flexShrink:0}}>
               {rtl?'اختبر الآن':'Test Now'}
             </button>
           </div>
@@ -2682,8 +2645,8 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
         <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:quranDL&&quranDL!=='complete'?10:0}}>
           <span style={{fontSize:24}}>📖</span>
           <div style={{flex:1}}>
-            <div style={{color:'#f0e8d8',fontSize:14,marginBottom:2}}>{rtl?'القرآن بدون إنترنت':'Quran Offline'}</div>
-            <div style={{color:'#7a9082',fontSize:11,fontFamily:'system-ui'}}>
+            <div style={{color:'var(--ink)',fontSize:14,marginBottom:2}}>{rtl?'القرآن بدون إنترنت':'Quran Offline'}</div>
+            <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>
               {quranDL==='complete'
                 ?(rtl?'تم التحميل — القرآن متاح بدون إنترنت ✓':'Downloaded — Full Quran available offline ✓')
                 :quranDL
@@ -2692,69 +2655,69 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
             </div>
           </div>
           {!quranDL&&(
-            <button onClick={downloadQuran} style={{background:'rgba(45,155,111,.15)',color:'#2d9b6f',border:'1px solid rgba(45,155,111,.3)',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'system-ui',cursor:'pointer',fontWeight:600,flexShrink:0}}>
+            <button onClick={downloadQuran} style={{background:'rgba(45,155,111,.15)',color:'var(--mint)',border:'1px solid rgba(45,155,111,.3)',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'var(--ui)',cursor:'pointer',fontWeight:600,flexShrink:0}}>
               {rtl?'تحميل':'Download'}
             </button>
           )}
-          {quranDL==='complete'&&<span style={{color:'#2d9b6f',fontSize:18,flexShrink:0}}>✓</span>}
+          {quranDL==='complete'&&<span style={{color:'var(--mint)',fontSize:18,flexShrink:0}}>✓</span>}
         </div>
         {quranDL&&quranDL!=='complete'&&(
-          <ProgBar pct={(quranDL.done/114)*100} color="linear-gradient(90deg,#2d9b6f,#d4a843)" h={5}/>
+          <ProgBar pct={(quranDL.done/114)*100} color="linear-gradient(90deg,var(--mint),var(--accent))" h={5}/>
         )}
       </Card>
 
       {/* ── الأربعون النووية — Nawawi 40 ── */}
-      <Card style={{marginBottom:12,border:'1px solid rgba(212,168,67,.15)'}}>
+      <Card style={{marginBottom:12,border:'1px solid rgba(var(--tint),.15)'}}>
         <button onClick={()=>setNawawiOpen(p=>!p)}
           style={{width:'100%',background:'none',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'space-between',padding:0}}>
           <div style={{display:'flex',alignItems:'center',gap:12}}>
-            <div style={{width:40,height:40,borderRadius:10,background:'rgba(212,168,67,.08)',border:'1px solid rgba(212,168,67,.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>📜</div>
+            <div style={{width:40,height:40,borderRadius:10,background:'rgba(var(--tint),.08)',border:'1px solid rgba(var(--tint),.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>📜</div>
             <div style={{textAlign:rtl?'right':'left'}}>
-              <div style={{color:'#f0e8d8',fontSize:14,marginBottom:2}}>{rtl?'الأربعون النووية':'Nawawi\'s 40 Hadiths'}</div>
-              <div style={{color:'#7a9082',fontSize:11,fontFamily:'system-ui'}}>{rtl?'٢٠ حديثاً مختاراً — الدرر السنية':'20 selected hadiths — Dorar.net'}</div>
+              <div style={{color:'var(--ink)',fontSize:14,marginBottom:2}}>{rtl?'الأربعون النووية':'Nawawi\'s 40 Hadiths'}</div>
+              <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?'٢٠ حديثاً مختاراً — الدرر السنية':'20 selected hadiths — Dorar.net'}</div>
             </div>
           </div>
-          <span style={{color:'#d4a843',fontSize:14,flexShrink:0}}>{nawawiOpen?'▲':'▼'}</span>
+          <span style={{color:'var(--accent)',fontSize:14,flexShrink:0}}>{nawawiOpen?'▲':'▼'}</span>
         </button>
 
         {nawawiOpen && (
           <div style={{marginTop:14,direction:'rtl'}}>
             {nawawiLoad && (
               <div style={{textAlign:'center',padding:20}}>
-                <div style={{width:24,height:24,border:'2px solid #1a2e1f',borderTopColor:'#d4a843',borderRadius:'50%',margin:'0 auto 8px',animation:'spin 1s linear infinite'}}/>
-                <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui'}}>{rtl?'جارٍ التحميل...':'Loading...'}</div>
+                <div style={{width:24,height:24,border:'2px solid var(--line)',borderTopColor:'var(--accent)',borderRadius:'50%',margin:'0 auto 8px',animation:'spin 1s linear infinite'}}/>
+                <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{rtl?'جارٍ التحميل...':'Loading...'}</div>
               </div>
             )}
             {!nawawiLoad && nawawiH && (
               <>
-                <div style={{color:'#d4a843',fontSize:9,letterSpacing:2,fontFamily:'system-ui',marginBottom:8}}>
+                <div style={{color:'var(--accent)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:8}}>
                   {rtl?`الحديث ${nawawiIdx+1} من 20`:`Hadith ${nawawiIdx+1} of 20`}
                 </div>
-                <div style={{color:'#f0e8d8',fontSize:15,lineHeight:2.1,fontFamily:"'Amiri',Georgia,serif",marginBottom:10,textAlign:'right'}}>
+                <div style={{color:'var(--ink)',fontSize:15,lineHeight:2.1,fontFamily:"'Amiri',Georgia,serif",marginBottom:10,textAlign:'right'}}>
                   {nawawiH.text}
                 </div>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',marginBottom:12}}>
-                  {nawawiH.narrator&&<span style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui'}}>رواه: {nawawiH.narrator}</span>}
+                  {nawawiH.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>رواه: {nawawiH.narrator}</span>}
                   {nawawiH.grade&&(
                     <span style={{
-                      color:nawawiH.grade.includes('صحيح')?'#2d9b6f':'#d4a843',
-                      background:nawawiH.grade.includes('صحيح')?'rgba(45,155,111,.12)':'rgba(212,168,67,.1)',
-                      fontSize:10,fontFamily:'system-ui',padding:'2px 8px',borderRadius:4,fontWeight:600
+                      color:nawawiH.grade.includes('صحيح')?'var(--mint)':'var(--accent)',
+                      background:nawawiH.grade.includes('صحيح')?'rgba(45,155,111,.12)':'rgba(var(--tint),.1)',
+                      fontSize:10,fontFamily:'var(--ui)',padding:'2px 8px',borderRadius:4,fontWeight:600
                     }}>{nawawiH.grade}</span>
                   )}
-                  {nawawiH.source&&<span style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui'}}>{nawawiH.source}</span>}
+                  {nawawiH.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{nawawiH.source}</span>}
                 </div>
                 <div style={{display:'flex',gap:8,justifyContent:'space-between',alignItems:'center'}}>
                   <div style={{display:'flex',gap:8}}>
-                    <button onClick={nawawiPrev} style={{background:'rgba(255,255,255,.05)',border:'1px solid #1a2e1f',color:'#7a9082',borderRadius:8,padding:'8px 14px',fontSize:13,cursor:'pointer'}}>
+                    <button onClick={nawawiPrev} style={{background:'rgba(255,255,255,.05)',border:'1px solid var(--line)',color:'var(--muted)',borderRadius:8,padding:'8px 14px',fontSize:13,cursor:'pointer'}}>
                       {rtl?'← السابق':'← Prev'}
                     </button>
-                    <button onClick={nawawiNext} style={{background:'#d4a843',border:'none',color:'#060e09',borderRadius:8,padding:'8px 14px',fontSize:13,cursor:'pointer',fontWeight:600}}>
+                    <button onClick={nawawiNext} style={{background:'var(--accent)',border:'none',color:'var(--base)',borderRadius:8,padding:'8px 14px',fontSize:13,cursor:'pointer',fontWeight:600}}>
                       {rtl?'التالي →':'Next →'}
                     </button>
                   </div>
                   <a href={nawawiH.dorarUrl||'https://dorar.net'} target="_blank" rel="noreferrer"
-                    style={{color:'#2d9b6f',fontSize:11,fontFamily:'system-ui',textDecoration:'none',display:'flex',alignItems:'center',gap:4}}>
+                    style={{color:'var(--mint)',fontSize:11,fontFamily:'var(--ui)',textDecoration:'none',display:'flex',alignItems:'center',gap:4}}>
                     <IcGlobe s={11}/> {rtl?'الدرر السنية':'Dorar.net'}
                   </a>
                 </div>
@@ -2765,26 +2728,26 @@ function ProfileTab({user,lang,journals,challenges,badges,mentorCount,khatma,ope
       </Card>
 
       {/* ── روابط الدرر السنية ── */}
-      <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:10}}>
+      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10}}>
         {rtl?'تفقّه في دينك — الدرر السنية':'ISLAMIC KNOWLEDGE — DORAR.NET'}
       </div>
 
       {[
         { emoji:'📜', title:rtl?'الموسوعة الحديثية':'Hadith Encyclopedia',       sub:rtl?'مئات الآلاف من الأحاديث بأحكام العلماء':'Hundreds of thousands of authenticated hadiths', url:'https://dorar.net/hadith', color:'rgba(45,155,111,.25)' },
-        { emoji:'⚖️', title:rtl?'الموسوعة الفقهية':'Fiqh Encyclopedia',         sub:rtl?'المذاهب الأربعة — حنفي، مالكي، شافعي، حنبلي':'Four madhabs — Hanafi, Maliki, Shafi, Hanbali',   url:'https://dorar.net/fiqh',   color:'rgba(212,168,67,.2)' },
-        { emoji:'🌟', title:rtl?'موسوعة أصول الفقه':'Usul al-Fiqh Encyclopedia',  sub:rtl?'قواعد الاستنباط الفقهي وأدلة الأحكام':'Principles of Islamic jurisprudence',               url:'https://dorar.net/feqhia', color:'rgba(212,168,67,.15)' },
+        { emoji:'⚖️', title:rtl?'الموسوعة الفقهية':'Fiqh Encyclopedia',         sub:rtl?'المذاهب الأربعة — حنفي، مالكي، شافعي، حنبلي':'Four madhabs — Hanafi, Maliki, Shafi, Hanbali',   url:'https://dorar.net/fiqh',   color:'rgba(var(--tint),.2)' },
+        { emoji:'🌟', title:rtl?'موسوعة أصول الفقه':'Usul al-Fiqh Encyclopedia',  sub:rtl?'قواعد الاستنباط الفقهي وأدلة الأحكام':'Principles of Islamic jurisprudence',               url:'https://dorar.net/feqhia', color:'rgba(var(--tint),.15)' },
         { emoji:'📖', title:rtl?'الموسوعة العقدية':'Aqidah Encyclopedia',         sub:rtl?'مسائل التوحيد والعقيدة على منهج أهل السنة':'Creed and monotheism — Ahl al-Sunnah',           url:'https://dorar.net/aqeeda', color:'rgba(139,92,246,.2)' },
         { emoji:'✨', title:rtl?'موسوعة الأخلاق':'Akhlaq Encyclopedia',           sub:rtl?'التزكية وتهذيب النفس والأخلاق الإسلامية':'Purification of the soul and Islamic ethics',     url:'https://dorar.net/akhlaq', color:'rgba(45,155,111,.15)' },
         { emoji:'🕌', title:rtl?'الدرر السنية — الرئيسية':'Dorar.net — Main',   sub:rtl?'البحث الشامل في جميع الموسوعات':'Search across all encyclopedias',                        url:'https://dorar.net',        color:'rgba(255,255,255,.07)' },
       ].map(item => (
         <a key={item.url} href={item.url} target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'block',marginBottom:10}}>
-          <div style={{background:'linear-gradient(135deg,#0a1a0c,#0f1f12)',border:`1px solid ${item.color}`,borderRadius:12,padding:'14px 16px',display:'flex',alignItems:'center',gap:12,transition:'all .2s'}}>
+          <div style={{background:'linear-gradient(135deg,var(--base),var(--surface))',border:`1px solid ${item.color}`,borderRadius:12,padding:'14px 16px',display:'flex',alignItems:'center',gap:12,transition:'all .2s'}}>
             <div style={{width:42,height:42,borderRadius:10,background:item.color,display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>{item.emoji}</div>
             <div style={{flex:1}}>
-              <div style={{color:'#f0e8d8',fontSize:13,marginBottom:2}}>{item.title}</div>
-              <div style={{color:'#7a9082',fontSize:10,fontFamily:'system-ui',lineHeight:1.5}}>{item.sub}</div>
+              <div style={{color:'var(--ink)',fontSize:13,marginBottom:2}}>{item.title}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.5}}>{item.sub}</div>
             </div>
-            <div style={{color:'#3a5045',fontSize:16,flexShrink:0}}>←</div>
+            <div style={{color:'var(--muted)',fontSize:16,flexShrink:0}}>←</div>
           </div>
         </a>
       ))}
@@ -2799,12 +2762,12 @@ function VideosTab({lang}) {
   const rtl = lang === 'ar'
 
   const categories = [
-    { label:rtl?'الفقه الإسلامي':'Islamic Fiqh',    url:'https://dorar.net/safeer/videos?category=11', emoji:'⚖️', color:'rgba(212,168,67,.15)' },
+    { label:rtl?'الفقه الإسلامي':'Islamic Fiqh',    url:'https://dorar.net/safeer/videos?category=11', emoji:'⚖️', color:'rgba(var(--tint),.15)' },
     { label:rtl?'العقيدة':'Aqidah',                  url:'https://dorar.net/safeer/videos?category=1',  emoji:'🌟', color:'rgba(139,92,246,.15)'  },
     { label:rtl?'التفسير':'Tafsir',                  url:'https://dorar.net/safeer/videos?category=3',  emoji:'📖', color:'rgba(45,155,111,.15)'   },
-    { label:rtl?'الحديث النبوي':'Hadith',            url:'https://dorar.net/safeer/videos?category=2',  emoji:'📜', color:'rgba(212,168,67,.12)'   },
+    { label:rtl?'الحديث النبوي':'Hadith',            url:'https://dorar.net/safeer/videos?category=2',  emoji:'📜', color:'rgba(var(--tint),.12)'   },
     { label:rtl?'السيرة النبوية':'Seerah',           url:'https://dorar.net/safeer/videos?category=5',  emoji:'🕌', color:'rgba(45,155,111,.12)'   },
-    { label:rtl?'الأخلاق والتزكية':'Akhlaq',         url:'https://dorar.net/safeer/videos?category=8',  emoji:'✨', color:'rgba(212,168,67,.1)'    },
+    { label:rtl?'الأخلاق والتزكية':'Akhlaq',         url:'https://dorar.net/safeer/videos?category=8',  emoji:'✨', color:'rgba(var(--tint),.1)'    },
     { label:rtl?'فقه الأسرة':'Family Fiqh',          url:'https://dorar.net/safeer/videos?category=12', emoji:'🏡', color:'rgba(45,155,111,.1)'    },
     { label:rtl?'الدعوة والإرشاد':'Dawah',           url:'https://dorar.net/safeer/videos?category=6',  emoji:'📣', color:'rgba(139,92,246,.12)'   },
   ]
@@ -2831,28 +2794,28 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
       {/* Header */}
-      <div style={{color:'#d4a843',fontSize:10,letterSpacing:4,fontFamily:'system-ui',marginBottom:4}}>
+      <div style={{color:'var(--accent)',fontSize:10,letterSpacing:4,fontFamily:'var(--ui)',marginBottom:4}}>
         {rtl?'تفقّه في دينك':'LEARN YOUR DEEN'}
       </div>
-      <h2 style={{color:'#f0e8d8',fontSize:22,marginBottom:6}}>{rtl?'فيديوهات الدرر السنية':'Dorar Safeer Videos'}</h2>
-      <p style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.6,marginBottom:18}}>
+      <h2 style={{color:'var(--ink)',fontSize:22,marginBottom:6}}>{rtl?'فيديوهات الدرر السنية':'Dorar Safeer Videos'}</h2>
+      <p style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',lineHeight:1.6,marginBottom:18}}>
         {rtl
           ?'علماء موثوقون · محتوى شرعي أصيل من الدرر السنية · اضغط على أي فئة لفتحها'
           :'Trusted scholars · Authentic Islamic content from Dorar.net · Tap any category to open it'}
       </p>
       <div style={{display:'grid',gap:10,marginBottom:20}}>
-        <a style={{color:'#d4a843'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
-        {videos.map(v=><a key={v.id} dir="auto" style={{color:'#f0e8d8',background:'#102117',padding:12,borderRadius:10,textDecoration:'none'}} href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer">▶ {v.title}</a>)}
+        <a style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
+        {videos.map(v=><a key={v.id} dir="auto" style={{color:'var(--ink)',background:'var(--surface)',padding:12,borderRadius:10,textDecoration:'none'}} href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer">▶ {v.title}</a>)}
       </div>
       {/* Category cards — open directly in browser (no iframe — dorar.net blocks embedding) */}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}} className="g2">
         {categories.map(cat => (
           <a key={cat.url} href={cat.url} target="_blank" rel="noreferrer"
             style={{textDecoration:'none',display:'block'}}>
-            <div style={{background:`linear-gradient(135deg,#0a1a0c,#0f1f12)`,border:`1px solid ${cat.color}`,borderRadius:14,padding:'18px 14px',textAlign:'center',transition:'all .2s',cursor:'pointer',minHeight:100,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8}}>
+            <div style={{background:`linear-gradient(135deg,var(--base),var(--surface))`,border:`1px solid ${cat.color}`,borderRadius:14,padding:'18px 14px',textAlign:'center',transition:'all .2s',cursor:'pointer',minHeight:100,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8}}>
               <div style={{fontSize:28}}>{cat.emoji}</div>
-              <div style={{color:'#f0e8d8',fontSize:13,fontFamily:'system-ui',fontWeight:600,lineHeight:1.3}}>{cat.label}</div>
-              <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui',marginTop:2}}>
+              <div style={{color:'var(--ink)',fontSize:13,fontFamily:'var(--ui)',fontWeight:600,lineHeight:1.3}}>{cat.label}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',marginTop:2}}>
                 {rtl?'اضغط للمشاهدة ←':'Tap to watch →'}
               </div>
             </div>
@@ -2861,19 +2824,19 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
       </div>
 
       {/* Share section */}
-      <div style={{color:'#7a9082',fontSize:9,letterSpacing:3,fontFamily:'system-ui',marginBottom:12}}>
+      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>
         {rtl?'شارك المحتوى':'SHARE CONTENT'}
       </div>
       <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
         {categories.slice(0,4).map(cat => (
-          <div key={cat.url} style={{display:'flex',alignItems:'center',gap:10,background:'#0c1a0f',border:`1px solid ${cat.color}`,borderRadius:10,padding:'11px 14px'}}>
+          <div key={cat.url} style={{display:'flex',alignItems:'center',gap:10,background:'var(--surface)',border:`1px solid ${cat.color}`,borderRadius:10,padding:'11px 14px'}}>
             <span style={{fontSize:20,flexShrink:0}}>{cat.emoji}</span>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{color:'#f0e8d8',fontSize:13}}>{cat.label}</div>
-              <div style={{color:'#3a5045',fontSize:10,fontFamily:'system-ui',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{cat.url}</div>
+              <div style={{color:'var(--ink)',fontSize:13}}>{cat.label}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{cat.url}</div>
             </div>
             <button onClick={()=>share(cat)}
-              style={{background:'rgba(212,168,67,.1)',border:'1px solid rgba(212,168,67,.2)',color:'#d4a843',borderRadius:7,padding:'7px 12px',fontSize:11,fontFamily:'system-ui',cursor:'pointer',flexShrink:0,display:'flex',alignItems:'center',gap:5}}>
+              style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:7,padding:'7px 12px',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',flexShrink:0,display:'flex',alignItems:'center',gap:5}}>
               <IcShare s={13}/>{rtl?'شارك':'Share'}
             </button>
           </div>
@@ -2882,13 +2845,13 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
 
       {/* Dorar link */}
       <a href="https://dorar.net/safeer/videos" target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'block'}}>
-        <div style={{background:'linear-gradient(135deg,#0a1a0c,#0f1f12)',border:'1px solid rgba(45,155,111,.3)',borderRadius:14,padding:'16px 18px',display:'flex',alignItems:'center',gap:14}}>
+        <div style={{background:'linear-gradient(135deg,var(--base),var(--surface))',border:'1px solid rgba(45,155,111,.3)',borderRadius:14,padding:'16px 18px',display:'flex',alignItems:'center',gap:14}}>
           <div style={{width:44,height:44,borderRadius:12,background:'rgba(45,155,111,.15)',border:'1px solid rgba(45,155,111,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>🎬</div>
           <div style={{flex:1}}>
-            <div style={{color:'#f0e8d8',fontSize:13,marginBottom:2}}>{rtl?'كل الفيديوهات — الدرر السنية':'All Videos — Dorar Safeer'}</div>
-            <div style={{color:'#7a9082',fontSize:11,fontFamily:'system-ui'}}>{rtl?'موسوعة فيديوهات إسلامية شاملة':'Comprehensive Islamic video encyclopedia'}</div>
+            <div style={{color:'var(--ink)',fontSize:13,marginBottom:2}}>{rtl?'كل الفيديوهات — الدرر السنية':'All Videos — Dorar Safeer'}</div>
+            <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?'موسوعة فيديوهات إسلامية شاملة':'Comprehensive Islamic video encyclopedia'}</div>
           </div>
-          <div style={{color:'#2d9b6f',fontSize:18,flexShrink:0}}>←</div>
+          <div style={{color:'var(--mint)',fontSize:18,flexShrink:0}}>←</div>
         </div>
       </a>
     </div>
@@ -2909,6 +2872,25 @@ export default function Page() {
   const hijriToday=typeof window!=='undefined'?IslamicCal.today():null
   const [lang,setLang]=useState('en')
   const [tab,setTab]=useState('home')
+  const [moreOpen,setMoreOpen]=useState(false)
+  const [initialSurah,jump]=useState(null)
+  const [light,setLight]=useState(false)
+  useEffect(()=>setLight(S.get('zk:light')===true),[])
+  function changeTheme(){S.set('zk:light',!light);setLight(!light)}
+  useEffect(()=>{
+    document.documentElement.dataset.theme=light?'day':'night'
+    document.documentElement.lang=lang
+  },[light,lang])
+  useEffect(()=>{
+    document.querySelector('.zk-content')?.scrollTo(0,0)
+    if(tab!=='quran')jump(null)
+    setMoreOpen(false)
+  },[tab])
+  useEffect(()=>{
+    const close=e=>{if(e.key==='Escape')setMoreOpen(false)}
+    window.addEventListener('keydown',close)
+    return ()=>window.removeEventListener('keydown',close)
+  },[])
   const [user,setUser]=useState(null)
   const [logs,setLogs]=useState([])
   const [journals,setJournals]=useState([])
@@ -2959,7 +2941,8 @@ export default function Page() {
   // ── SHOW NOTIFICATION BANNER after onboarding ──
   useEffect(()=>{
     if(phase==='app'&&notifPerm==='default'&&!S.get('zk:notif-dismissed')){
-      setTimeout(()=>setShowNotifBanner(true),3000)
+      const id=setTimeout(()=>setShowNotifBanner(true),45000)
+      return ()=>clearTimeout(id)
     }
   },[phase,notifPerm])
 
@@ -2993,7 +2976,7 @@ export default function Page() {
     setKhatma(S.get('zk:khatma')||null)
     setMentorMsgs(S.get('zk:mentor')||[])
     setMentorCount(S.get('zk:mcount')||0)
-    setLang(S.get('zk:lang')||'en')
+    setLang(S.get('zk:lang')||'ar')
     setReady(true)
   },[])
 
@@ -3022,7 +3005,7 @@ export default function Page() {
   function completeOnboarding(name,focus) {
     const u={name,focusArea:focus,joinDate:todayStr(),streak:0,lastCheckIn:null,xp:10,totalCheckIns:0,refCode:String(Math.floor(1000+Math.random()*9000)),adhkarSessions:0}
     setUser(u);setPhase('app')
-    showNotif(l==='ar'?`أهلاً، ${name}! رحلتك تبدأ الآن 🌿`:`Welcome, ${name}! Your journey begins now 🌿`)
+    showNotif(lang==='ar'?`أهلاً، ${name}! رحلتك تبدأ الآن 🌿`:`Welcome, ${name}! Your journey begins now 🌿`)
   }
 
   function doCheckIn() {
@@ -3043,12 +3026,12 @@ export default function Page() {
     showNotif(`${ch.emoji} ${lang==='ar'?'بدأت التحدي! +٢٥ نقطة':'Challenge started! +25 XP'}`)
   }
 
-  const {panel:prayerPanel,stopButton}=usePrayerAlerts({rtl:lang==='ar',permission:notifPerm,request:requestNotifications,notify:PWA.showNotif,active:phase==='app'})
+  const {panel:prayerPanel,stopButton,upcoming}=usePrayerAlerts({rtl:lang==='ar',permission:notifPerm,request:requestNotifications,notify:PWA.showNotif,active:phase==='app'})
   if(!ready||phase==='loading') return (
-    <div style={{background:'#060e09',minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14}}>
-      <div style={{fontSize:48,color:'#d4a843',letterSpacing:4,fontFamily:'Georgia,serif'}}>زكّاها</div>
-      <div style={{color:'#7a9082',fontSize:11,letterSpacing:4,fontFamily:'system-ui'}}>{t(lang,'loading')}</div>
-      <div style={{width:40,height:2,background:'#d4a843',borderRadius:1,animation:'pulse 1.5s ease-in-out infinite'}}/>
+    <div style={{background:'var(--base)',minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14}}>
+      <div style={{fontSize:48,color:'var(--accent)',letterSpacing:4,fontFamily:'Georgia,serif'}}>زكّاها</div>
+      <div style={{color:'var(--muted)',fontSize:11,letterSpacing:4,fontFamily:'var(--ui)'}}>{t(lang,'loading')}</div>
+      <div style={{width:40,height:2,background:'var(--accent)',borderRadius:1,animation:'pulse 1.5s ease-in-out infinite'}}/>
     </div>
   )
 
@@ -3063,12 +3046,16 @@ export default function Page() {
     {id:'quran',    icon:<IcBook s={26}/>,  iconLg:<IcBook s={28}/>,  label:t(lang,'quran')},
     {id:'adhkar',   icon:<IcStar s={26}/>,  iconLg:<IcStar s={28}/>,  label:t(lang,'adhkar')},
     {id:'challenges',icon:<IcZap s={26}/>, iconLg:<IcZap s={28}/>,   label:t(lang,'challenges')},
-    {id:'mentor',   icon:<IcMsg s={26}/>,   iconLg:<IcMsg s={28}/>,   label:t(lang,'mentor')},
-    {id:'videos',   icon:<span style={{fontSize:22}}>🎬</span>, iconLg:<span style={{fontSize:26}}>🎬</span>, label:rtl?'تفقّه':'Learn'},
+    {id:'mentor',   icon:<IcMsg s={26}/>,   iconLg:<IcMsg s={28}/>,   label:rtl?'رفيقي':'Companion'},
+    {id:'journal',icon:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,iconLg:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,label:rtl?'يومياتي':'Journal'},
+    {id:'videos',icon:<Ic d="M5 4l15 8-15 8z"/>,iconLg:<Ic d="M5 4l15 8-15 8z"/>, label:rtl?'تفقّه':'Learn'},
     {id:'profile',  icon:<IcUser s={26}/>,  iconLg:<IcUser s={28}/>,  label:t(lang,'profile')},
   ]
 
-  function navClick(id){setTab(id);if(id==='journal'&&journalView!=='list')setJournalView('list')}
+  const mainIds=['home','quran','adhkar','mentor']
+  const primary=mainIds.map(id=>navItems.find(n=>n.id===id))
+  const secondary=navItems.filter(n=>!mainIds.includes(n.id))
+  function navClick(id){setMoreOpen(false);if(id===tab)document.querySelector('.zk-content')?.scrollTo(0,0);setTab(id);if(id==='journal'&&journalView!=='list')setJournalView('list')}
 
   const lv=getLevelInfo(user.xp)
 
@@ -3077,35 +3064,35 @@ export default function Page() {
       {notif&&<Toast msg={notif}/>}
 
       {/* ── PWA INSTALL BANNER ── */}
-      {showInstall&&(
-        <div style={{position:'fixed',bottom:80,left:12,right:12,zIndex:800,background:'#0f1f12',border:'1px solid rgba(212,168,67,.35)',borderRadius:12,padding:'14px 16px',boxShadow:'0 8px 32px rgba(0,0,0,.7)',display:'flex',alignItems:'center',gap:12}} dir={rtl?'rtl':'ltr'}>
+      {showInstall && tab==='profile'&&(
+        <div style={{position:'fixed',bottom:80,left:12,right:12,zIndex:800,background:'var(--surface)',border:'1px solid rgba(var(--tint),.35)',borderRadius:12,padding:'14px 16px',boxShadow:'0 8px 32px rgba(0,0,0,.7)',display:'flex',alignItems:'center',gap:12}} dir={rtl?'rtl':'ltr'}>
           <span style={{fontSize:24,flexShrink:0}}>📲</span>
           <div style={{flex:1}}>
-            <div style={{color:'#f0e8d8',fontSize:14,marginBottom:2}}>{rtl?'تثبيت زكّاها':'Install Zakkaha'}</div>
-            <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui'}}>{rtl?'أضفه إلى شاشتك الرئيسية للوصول السريع':'Add to home screen for quick offline access'}</div>
+            <div style={{color:'var(--ink)',fontSize:14,marginBottom:2}}>{rtl?'تثبيت زكّاها':'Install Zakkaha'}</div>
+            <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{rtl?'أضفه إلى شاشتك الرئيسية للوصول السريع':'Add to home screen for quick offline access'}</div>
           </div>
           <div style={{display:'flex',gap:8,flexShrink:0}}>
-            <button onClick={installPWA} style={{background:'#d4a843',color:'#060e09',border:'none',borderRadius:8,padding:'8px 14px',fontSize:13,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>{rtl?'تثبيت':'Install'}</button>
-            <button onClick={()=>setShowInstall(false)} style={{background:'none',border:'none',color:'#3a5045',cursor:'pointer',fontSize:18,padding:'4px 8px'}}>✕</button>
+            <button onClick={installPWA} style={{background:'var(--accent)',color:'var(--base)',border:'none',borderRadius:8,padding:'8px 14px',fontSize:13,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>{rtl?'تثبيت':'Install'}</button>
+            <button onClick={()=>setShowInstall(false)} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontSize:18,padding:'4px 8px'}}>✕</button>
           </div>
         </div>
       )}
 
       {/* ── NOTIFICATION PERMISSION BANNER ── */}
-      {showNotifBanner&&notifPerm==='default'&&(
-        <div style={{position:'fixed',bottom:80,left:12,right:12,zIndex:800,background:'#0f1f12',border:'1px solid rgba(45,155,111,.35)',borderRadius:12,padding:'14px 16px',boxShadow:'0 8px 32px rgba(0,0,0,.7)'}} dir={rtl?'rtl':'ltr'}>
+      {showNotifBanner&&tab==='home'&&notifPerm==='default'&&(
+        <div style={{position:'fixed',bottom:80,left:12,right:12,zIndex:800,background:'var(--surface)',border:'1px solid rgba(45,155,111,.35)',borderRadius:12,padding:'14px 16px',boxShadow:'0 8px 32px rgba(0,0,0,.7)'}} dir={rtl?'rtl':'ltr'}>
           <div style={{display:'flex',alignItems:'flex-start',gap:12}}>
             <span style={{fontSize:24,flexShrink:0}}>🔔</span>
             <div style={{flex:1}}>
-              <div style={{color:'#f0e8d8',fontSize:14,marginBottom:4,fontWeight:600}}>{rtl?'تذكيرات إسلامية':'Islamic Reminders'}</div>
-              <div style={{color:'#7a9082',fontSize:12,fontFamily:'system-ui',lineHeight:1.5,marginBottom:12}}>
+              <div style={{color:'var(--ink)',fontSize:14,marginBottom:4,fontWeight:600}}>{rtl?'تذكيرات إسلامية':'Islamic Reminders'}</div>
+              <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',lineHeight:1.5,marginBottom:12}}>
                 {rtl?'فجر · أذكار الصباح والمساء · صيام الإثنين والخميس · رمضان · ذو الحجة':'Fajr · Morning/Evening adhkar · Monday/Thursday fast · Ramadan · Dhul Hijjah'}
               </div>
               <div style={{display:'flex',gap:8}}>
-                <button onClick={requestNotifications} style={{background:'#2d9b6f',color:'#fff',border:'none',borderRadius:8,padding:'9px 16px',fontSize:13,fontFamily:'system-ui',cursor:'pointer',fontWeight:600}}>
+                <button onClick={requestNotifications} style={{background:'var(--solid)',color:'#fff',border:'none',borderRadius:8,padding:'9px 16px',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',fontWeight:600}}>
                   {rtl?'تفعيل التذكيرات ✓':'Enable Reminders ✓'}
                 </button>
-                <button onClick={()=>{setShowNotifBanner(false);S.set('zk:notif-dismissed',true)}} style={{background:'none',border:'1px solid #1a2e1f',color:'#7a9082',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'system-ui',cursor:'pointer'}}>
+                <button onClick={()=>{setShowNotifBanner(false);S.set('zk:notif-dismissed',true)}} style={{background:'none',border:'1px solid var(--line)',color:'var(--muted)',borderRadius:8,padding:'9px 14px',fontSize:12,fontFamily:'var(--ui)',cursor:'pointer'}}>
                   {rtl?'لاحقاً':'Later'}
                 </button>
               </div>
@@ -3121,87 +3108,96 @@ export default function Page() {
 
       {/* ── SIDEBAR (desktop) ── */}
       <aside className="zk-sidebar">
-        <div style={{padding:'32px 20px 22px',borderBottom:'1px solid #1a2e1f',textAlign:'center',position:'relative',overflow:'hidden'}}>
+        <button className="theme" onClick={changeTheme} aria-label={rtl?"تغيير المظهر":"Switch theme"}>{light?"☾":"☼"}</button>
+        <div style={{padding:'32px 20px 22px',borderBottom:'1px solid var(--line)',textAlign:'center',position:'relative',overflow:'hidden'}}>
           <GeomBg/>
-          <div style={{fontSize:36,color:'#d4a843',letterSpacing:2,position:'relative'}}>زكّاها</div>
-          <div style={{fontSize:9,letterSpacing:5,color:'#3a5045',fontFamily:'system-ui',marginTop:3,position:'relative'}}>ZAKKAHA</div>
+          <div style={{fontSize:36,color:'var(--accent)',letterSpacing:2,position:'relative'}}>زكّاها</div>
+          <div style={{fontSize:9,letterSpacing:5,color:'var(--muted)',fontFamily:'var(--ui)',marginTop:3,position:'relative'}}>ZAKKAHA</div>
         </div>
 
         {/* User mini */}
-        <div style={{padding:'16px 18px 14px',borderBottom:'1px solid #1a2e1f'}}>
+        <div style={{padding:'16px 18px 14px',borderBottom:'1px solid var(--line)'}}>
           <div style={{display:'flex',alignItems:'center',gap:10}}>
-            <div style={{width:40,height:40,borderRadius:'50%',background:'rgba(212,168,67,.1)',border:'1px solid rgba(212,168,67,.22)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}}>
+            <div style={{width:40,height:40,borderRadius:'50%',background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.22)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}}>
               {(FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]).emoji}
             </div>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{color:'#f0e8d8',fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user.name}</div>
-              <div style={{color:'#d4a843',fontSize:11,fontFamily:'system-ui'}}>{lv.name}</div>
+              <div style={{color:'var(--ink)',fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user.name}</div>
+              <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?lv.arabic:lv.name}</div>
             </div>
           </div>
           <div style={{marginTop:10}}>
-            <ProgBar pct={Math.min((user.xp/lv.next)*100,100)} color={`linear-gradient(90deg,${lv.color},#d4a843)`} h={4}/>
-            <div style={{color:'#3a5045',fontSize:9,fontFamily:'system-ui',marginTop:4,textAlign:'center'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
+            <ProgBar pct={Math.min((user.xp/lv.next)*100,100)} color={`linear-gradient(90deg,${lv.color},var(--accent))`} h={4}/>
+            <div style={{color:'var(--muted)',fontSize:9,fontFamily:'var(--ui)',marginTop:4,textAlign:'center'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
           </div>
         </div>
 
         {/* Nav */}
         <nav style={{padding:'10px',flex:1}}>
           {navItems.map(n=>(
-            <button key={n.id} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(212,168,67,.1)':'transparent',color:tab===n.id?'#d4a843':'#7a9082'}}>
+            <button key={n.id} aria-current={tab===n.id?"page":undefined} onClick={()=>navClick(n.id)} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'12px 12px',borderRadius:9,border:'none',cursor:'pointer',transition:'all .2s',marginBottom:3,background:tab===n.id?'rgba(var(--tint),.1)':'transparent',color:tab===n.id?'var(--accent)':'var(--muted)'}}>
               {n.iconLg}
-              <span style={{fontSize:13,fontFamily:'system-ui',fontWeight:tab===n.id?600:400}}>{n.label}</span>
-              {tab===n.id&&<div style={{marginLeft:'auto',width:3,height:18,background:'#d4a843',borderRadius:2}}/>}
+              <span style={{fontSize:13,fontFamily:'var(--ui)',fontWeight:tab===n.id?600:400}}>{n.label}</span>
+              {tab===n.id&&<div style={{marginLeft:'auto',width:3,height:18,background:'var(--accent)',borderRadius:2}}/>}
             </button>
           ))}
         </nav>
 
         {/* Streak + checkin */}
-        <div style={{padding:'14px 16px',borderTop:'1px solid #1a2e1f',display:'flex',alignItems:'center',gap:10}}>
+        <div style={{padding:'14px 16px',borderTop:'1px solid var(--line)',display:'flex',alignItems:'center',gap:10}}>
           <span style={{fontSize:22}}>🔥</span>
-          <div><div style={{color:'#d4a843',fontSize:18,fontFamily:'Georgia,serif',lineHeight:1}}>{user.streak}</div><div style={{color:'#3a5045',fontSize:9,fontFamily:'system-ui'}}>{t(lang,'days')}</div></div>
-          <button onClick={()=>{if(!checkInDone)doCheckIn()}} style={{marginLeft:'auto',background:checkInDone?'rgba(45,155,111,.1)':'#d4a843',color:checkInDone?'#2d9b6f':'#060e09',border:checkInDone?'1px solid rgba(45,155,111,.22)':'none',borderRadius:7,padding:'7px 12px',fontSize:11,fontFamily:'system-ui',cursor:checkInDone?'default':'pointer',fontWeight:600,transition:'all .3s',whiteSpace:'nowrap'}}>
-            {checkInDone?'✓ Done':'Check In'}
+          <div><div style={{color:'var(--accent)',fontSize:18,fontFamily:'Georgia,serif',lineHeight:1}}>{user.streak}</div><div style={{color:'var(--muted)',fontSize:9,fontFamily:'var(--ui)'}}>{t(lang,'days')}</div></div>
+          <button onClick={()=>{if(!checkInDone)doCheckIn()}} style={{marginLeft:'auto',background:checkInDone?'rgba(45,155,111,.1)':'var(--accent)',color:checkInDone?'var(--mint)':'var(--base)',border:checkInDone?'1px solid rgba(45,155,111,.22)':'none',borderRadius:7,padding:'7px 12px',fontSize:11,fontFamily:'var(--ui)',cursor:checkInDone?'default':'pointer',fontWeight:600,transition:'all .3s',whiteSpace:'nowrap'}}>
+            {checkInDone?(rtl?'✓ تم':'✓ Done'):(rtl?'تسجيل':'Check in')}
           </button>
         </div>
 
         {/* Lang + support */}
-        <div style={{padding:'10px 12px 24px',borderTop:'1px solid #1a2e1f',display:'flex',gap:8}}>
-          <button onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{flex:1,background:'rgba(212,168,67,.08)',border:'1px solid rgba(212,168,67,.15)',color:'#d4a843',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'system-ui',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
+        <div style={{padding:'10px 12px 24px',borderTop:'1px solid var(--line)',display:'flex',gap:8}}>
+          <button onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{flex:1,background:'rgba(var(--tint),.08)',border:'1px solid rgba(var(--tint),.15)',color:'var(--accent)',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
             <IcGlobe s={12}/> {t(lang,'lang_btn')}
           </button>
-          <button onClick={()=>setShowSup(true)} style={{flex:1,background:'rgba(181,69,27,.08)',border:'1px solid rgba(181,69,27,.18)',color:'#e07050',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'system-ui',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
+          <button onClick={()=>setShowSup(true)} style={{flex:1,background:'rgba(181,69,27,.08)',border:'1px solid rgba(181,69,27,.18)',color:'var(--error)',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
             <IcHeart s={12}/> {rtl?'دعم':'Support'}
           </button>
         </div>
       </aside>
 
       {/* ── CONTENT ── */}
-      <div className="zk-content scrl" dir={rtl?'rtl':'ltr'}>
+      <div key={tab} className="zk-content scrl" dir={rtl?'rtl':'ltr'}>
         {stopButton}
         {/* Mobile lang toggle */}
-        <button className="zk-mob-only" onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{position:'fixed',top:14,right:14,zIndex:200,background:'rgba(15,31,18,.92)',border:'1px solid rgba(212,168,67,.3)',color:'#d4a843',borderRadius:20,padding:'5px 11px',fontSize:11,cursor:'pointer',fontFamily:'system-ui',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',gap:5}}>
+        <button className="zk-mob-only language-switch" onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{position:'fixed',top:14,right:14,zIndex:200,background:'var(--surface)',border:'1px solid rgba(var(--tint),.3)',color:'var(--accent)',borderRadius:20,padding:'5px 11px',fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',gap:5}}>
           <IcGlobe s={11}/> {t(lang,'lang_btn')}
         </button>
 
-        {tab==='home'       &&<div className="zu"><HomeTab prayerPanel={prayerPanel} user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} badges={badges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
-        {tab==='quran'      &&<div className="zu"><QuranTab lang={lang} khatma={khatma} setKhatma={setKhatma} setUser={setUser} showNotif={showNotif}/></div>}
+        {tab==='home'       &&<div className="zu"><HomeTab resume={n=>{jump(n);setTab('quran')}} upcoming={upcoming} prayerPanel={prayerPanel} user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} badges={badges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
+        {tab==='quran'      &&<div className="zu"><QuranTab initialSurah={initialSurah} lang={lang} khatma={khatma} setKhatma={setKhatma} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='adhkar'     &&<div className="zu"><AdhkarTab lang={lang} user={user} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='challenges' &&<div className="zu"><ChallengesTab lang={lang} challenges={challenges} setChallenge={setChModal}/></div>}
         {tab==='mentor'     &&<MentorTab user={user} lang={lang} msgs={mentorMsgs} setMsgs={setMentorMsgs} loading={mentorLoading} setLoading={setMentorLoading} setMentorCount={setMentorCount} setUser={setUser} showNotif={showNotif}/>}
         {tab==='journal'    &&<div className="zu"><JournalTab lang={lang} journals={journals} view={journalView} setView={setJournalView} prompt={journalPrompt} setPrompt={setJournalPrompt} setJournals={setJournals} setUser={setUser} showNotif={showNotif}/></div>}
-        {tab==='profile'    &&<div className="zu"><ProfileTab user={user} lang={lang} journals={journals} challenges={challenges} badges={badges} mentorCount={mentorCount} khatma={khatma} openSupport={()=>setShowSup(true)} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
+        {tab==='profile'    &&<div className="zu"><ProfileTab setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} badges={badges} mentorCount={mentorCount} khatma={khatma} openSupport={()=>setShowSup(true)} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
         {tab==='videos'    &&<div className="zu"><VideosTab lang={lang}/></div>}
       </div>
 
       {/* ── BOTTOM NAV (mobile) ── */}
+      {moreOpen&&<Overlay onClose={()=>setMoreOpen(false)}>
+        <div className="more-sheet" role="dialog" aria-label={rtl?'المزيد':'More'}>
+          <button onClick={()=>setMoreOpen(false)}>{rtl?'إغلاق':'Close'} ×</button>
+          {secondary.map(n=><button key={n.id} onClick={()=>navClick(n.id)}>{n.icon} {n.label}</button>)}
+          <button onClick={changeTheme}>{light?'☾':'☼'} {rtl?'تغيير المظهر':'Switch theme'}</button>
+        </div>
+      </Overlay>}
       <nav className="zk-bottom-nav">
-        {navItems.map(n=>(
-          <button key={n.id} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'#d4a843':'#7a9082',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
+        {primary.map(n=>(
+          <button key={n.id} aria-current={tab===n.id?"page":undefined} onClick={()=>navClick(n.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4,padding:'6px 4px',color:tab===n.id?'var(--accent)':'var(--muted)',transition:'color .2s',position:'relative',minWidth:0,flex:1}}>
             {n.icon}
-            <span style={{fontSize:10,letterSpacing:.2,fontFamily:'system-ui',lineHeight:1,fontWeight:tab===n.id?700:400,marginTop:1}}>{n.label}</span>
-            {tab===n.id&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:28,height:3,background:'#d4a843',borderRadius:2}}/>}
+            <span style={{fontSize:10,letterSpacing:.2,fontFamily:'var(--ui)',lineHeight:1,fontWeight:tab===n.id?700:400,marginTop:1}}>{n.label}</span>
+            {tab===n.id&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:28,height:3,background:'var(--accent)',borderRadius:2}}/>}
           </button>
         ))}
+        <button className="more-trigger" aria-label={rtl?"المزيد":"More"} aria-expanded={moreOpen} aria-current={!mainIds.includes(tab)?'page':undefined} onClick={()=>setMoreOpen(true)}><b aria-hidden="true">•••</b><span>{rtl?'المزيد':'More'}</span></button>
       </nav>
     </div>
   )

@@ -1,0 +1,162 @@
+:root{
+ --base:#091a20;--surface:#10282e;--raised:#17353a;--line:#254249;--ink:#f6f3e9;
+ --muted:#aec4c3;--accent:#f1cb8a;--mint:#72d7b8;--solid:#176c58;--error:#ffab8c;
+ --tint:240,197,127;--ui:'Manrope Variable','Noto Sans Arabic Variable',sans-serif;
+ --shadow:0 10px 34px #03131626; color-scheme:dark
+}
+:root[data-theme=day]{
+ --base:#f6f6f0;--surface:#fffefa;--raised:#f2efe4;--line:#dbdfd5;--ink:#12363a;
+ --muted:#536963;--accent:#895715;--mint:#116651;--error:#9c3821;--tint:161,107,28;
+ --shadow:0 10px 28px #2746350a;color-scheme:light
+}
+body,.zk-shell{background:var(--base);color:var(--ink);font-family:var(--ui)}
+.zk-shell{min-height:100dvh;isolation:isolate}
+.zk-content{min-width:0;height:100dvh;scroll-padding-block:60px 100px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,select,input,textarea{font-family:var(--ui);accent-color:var(--mint)}
+button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:background-color .18s,box-shadow .18s,transform .18s}
+button:active:not(:disabled){transform:scale(.98)}
+:focus-visible{outline:3px solid var(--mint)!important;outline-offset:4px}
+button:disabled{cursor:default}
+.zk-shell :is([style*="font-size: 8px"],[style*="font-size: 9px"],[style*="font-size: 10px"],[style*="font-size: 11px"]){font-size:12px!important;line-height:1.65!important}
+.zk-shell[dir=rtl] [style*="letter-spacing"]{letter-spacing:normal!important}
+.zk-shell :is(input:not([type=range]),textarea){font-size:16px!important}
+.zk-card{border-radius:19px!important;box-shadow:var(--shadow)}
+.zk-card[role=button]{transition:background .2s,border-color .2s}
+.zk-sidebar{background:var(--surface);border:0;border-inline-end:1px solid var(--line);height:100dvh}
+.zk-sidebar nav button{min-height:48px;border-radius:14px!important}
+.zk-sidebar nav svg{width:22px;height:22px}
+.zk-sidebar nav span{font-size:15px!important}
+.zk-sidebar nav [aria-current] div{margin-inline-start:auto!important;margin-inline-end:0!important}
+.zk-sidebar>div:first-of-type>div:first-of-type,.welcome-art b{font-family:Amiri,serif}
+.theme{position:absolute;inset-inline-end:14px;top:16px;z-index:1;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);cursor:pointer;width:38px;height:38px;font-size:22px}
+.zk-banner{border-bottom:1px solid var(--line);padding-top:clamp(36px,5vw,65px)!important;background:linear-gradient(115deg,var(--raised),var(--base))!important}
+.zk-bottom-nav{background:var(--surface);border-color:var(--line);box-shadow:0 -8px 32px #04141912;padding:4px 4px env(safe-area-inset-bottom);height:calc(75px + env(safe-area-inset-bottom))}
+.zk-bottom-nav button{min-height:56px;justify-content:center}
+.zk-bottom-nav button svg{width:22px;height:22px}
+.zk-bottom-nav button[aria-current]{color:var(--accent)}
+.zk-bottom-nav button span{font-size:clamp(10px,2.7vw,12px)!important;white-space:nowrap}
+.more-trigger{display:grid;justify-items:center;align-content:center;gap:5px;flex:1;border:none;color:var(--muted);background:none}
+.more-trigger b{height:22px;letter-spacing:3px}
+.more-sheet{display:grid;gap:9px;grid-template-columns:1fr 1fr}
+.more-sheet button{display:flex;align-items:center;gap:10px;justify-content:center;background:var(--raised);color:var(--ink);font-size:15px;padding:15px 5px;border:1px solid var(--line);border-radius:14px}
+.more-sheet button:first-child,.more-sheet button:last-child{grid-column:1/-1;color:var(--accent)}
+.zk-shell.welcome{height:auto;overflow:auto;min-height:100dvh;background:radial-gradient(ellipse at 50% 10%,var(--raised),var(--base) 72%)}
+.welcome-box{position:relative;isolation:isolate;border-radius:30px!important;box-shadow:0 28px 90px #02141838;overflow:hidden;background:var(--surface)!important}
+.welcome-box>div:first-child{position:absolute;z-index:2;top:0;inset-inline-end:16px}
+.welcome-box>div:first-child button{background:#09252ccc!important;color:#fff0c8!important;min-height:36px}
+.welcome-art{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:#fff5dc;background:linear-gradient(90deg,#072a32ad,#10394129),url(/twilight.svg) center 51%/cover}
+.welcome-art b{font-size:58px;line-height:1.45;text-shadow:0 2px 16px #021b22}
+.welcome-art span{font-size:11px;letter-spacing:5px;text-shadow:0 1px 5px black}
+.welcome-box>div:nth-child(3){margin-top:15px}
+.welcome-box>.zu{min-height:0!important}
+.intro{text-align:center}
+.intro h1{font-size:25px;line-height:1.65}
+.intro p{font-size:15px;color:var(--muted);line-height:1.9;margin:10px auto}
+.intro blockquote{font:27px/2.1 'Amiri Quran',serif;color:var(--accent)}
+.intro small{color:var(--muted)}
+.welcome-actions button:first-child{border-radius:15px!important;font-family:var(--ui)!important}
+.quiet{display:block;margin:15px auto 0;padding:4px 10px;color:var(--muted);background:none;border:none;cursor:pointer;font-size:14px}
+.dashboard{padding-block-start:40px;max-width:1120px}
+.day-heading,.section-heading,.progress-card>div,.khatma-link{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.day-heading{margin-bottom:24px}
+.day-heading h1{font-size:clamp(23px,3vw,32px);line-height:1.65;overflow-wrap:anywhere;font-weight:650}
+.day-heading p,.section-heading small,.progress-card small{font-size:13px;color:var(--muted)}
+.day-heading p span{color:var(--accent)}
+.avatar{background:var(--raised);color:var(--mint);border:1px solid var(--line);width:50px;height:50px;flex:none;border-radius:50%;font-size:21px}
+.dashboard button{cursor:pointer}
+.horizon{position:relative;overflow:hidden;border-radius:26px;background:#103f44;isolation:isolate;box-shadow:var(--shadow)}
+.horizon-art{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#103f44 35%,#103f4400 68%),url(/twilight.svg) right 46%/66% auto no-repeat}
+[dir=rtl] .horizon-art{transform:scaleX(-1)}
+.prayer-info{padding:clamp(24px,4vw,44px);color:#fffbf0}
+.prayer-info>span{display:flex;gap:9px;align-items:center;color:#f2d699;font-size:14px;font-weight:600}
+.prayer-info>span:before{content:'';width:8px;height:8px;border:1px solid;transform:rotate(45deg)}
+.prayer-info h2{font-size:clamp(28px,4vw,42px);font-weight:600;line-height:1.6;margin-block:6px 0}
+.prayer-info p{color:#d3eae0;font-size:15px;line-height:1.8}
+.prayer-info b{color:white;font-weight:600;font-size:20px}
+.prayer-info button{border:0;padding:10px 20px;border-radius:30px;color:#14352e;background:#f6d79f;display:inline-flex;align-items:center;gap:15px;font-size:14px;font-weight:750;margin-top:20px}
+#prayer-panel{margin:12px 0 0!important;scroll-margin-top:16px;border-radius:16px!important}
+#prayer-panel summary{font-weight:600}
+#prayer-panel small{display:block;margin-top:12px;color:var(--muted)}
+#prayer-panel button,#prayer-panel select{min-height:43px}
+#prayer-panel td input{width:22px!important;height:22px!important}
+.section-heading{margin:28px 0 13px}
+.section-heading h2{font-size:20px;font-weight:650}
+.practice,.daily-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.practice button,.daily-pair section,.khatma-link{background:var(--surface);border:1px solid var(--line);border-radius:20px;color:var(--ink);box-shadow:var(--shadow)}
+.practice button{display:flex;align-items:center;gap:14px;text-align:start;padding:19px 16px;font-size:16px;font-weight:650}
+.practice small{display:block;margin-top:3px;color:var(--muted);font-size:13px;font-weight:450}
+.practice button>svg{margin-inline-start:auto;color:var(--muted);flex-shrink:0}
+.practice i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:15px;color:var(--mint);background:#3cb09620}
+.practice button:nth-child(2) i{color:var(--accent);background:rgba(var(--tint),.13)}
+.practice button:nth-child(3) i{color:#b29add;background:#9876c620}
+[data-theme=day] .practice button:nth-child(3) i{color:#7854a4}
+.daily-pair{grid-template-columns:1.5fr 1fr;margin-block:16px 24px}
+.daily-pair section{padding:23px}
+.daily-pair h3{font-size:16px;font-weight:650}
+.reflection{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse farthest-side at 50% 0,rgba(var(--tint),.09),transparent),var(--surface)!important}
+.reflection h3{font-size:14px;color:var(--accent);display:flex;align-items:center;gap:10px}
+.reflection h3:after,.reflection h3:before{content:'';height:1px;width:28px;background:currentColor;opacity:.45}
+.reflection blockquote{font:clamp(23px,2.1vw,29px)/2 'Amiri Quran',serif;margin:10px auto}
+.reflection small,.progress-card>div{color:var(--muted);font-size:13px}
+.progress-card h3{color:var(--ink)}
+.progress-card strong{display:block;font-size:24px;margin-block:10px;color:var(--mint)}
+.progress-card>div{margin-bottom:6px}
+.progress-card button{margin-top:12px;width:100%;padding:10px 6px;background:var(--solid);color:white;border:0;border-radius:12px;font-weight:650;font-size:14px}
+.progress-card button:disabled{color:var(--mint);background:#39ad9621;cursor:default}
+.khatma-link{width:100%;padding:16px;margin-bottom:18px;font-size:15px;justify-content:start}
+.khatma-link b{margin-inline-start:auto;direction:ltr}
+@media(hover:hover){
+ .practice button:hover,.zk-card[role=button]:hover,.zk-sidebar nav button:hover{background:var(--raised)!important;border-color:var(--mint)!important}
+ .practice button:hover{transform:translateY(-2px)}
+}
+@media(max-width:1023px){
+ .horizon-art{background-size:cover,cover}
+ .day-heading{padding-top:15px;margin-bottom:15px}
+ .dashboard{padding-top:42px}
+ .zk-shell:not(.welcome){height:100dvh;overflow:hidden}
+ .zk-content{flex:1;min-height:0}
+ .language-switch{right:auto!important;left:14px!important;width:max-content;max-width:120px}
+ [dir=ltr] .language-switch{right:14px!important;left:auto!important}
+ .zk-banner{padding-top:62px!important}
+}
+@media(max-width:860px),(min-width:1024px) and (max-width:1200px){
+ .practice button{flex-wrap:wrap;position:relative;padding:15px;gap:10px}
+ .practice button span{width:100%}
+ .practice button>svg{position:absolute;inset-inline-end:14px;top:28px}
+}
+@media(max-width:640px){
+ .avatar{width:40px;height:40px}
+ .day-heading p{font-size:12px}
+ .horizon{border-radius:21px}
+ .horizon-art{background:linear-gradient(90deg,#103f44 4%,#103f44ed 27%,#103f4470 53%,transparent 76%),url(/twilight.svg) 0 50%/cover no-repeat;inset:0}
+ .prayer-info{padding:21px 17px}
+ .prayer-info p{max-width:53%;font-size:13px}
+ .prayer-info h2{font-size:24px}
+ .prayer-info button{padding:8px 14px;font-size:13px;gap:9px}
+ .practice{gap:8px}
+ .practice button{padding:13px 7px;align-content:start;justify-content:center;text-align:center;font-size:14px;border-radius:16px;gap:8px}
+ .practice button>svg{display:none}
+ .practice small{font-size:11px;line-height:1.65}
+ .practice i{height:38px;width:38px;border-radius:12px}
+ .daily-pair{grid-template-columns:1fr}
+ .daily-pair section{padding:18px}
+ .welcome-box>.zu{padding:16px 20px!important}
+ .welcome-art{min-height:155px}
+ .section-heading{margin-top:22px}
+ .intro h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.preferences{background:var(--surface);padding:16px 20px;margin:16px 0;border:1px solid var(--line);border-radius:16px}
+.preferences summary{color:var(--accent);cursor:pointer}
+.preferences label{display:grid;gap:6px;margin:12px auto;color:var(--muted);font-size:14px}
+.preferences :is(input,select,button){min-width:0;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.preferences button{background:var(--solid);color:white;cursor:pointer;width:100%}
+.zk-content .zk-mob-only.language-switch{width:max-content;right:auto!important;left:14px!important}
+.zk-content[dir=ltr] .language-switch{right:14px!important;left:auto!important}
+@media(min-width:1024px) and (max-width:1070px){.horizon-art{background-size:cover,68% 100%}}
+@media(min-width:1450px){.horizon-art{background-size:cover,67% auto}}
+@media(max-width:640px){.prayer-info{text-shadow:0 1px 5px #082629}.prayer-info button{min-height:43px}}
+@media(max-width:359px){.practice{grid-template-columns:1fr}.practice button{flex-wrap:nowrap;text-align:start}.practice button>svg{display:block}}

@@ -1,5 +1,8 @@
+import '@fontsource-variable/manrope'
+import '@fontsource-variable/noto-sans-arabic'
 import '@fontsource/amiri-quran/400.css'
 import './globals.css'
+import './companion.css'
 
 export const metadata = {
   title: 'زكّاها — Zakkaha',
@@ -18,7 +21,7 @@ export const viewport = {
   themeColor: '#060e09',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+
   viewportFit: 'cover',
 }
 
