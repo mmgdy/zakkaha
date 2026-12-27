@@ -1,3 +1,11 @@
 node_modules/
 .next/
 .env*.local
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/local.properties
+mobile/android/src/main/assets/
+mobile/android/src/main/res/raw/
+mobile/ios/App/Resources/
+mobile/ios/*.xcodeproj/
+mobile/out/

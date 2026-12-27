@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' version '8.9.2' }
+android {
+  namespace 'com.baytzaki.zakkaha'
+  compileSdk 35
+  defaultConfig {
+    minSdk 26
+    targetSdk 35
+    versionCode 1
+    versionName '1.0'
+  }
+}
