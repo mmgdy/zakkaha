@@ -15,8 +15,9 @@ function schedule(settings, date) {
 }
 
 export function usePrayerAlerts({rtl,permission,request,notify,active}) {
+  const device=typeof window!=='undefined'?window.zkDevice:null
   const [settings,save] = useState(()=>{
-    const defaults={method:'Egyptian',minutes:10,voice:1,alerts:{}}
+    const defaults={method:'Egyptian',minutes:10,voice:1,alerts:{},spoken:true,salawat:false}
     try {return {...defaults,...JSON.parse(localStorage.getItem(key))}} catch {return defaults}
   })
   const [message,status]=useState('')
@@ -26,10 +27,42 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
   const ar=(a,b)=>rtl?a:b
   function update(changes) {
     const next={...settings,...changes}
+    if(device){
+      next.nativeEnabled=true
+      setNativeMessage(ar('جارٍ تحديث التنبيهات…','Updating alerts…'))
+    }
     save(next)
     try {localStorage.setItem(key,JSON.stringify(next))} catch {status(ar('تعذّر حفظ الإعدادات','Settings could not be saved'))}
   }
+  const [nativeMessage,setNativeMessage]=useState('')
+  useEffect(()=>{
+    if(!device||!active)return
+    window.nativeStatus=setNativeMessage
+    window.nativeLocation=(lat,lon)=>{
+      update({coords:[lat,lon].map(n=>Number(n.toFixed(3)))})
+      setNativeMessage('')
+    }
+    const refresh=()=>{
+      setToday(new Date())
+      if(settings.nativeEnabled)device.schedule(settings)
+    }
+    window.refreshPlan=refresh
+    const delay=setTimeout(()=>{
+      if(settings.nativeEnabled)refresh()
+    },400)
+    return ()=>{
+      clearTimeout(delay)
+      delete window.nativeLocation
+      delete window.nativeStatus
+      delete window.refreshPlan
+    }
+  },[device,settings,active])
   function locate(){
+    if(device){
+      setNativeMessage(ar('جارٍ تحديد الموقع…','Locating…'))
+      device.send('location')
+      return
+    }
     const fail=()=>status(ar('اسمح بالوصول للموقع ثم أعد المحاولة','Allow location and retry'))
     if(!navigator.geolocation)return fail()
     status(ar('جارٍ تحديد الموقع…','Locating…'))
@@ -75,12 +108,13 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     player.onplaying=()=>{setLoading(false);setPlaying(true)}
     player.onended=stop
     player.onerror=failed
-    player.src='/adhan/a'+settings.voice+'.mp3'
+    const prefix=device?(device.ios?'./':'file:///android_res/raw/'):'/adhan/'
+    player.src=prefix+'a'+settings.voice+'.mp3'
     player.play().catch(failed)
   }
   useEffect(()=>release,[])
   useEffect(()=>{
-    if(!active || !settings.coords)return
+    if(device || !active || !settings.coords)return
     let day,rows
     const tick=()=>{
       const now=new Date()
@@ -111,7 +145,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     const timer=setInterval(tick,10000)
     document.addEventListener('visibilitychange',tick)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)}
-  },[settings,active,permission,rtl])
+  },[device,settings,active,permission,rtl])
   const bearing=settings.coords && Qibla(new Coordinates(...settings.coords))
   const label=id=>rtl?names[id]:id[0].toUpperCase()+id.slice(1)
   const toggle=(id,suffix)=>{
@@ -167,8 +201,21 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       </select>
       {!!settings.voice && <button style={control} onClick={loading||playing?stop:play}>{loading?ar('إلغاء التحميل','Cancel loading'):playing?ar('إيقاف','Stop'):ar('جرّب الأذان','Preview adhan')}</button>}
     </div>
+    {device?<div className="native-reminders">
+      <label><input type="checkbox" checked={settings.spoken} onChange={e=>update({spoken:e.target.checked})}/>
+        {ar('«صلِّ على محمد» في تذكيرات ما قبل الصلاة','Spoken salawat before prayer')}</label>
+      <label><input type="checkbox" checked={settings.salawat} onChange={e=>update({salawat:e.target.checked})}/>
+        {ar('تذكير بالصلاة على النبي يوميًا عند الظهر (١٢:٠٠)','Daily salawat at noon')}</label>
+      <div style={line}>
+        <button style={control} onClick={()=>device.send('test',{voice:settings.voice})}>{ar('اختبار بعد ٢٠ ثانية','Test in 20 seconds')}</button>
+        <button style={control} onClick={()=>update({nativeEnabled:true})}>{ar('تحديث تنبيهات القفل','Refresh lock-screen alerts')}</button>
+      </div>
+      <small>{device.ios?ar('مقطع أذان مدته ٢٦ ثانية. افتح زكّاها لتجديد أقرب ٦٠ تنبيهًا.','26-second adhan. Reopen Zakkaha to renew the next 60 alerts.'):ar('اسمح بالإشعارات والمنبّهات الدقيقة. اضبط صوت المنبّه واختبره والشاشة مقفولة.','Allow notifications and exact alarms. Set alarm volume and test with the screen locked.')}</small>
+      <output role="status">{nativeMessage}</output>
+    </div>:<>
     {permission!=='granted' && <button style={{...control,marginBlock:10}} onClick={request}>{permission==='denied'?ar('اسمح بالإشعارات من إعدادات المتصفح','Allow notifications in browser settings'):ar('تفعيل الإشعارات','Enable notifications')}</button>}
     <p style={{color:'var(--muted)',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
+    </>}
     {message && <div role="status" style={{color:'var(--error)'}}>{message}</div>}
   </details>
   return {panel,upcoming,stopButton:(loading||playing) && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}

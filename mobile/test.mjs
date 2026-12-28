@@ -21,3 +21,14 @@ assert.equal(year.length,366*11)
 assert.ok(year.every((event,i)=>!i||year[i-1].at<=event.at))
 assert.equal(plan({...cfg,flags:{'fajr-adhan':true},voice:0},now,60)[0].sound,0)
 console.log('Schedules OK')
+import {readFileSync} from 'node:fs'
+import {localData} from './reader.mjs'
+const quran=JSON.parse(readFileSync('lib/uthmani.json','utf8'))
+const index=localData(quran,'/api/reader-index')
+assert.equal(index.length,6236)
+for(const [n,i,page,juz,,text] of index){
+  const row=localData(quran,'/api/quran/'+n+'?v=2').ayahs[i-1]
+  assert.deepEqual(row,{n:i,text,page,juz})
+}
+assert.equal(localData(quran,'/api/mentor'),null)
+console.log('Offline Quran verified')

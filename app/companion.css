@@ -160,3 +160,8 @@ button:disabled{cursor:default}
 @media(min-width:1450px){.horizon-art{background-size:cover,67% auto}}
 @media(max-width:640px){.prayer-info{text-shadow:0 1px 5px #082629}.prayer-info button{min-height:43px}}
 @media(max-width:359px){.practice{grid-template-columns:1fr}.practice button{flex-wrap:nowrap;text-align:start}.practice button>svg{display:block}}
+
+.native-reminders{margin-top:18px;padding-top:10px;border-top:1px solid var(--line)}
+.native-reminders label{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
+.native-reminders input{width:21px;height:21px;flex:none}
+.native-reminders output{display:block;color:var(--mint);margin-top:10px}

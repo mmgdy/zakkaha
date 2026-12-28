@@ -9,3 +9,8 @@ mobile/android/src/main/res/raw/
 mobile/ios/App/Resources/
 mobile/ios/*.xcodeproj/
 mobile/out/
+
+mobile/android/src/main/res/drawable/zakkaha.png
+mobile/ios/App/Assets.xcassets/
+mobile/ios/build/
+mobile/ios/*.zip

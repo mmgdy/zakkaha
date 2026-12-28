@@ -86,6 +86,7 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
         view.backgroundColor = .black
         gps.delegate = self
         let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(self,name:"zk")
         web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate = self
@@ -119,11 +120,33 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
         gettingLocation = false
         say("تعذّر تحديد الموقع. أعد المحاولة.")
     }
+    func request(_ obj:[String:Any]) {
+        guard let id=obj["id"] as? Int, let path=obj["path"] as? String,
+              let url=URL(string:"https://zakkaha.baytzaki.com"+path),
+              url.host=="zakkaha.baytzaki.com",path.hasPrefix("/api/"),
+              ["/api/hadith","/api/tafsir","/api/verse-times","/api/mentor","/api/payment","/api/notify","/api/dorar-videos"].contains(url.path) else {return}
+        var req=URLRequest(url:url,timeoutInterval:40)
+        if let body=obj["body"] as? String, !body.isEmpty {
+            req.httpMethod="POST"
+            req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+            req.httpBody=Data(body.utf8)
+        }
+        URLSession.shared.dataTask(with:req) { [weak self] data,response,error in
+            let code=(response as? HTTPURLResponse)?.statusCode ?? 0
+            let body=data.flatMap{String(data:$0,encoding:.utf8)} ?? "{}"
+            DispatchQueue.main.async {
+                self?.web.callAsyncJavaScript("window.nativeResult(id, code, body)",arguments:["id":id,"code":code,"body":body],in:nil,in:.page,completionHandler:nil)
+            }
+        }.resume()
+    }
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame,web.url?.isFileURL == true,let obj=message.body as? [String:Any],let type=obj["type"] as? String else {return}
         switch type {
         case "location": gettingLocation = true; locationManagerDidChangeAuthorization(gps)
-        case "site": UIApplication.shared.open(URL(string:"https://zakkaha.baytzaki.com/")!)
+        case "api": request(obj)
+        case "link":
+            guard let value=obj["url"] as? String,let url=URL(string:value),url.scheme=="https",url.host != nil else {return}
+            UIApplication.shared.open(url)
         case "test":
             submit([Alert(at:Date().timeIntervalSince1970*1000+20000,sound:obj["voice"] as? Int ?? 1,title:"اختبار زكّاها")],test:true)
         case "schedule":

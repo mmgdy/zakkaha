@@ -12,9 +12,57 @@ import android.speech.tts.*;
 import android.webkit.*;
 import org.json.*;
 import java.util.Locale;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Main extends Activity {
   WebView web;
+  final ExecutorService apiPool=Executors.newFixedThreadPool(3);
+  void request(int id,String path,String payload){
+    if(!path.matches("/api/(hadith|dorar-videos|tafsir|verse-times|mentor|payment|notify)([?][^#]*)?"))return;
+    apiPool.execute(()->{
+      int code=0;
+      String result="{}";
+      HttpURLConnection http=null;
+      try{
+        http=(HttpURLConnection)new URL("https://zakkaha.baytzaki.com"+path).openConnection();
+        http.setInstanceFollowRedirects(false);
+        http.setConnectTimeout(10000);
+        http.setReadTimeout(30000);
+        if(!payload.isEmpty()){
+          http.setRequestMethod("POST");
+          http.setRequestProperty("Content-Type","application/json");
+          http.setDoOutput(true);
+          try(OutputStream out=http.getOutputStream()){out.write(payload.getBytes(StandardCharsets.UTF_8));}
+        }
+        code=http.getResponseCode();
+        InputStream stream=code>=400?http.getErrorStream():http.getInputStream();
+        if(stream!=null){
+          try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){
+            StringBuilder data=new StringBuilder();
+            char[] buf=new char[8192];int count;
+            while((count=reader.read(buf))!=-1){
+              data.append(buf,0,count);
+              if(data.length()>2000000)throw new IOException("Response too large");
+            }
+            result=data.toString();
+          }
+        }
+      }catch(IOException ex){code=0;}
+      finally{if(http!=null)http.disconnect();}
+      String call="window.nativeResult("+id+","+code+","+JSONObject.quote(result)+")";
+      runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(call,null);});
+    });
+  }
+  @Override public void onBackPressed(){
+    web.evaluateJavascript("window.zkBack ? window.zkBack() : false",handled->{
+      if(!"true".equals(handled))moveTaskToBack(true);
+    });
+  }
   JSONObject deferred;
   LocationListener listener;
   static final String LOCATION=android.Manifest.permission.ACCESS_COARSE_LOCATION;
@@ -36,7 +84,8 @@ public class Main extends Activity {
       JSONObject e=list.getJSONObject(i);
       long at=e.getLong("at");
       if(at>System.currentTimeMillis()){
-        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,alarm(c,1,e));
+        PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,Main.class),FLAGS);
+        am.setAlarmClock(new AlarmManager.AlarmClockInfo(at,open),alarm(c,1,e));
         return;
       }
     }
@@ -50,7 +99,9 @@ public class Main extends Activity {
     setContentView(web);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
-    web.getSettings().setBlockNetworkLoads(true);
+    web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+    web.getSettings().setAllowFileAccess(false);
+    web.getSettings().setAllowUniversalAccessFromFileURLs(false);
     web.getSettings().setAllowContentAccess(false);
     web.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
@@ -66,7 +117,16 @@ public class Main extends Activity {
   }
   void handle(JSONObject data) throws Exception {
     String type=data.getString("type");
-    if(type.equals("site")){startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://zakkaha.baytzaki.com/")));return;}
+    if(type.equals("api")){
+      request(data.getInt("id"),data.getString("path"),data.optString("body"));return;
+    }
+    if(type.equals("link")){
+      Uri uri=Uri.parse(data.getString("url"));
+      if("https".equals(uri.getScheme()) && uri.getHost()!=null)
+        startActivity(new Intent(Intent.ACTION_VIEW,uri));
+      return;
+    }
+    if(!type.equals("location")&&!type.equals("test")&&!type.equals("schedule"))return;
     if(type.equals("location")){
       if(checkSelfPermission(LOCATION)!=PackageManager.PERMISSION_GRANTED){
         deferred=data;requestPermissions(new String[]{LOCATION},1);return;
@@ -115,6 +175,7 @@ public class Main extends Activity {
   @Override protected void onResume(){
     super.onResume();
     if(deferred!=null && exact(this))retry();
+    else if(deferred==null)web.evaluateJavascript("window.refreshPlan?.()",null);
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
     if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)retry();
@@ -122,7 +183,7 @@ public class Main extends Activity {
   }
   @Override protected void onDestroy(){
     if(listener!=null)getSystemService(LocationManager.class).removeUpdates(listener);
-    web.destroy();super.onDestroy();
+    apiPool.shutdownNow();web.destroy();super.onDestroy();
   }
   public static class Wake extends BroadcastReceiver {
     @Override public void onReceive(Context c,Intent i){

@@ -8,6 +8,13 @@ import { ADHKAR_CATEGORIES, ADHKAR, DAILY_VERSES } from '../lib/adhkar'
 import { JUZZ, KHATMA_GOALS } from '../lib/quran'
 import { SURAHS, audioUrl, textUrl } from '../lib/surahs'
 
+// The mobile entry point supplies an offline reader and a restricted HTTPS client.
+const mobileDevice=()=>typeof window==='undefined'?null:window.zkDevice
+function appFetch(path,options){
+  const device=mobileDevice()
+  return device?device.api(path,options):fetch(path,options)
+}
+
 // ── STORAGE ──────────────────────────────────────────────────────────────────
 const S = {
   get: k => { try { const v=localStorage.getItem(k); return v?JSON.parse(v):null } catch{ return null } },
@@ -144,7 +151,7 @@ const PWA = {
 
 async function fetchNotifMsg(type, lang, userName, streak, extra='') {
   try {
-    const res = await fetch('/api/notify', {
+    const res = await appFetch('/api/notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type, lang, userName, streak, extra }),
@@ -186,7 +193,7 @@ async function getNotifMsg(type, lang, name, streak) {
   try {
     const ctrl = new AbortController()
     const tid  = setTimeout(() => ctrl.abort(), 4000)
-    const res  = await fetch('/api/notify', {
+    const res  = await appFetch('/api/notify', {
       method: 'POST', signal: ctrl.signal,
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({type, lang, userName: name, streak}),
@@ -431,9 +438,10 @@ function Onboarding({lang,setLang,onComplete}) {
 
 async function fetchDorar(keyword, limit = 10) {
   try {
-    const res = await fetch('/api/hadith?search=1&q='+encodeURIComponent(keyword))
+    const res = await appFetch('/api/hadith?search=1&q='+encodeURIComponent(keyword))
     if (res.ok) return (await res.json()).slice(0,limit)
   } catch {}
+  if(mobileDevice())return null
   // Older public endpoint for installations without a token.
 
   return new Promise((resolve) => {
@@ -740,7 +748,7 @@ function QuranFinder({rtl, go}) {
     update('busy')
     try{
       if(!readerIndex){
-        const res=await fetch('/api/reader-index')
+        const res=await appFetch('/api/reader-index')
         if(!res.ok) throw Error()
         const list=await res.json()
         if(!Array.isArray(list)||list.length!==6236) throw Error()
@@ -786,7 +794,7 @@ const AyahRow = React.forwardRef(function AyahRow(
     setTafsirLoad(true)
     try {
       const ed = edition
-      const res = await fetch(`/api/tafsir?s=${surahN}&a=${a.n}&ed=${ed}`)
+      const res = await appFetch(`/api/tafsir?s=${surahN}&a=${a.n}&ed=${ed}`)
       const d   = await res.json()
       setTafsir(d.text || null)
     } catch { setTafsir(null) }
@@ -808,7 +816,7 @@ const AyahRow = React.forwardRef(function AyahRow(
     if (translation !== null || transLoad) return
     setTransLoad(true)
     try {
-      const res = await fetch(`/api/tafsir?s=${surahN}&a=${a.n}&ed=en.sahih`)
+      const res = await appFetch(`/api/tafsir?s=${surahN}&a=${a.n}&ed=en.sahih`)
       const d   = await res.json()
       setTrans(d.text || null)
     } catch { setTrans(null) }
@@ -1006,7 +1014,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
     if (view !== 'reader' || !surah) return
     setLoadText(true); setTextErr(false); setAyahs([]); ayahRefs.current = {}
     const controller = new AbortController()
-    fetch(`/api/quran/${surah.n}?v=2`, {signal: controller.signal})
+    appFetch(`/api/quran/${surah.n}?v=2`, {signal: controller.signal})
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
       .then(d => {
         if (controller.signal.aborted) return
@@ -1096,7 +1104,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
   useEffect(()=>{
     timing.current=null
     if(view!=='reader'||!surah || RECITERS[reciter].folder)return
-    timing.current=fetch('/api/verse-times?s='+surah.n+'&reciter='+reciter)
+    timing.current=appFetch('/api/verse-times?s='+surah.n+'&reciter='+reciter)
       .then(r=>r.ok?r.json():null).catch(()=>null)
   },[view,surah?.n,reciter])
   async function playVerse(n){
@@ -1110,7 +1118,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
     const fail=()=>{if(versePlayer.current===audio){stopVerse();setVerseError(n)}}
     let start=0, end=Infinity
     if(RECITERS[reciter].folder){
-      audio.src='/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+reciter
+      audio.src=(mobileDevice()?'https://zakkaha.baytzaki.com':'')+'/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+reciter
     }else{
       const times=await timing.current
       if(versePlayer.current!==audio)return
@@ -1953,7 +1961,7 @@ User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} 
 
 Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge feelings first. End with ONE practical action only.`
 
-      const res=await fetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:updated.slice(-20),system:sys})})
+      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:updated.slice(-20),system:sys})})
       const data=await res.json()
       if(!res.ok||data.error) { setMsgs(p=>[...p,{role:'assistant',content:`⚠️ ${data.error||'Server error'}`}]); setLoading(false); return }
       const reply=data.content?.[0]?.text
@@ -2280,6 +2288,7 @@ function SupportModal({lang,onClose}) {
   const [payUrl,setPayUrl]=useState(null)   // generated URL ready to tap
 
   useEffect(()=>{
+    if(mobileDevice())return
     // Production Lightbox JS — from Paysky docs: cube.paysky.io:6006/js/LightBox.js
     const lbUrl = 'https://cube.paysky.io:6006/js/LightBox.js'
     if(!document.querySelector(`script[src="${lbUrl}"]`)){
@@ -2292,7 +2301,7 @@ function SupportModal({lang,onClose}) {
     try {
       const ref='ZK'+Date.now()
       // dateTime is now generated server-side in correct format (YYYYMMDDHHmm)
-      const res=await fetch('/api/payment',{method:'POST',headers:{'Content-Type':'application/json'},
+      const res=await appFetch('/api/payment',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({amount:amount*100, merchantReference:ref})})
       const data=await res.json()
       if(data.error) throw new Error(data.error)
@@ -2453,7 +2462,7 @@ function ReminderVoice({rtl}) {
   </Card>
 }
 
-function ProfileTab({user,setUser,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
+function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
   const rtl=lang==='ar'
   const lv=getLevelInfo(user.xp), xpPct=Math.min((user.xp/lv.next)*100,100)
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
@@ -2593,6 +2602,7 @@ function ProfileTab({user,setUser,lang,journals,challenges,badges,mentorCount,kh
         </Card>
       )}
 
+      {mobileDevice()?prayerPanel:<>
       {/* ── NOTIFICATIONS ── */}
       <Card style={{marginBottom:12,border:`1px solid ${notifPerm==='granted'?'rgba(45,155,111,.25)':'rgba(var(--tint),.15)'}`}}>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
@@ -2640,6 +2650,7 @@ function ProfileTab({user,setUser,lang,journals,challenges,badges,mentorCount,kh
         </Card>
       )}
 
+      </>}
       {/* ── OFFLINE QURAN DOWNLOAD ── */}
       <Card style={{marginBottom:12,border:`1px solid ${quranDL==='complete'?'rgba(45,155,111,.25)':'rgba(45,155,111,.12)'}`}}>
         <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:quranDL&&quranDL!=='complete'?10:0}}>
@@ -2789,7 +2800,7 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
   }
   const [videos,setVideos] = useState([])
   useEffect(()=>{
-    fetch('/api/dorar-videos').then(r=>r.json()).then(setVideos).catch(()=>{})
+    appFetch('/api/dorar-videos').then(r=>r.json()).then(setVideos).catch(()=>{})
   },[])
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
@@ -2891,6 +2902,15 @@ export default function Page() {
     window.addEventListener('keydown',close)
     return ()=>window.removeEventListener('keydown',close)
   },[])
+  useEffect(()=>{
+    if(!mobileDevice())return
+    window.zkBack=()=>{
+      if(moreOpen){setMoreOpen(false);return true}
+      if(tab!=='home'){setTab('home');return true}
+      return false
+    }
+    return ()=>{delete window.zkBack}
+  },[tab,moreOpen])
   const [user,setUser]=useState(null)
   const [logs,setLogs]=useState([])
   const [journals,setJournals]=useState([])
@@ -2911,6 +2931,7 @@ export default function Page() {
   // ── PWA INIT ──
   useEffect(()=>{
     if(typeof window==='undefined') return
+    if(mobileDevice()){setQuranDL('complete');return}
     // Register service worker
     window.speechSynthesis?.getVoices()
     PWA.registerSW().then(reg=>{ if(reg) setSwReg(reg) })
@@ -2940,7 +2961,7 @@ export default function Page() {
 
   // ── SHOW NOTIFICATION BANNER after onboarding ──
   useEffect(()=>{
-    if(phase==='app'&&notifPerm==='default'&&!S.get('zk:notif-dismissed')){
+    if(!mobileDevice()&&phase==='app'&&notifPerm==='default'&&!S.get('zk:notif-dismissed')){
       const id=setTimeout(()=>setShowNotifBanner(true),45000)
       return ()=>clearTimeout(id)
     }
@@ -3177,7 +3198,7 @@ export default function Page() {
         {tab==='challenges' &&<div className="zu"><ChallengesTab lang={lang} challenges={challenges} setChallenge={setChModal}/></div>}
         {tab==='mentor'     &&<MentorTab user={user} lang={lang} msgs={mentorMsgs} setMsgs={setMentorMsgs} loading={mentorLoading} setLoading={setMentorLoading} setMentorCount={setMentorCount} setUser={setUser} showNotif={showNotif}/>}
         {tab==='journal'    &&<div className="zu"><JournalTab lang={lang} journals={journals} view={journalView} setView={setJournalView} prompt={journalPrompt} setPrompt={setJournalPrompt} setJournals={setJournals} setUser={setUser} showNotif={showNotif}/></div>}
-        {tab==='profile'    &&<div className="zu"><ProfileTab setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} badges={badges} mentorCount={mentorCount} khatma={khatma} openSupport={()=>setShowSup(true)} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
+        {tab==='profile'    &&<div className="zu"><ProfileTab prayerPanel={prayerPanel} setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} badges={badges} mentorCount={mentorCount} khatma={khatma} openSupport={()=>setShowSup(true)} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
         {tab==='videos'    &&<div className="zu"><VideosTab lang={lang}/></div>}
       </div>
 

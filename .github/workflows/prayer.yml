@@ -1,9 +1,9 @@
-name: Prayer mobile builds
+name: Zakkaha mobile builds
 on:
   workflow_dispatch:
   push:
-    branches: [mobile/prayer-alerts, mobile/ios-check]
-    paths: ['mobile/**','.github/workflows/prayer.yml']
+    branches: [mobile/prayer-alerts, mobile/ios-check, mobile/unified]
+    paths: ['mobile/**','app/**','lib/**','public/**','package*.json','.github/workflows/prayer.yml']
 permissions:
   contents: read
 jobs:
@@ -38,5 +38,14 @@ jobs:
       - run: |
           cd mobile/ios
           xcodegen generate
-          xcodebuild -quiet -project Zakkaha.xcodeproj -scheme Zakkaha -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          zip -qr Zakkaha-Xcode.zip App Zakkaha.xcodeproj project.yml
+          xcodebuild -quiet -project Zakkaha.xcodeproj -scheme Zakkaha -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Zakkaha.app Zakkaha-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zakkaha-iOS-unsigned
+          path: |
+            mobile/ios/Zakkaha-unsigned.zip
+            mobile/ios/Zakkaha-Xcode.zip
+          if-no-files-found: error
 

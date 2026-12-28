@@ -10,9 +10,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.baytzaki.zakkaha
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "2.1"
+        CURRENT_PROJECT_VERSION: 2
         SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: زكّاها
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: لحساب الصلاة واتجاه القبلة محليًا

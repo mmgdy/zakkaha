@@ -1,28 +1,11 @@
 <!doctype html>
-<html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
-<style>
-body{background:#06180f;color:#fff8dd;font:16px/1.6 system-ui;margin:0 auto;padding:18px;max-width:580px}
-h1{font-size:24px;color:#ebc773;margin:0}small,p{font-size:14px;color:#bbd3c5}section{background:#10291e;border:1px solid #2c503e;margin:14px 0;padding:14px;border-radius:16px}
-label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
-button,select{font:inherit;color:#fff8dd;border:1px solid #53705e;background:#183c2b;padding:9px;border-radius:10px;max-width:100%}
-button{background:#217453}input{accent-color:#24ad78;width:23px;height:23px}table{width:100%;text-align:center;line-height:2.6}th{color:#ebc773;font-size:14px}
-#state{display:block;color:#ffda85;white-space:pre-line}footer{position:sticky;bottom:0;background:#06180f;padding:10px 0}#save{width:100%}
-</style></head><body>
-<h1>زكّاها · تنبيهات الصلاة</h1>
-<small>مواقيت محلية تعمل بدون إنترنت بعد الإعداد</small>
-<section>
-<button id="locate">تحديد موقعي</button> <span id="place"></span>
-<label>الحساب<select id="method"></select></label>
-<small>الموقع محفوظ على الجهاز. بعد السفر حدّث الموقع وتوقيت الهاتف.</small>
-<table><thead><tr><th>الصلاة</th><th>الموعد</th><th>قبلها</th><th>الأذان</th></tr></thead><tbody id="rows"></tbody></table>
-<label>التذكير قبل الصلاة<select id="minutes"></select> دقيقة</label>
-<label>الأذان<select id="voice"><option value="1">الصوت الأول</option><option value="2">الصوت الثاني</option><option value="3">الصوت الثالث</option><option value="0">إشعار عادي فقط</option></select></label>
-<label><input type="checkbox" id="spoken">صوت «صلِّ على محمد» قبل الصلاة</label>
-<label><input type="checkbox" id="salawat">تذكير يومي بالصلاة على النبي ١٢ ظهرًا</label>
-</section>
-<p id="note"></p>
-<button id="test">اختبار بعد ٢٠ ثانية</button> <button id="site">فتح زكّاها</button>
-<footer><output id="state"></output><button id="save">حفظ تنبيهات شاشة القفل</button></footer>
-<script src="alerts.js"></script></body></html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src data: file:; img-src 'self' data: file:; media-src 'self' file: https://cdn.mp3quran.net https://zakkaha.baytzaki.com; base-uri 'none'; form-action 'none'">
+  <title>زكّاها</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body style="margin:0"><div id="root"></div><script src="app.js"></script></body>
+</html>
