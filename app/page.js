@@ -1915,10 +1915,14 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
 
   useEffect(()=>{ endRef.current?.scrollIntoView({behavior:'smooth'}) },[msgs])
 
-  async function send() {
-    if(!input.trim()||loading) return
-    const txt=input.trim(); setInput('')
-    const updated=[...msgs,{role:'user',content:txt}]
+  const failed=m=>m?.role==='assistant'&&(m.failed||/^⚠️ (Mentor unavailable|Server error|All AI providers|No AI key|Empty response)/.test(m.content))
+  async function send(retry=false) {
+    if(loading)return
+    const txt=retry?msgs.at(-2)?.content:input.trim()
+    if(!txt)return
+    if(!retry)setInput('')
+    const history=(retry?msgs.slice(0,-2):msgs).filter(m=>!failed(m))
+    const updated=[...history,{role:'user',content:txt}]
     setMsgs(updated); setLoading(true)
     try {
       const sys=rtl
@@ -1951,14 +1955,13 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
 
       const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:updated.slice(-20),system:sys})})
       const data=await res.json()
-      if(!res.ok||data.error) { setMsgs(p=>[...p,{role:'assistant',content:`⚠️ ${data.error||'Server error'}`}]); setLoading(false); return }
       const reply=data.content?.[0]?.text
-      if(!reply) { setMsgs(p=>[...p,{role:'assistant',content:'⚠️ Empty response. Please try again.'}]); setLoading(false); return }
+      if(!res.ok||!reply)throw Error()
       setMsgs(p=>[...p,{role:'assistant',content:reply}])
       setMentorCount(p=>p+1)
       speak(reply)
     } catch(e) {
-      setMsgs(p=>[...p,{role:'assistant',content:`⚠️ ${e.message||'Network error'}`}])
+      setMsgs(p=>[...p,{role:'assistant',failed:true,content:'unavailable'}])
     }
     setLoading(false)
   }
@@ -2033,7 +2036,10 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
             borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',
             color:m.role==='user'?'var(--ink)':'var(--ink)',
             whiteSpace:'pre-wrap',direction:rtl?'rtl':'ltr',
-          }}>{m.content}</div>
+          }}>{failed(m)?<>
+            {rtl?'تعذّر الاتصال برفيقي. رسالتك محفوظة هنا.':'Could not reach your companion. Your message is still here.'}
+            {i===msgs.length-1&&msgs[i-1]?.role==='user'&&<button disabled={loading} onClick={()=>send(true)} style={{display:'block',background:'transparent',color:'var(--accent)',padding:8,border:0,cursor:'pointer'}}>{rtl?'إعادة المحاولة':'Retry'}</button>}
+          </>:m.content}</div>
         ))}
         {loading&&(
           <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'16px 16px 16px 4px',padding:'14px 16px',maxWidth:'55%',alignSelf:'flex-start',display:'flex',gap:6}}>
@@ -2120,7 +2126,7 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         </button>
 
         {hadithRes === null && (
-          <button onClick={send} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'var(--accent)':'var(--line)',color:input.trim()&&!loading?'var(--base)':'var(--muted)',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
+          <button onClick={()=>send()} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'var(--accent)':'var(--line)',color:input.trim()&&!loading?'var(--base)':'var(--muted)',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
             <IcSend s={17}/>
           </button>
         )}
