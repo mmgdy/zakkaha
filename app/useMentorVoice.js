@@ -159,8 +159,8 @@ export function VoiceSettings({rtl,speech}){
       <div style={{display:'flex',gap:6,paddingBottom:8,flexWrap:'wrap'}}>
         <select aria-label={rtl?'الصوت':'Voice'} style={{...style,flex:'1 1 160px',maxWidth:'100%'}} value={prefs.choice} onChange={e=>change({choice:e.target.value})}>
           {allowCloud&&<optgroup label="أصوات الويب">
-            <option value="masri">مصري رجالي · زكّاها</option>
-            {Object.entries(cloudVoices).map(([id,name])=><option key={id} value={id}>{name}{id==='groq:fahad'?' · الافتراضي':''}</option>)}
+            <option value="masri">مصري رجالي · زكّاها (الافتراضي)</option>
+            {Object.entries(cloudVoices).map(([id,name])=><option key={id} value={id}>{name}</option>)}
           </optgroup>}
           {egyptian.length>0&&<optgroup label="أصوات مصرية على جهازك">{egyptian.map(option)}</optgroup>}
           <optgroup label={rtl?'أصوات الجهاز':'Device voices'}>

@@ -16,11 +16,14 @@ const voices=[{name:'US',lang:'en-US'},{name:'Default',lang:'ar-EG'},{name:'Enha
 assert.deepEqual(rankedVoices(voices,true).map(v=>v.name),['Natural','Enhanced','Default'])
 assert.deepEqual(rankedVoices(voices,false).map(v=>v.name),['US'])
 assert.deepEqual(voices.filter(isEgyptianVoice).map(v=>v.name),['Default','Natural'])
-assert.deepEqual(voicePreferences(null,true),{enabled:true,choice:'groq:fahad',speed:0.95,dialect:'egyptian'})
-for(const choice of ['groq:noura','groq:abdullah','masri','device:example','auto']){
+assert.deepEqual(voicePreferences(null,true),{enabled:true,choice:'masri',speed:0.95,dialect:'egyptian'})
+assert.equal(voicePreferences({enabled:false,speed:0.82},true).choice,'masri')
+assert.equal(voicePreferences({choice:'unknown'},true).choice,'masri')
+for(const choice of ['groq:fahad','groq:noura','groq:abdullah','masri','device:example','auto']){
   const saved={choice,speed:0.82,enabled:false,dialect:'standard'}
   assert.deepEqual(voicePreferences(saved,true),saved)
 }
 assert.equal(voicePreferences(null,false).choice,'auto')
+assert.equal(voicePreferences({choice:'masri'},false).choice,'auto')
 assert.equal(voicePreferences({choice:'groq:fahad'},false).choice,'auto')
 console.log('Mentor speech text, Arabic voice choice and chunk boundaries passed')
