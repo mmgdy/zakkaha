@@ -17,6 +17,7 @@ export function captureClip(onReady,onFailure){
     const samples=new Float32Array(chunks.reduce((n,c)=>n+c.length,0))
     let i=0
     for(const c of chunks){samples.set(c,i);i+=c.length}
+    chunks.length=0
     if(samples.length<rate){onFailure('short');return}
     const output=new Float32Array(Math.floor(samples.length*16000/rate))
     let power=0
@@ -28,6 +29,8 @@ export function captureClip(onReady,onFailure){
       power+=output[j]**2
     }
     if(power/output.length<1e-7)return onFailure('silent')
+    const gain=Math.min(12,0.09/Math.sqrt(power/output.length))
+    if(gain>1)for(let j=0;j<output.length;j++)output[j]=Math.max(-1,Math.min(1,output[j]*gain))
     onReady(output)
   }
   async function begin(){

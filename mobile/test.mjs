@@ -54,3 +54,10 @@ assert.equal(lookup.suggest('ولقد يسرنا القرآن للذكر فهل 
 assert.equal(lookup.suggest('بسم الله الرحمن الرحيم'),null)
 assert.equal(lookup.suggest('هذا مجرد اختبار صوتي لا يوجد له موضع'),null)
 console.log('Ambiguous and noisy recordings OK')
+
+const samplesFromRecitations=["بسم الله الرحمن الرحيم قل هو الله أحد الله الصمد لم يلد ولم يؤمن","الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين","وبقارهم غشاوة ولهم عذاب عظيم ومن الناس من يقول آمنا بالله وباليوم الآخر","ولاق مستقيم تنزيل العزيز الرحيم لتنذر قوما ما أنذر آباؤهم فهم غافلون","والنجم والشجر يسجدان والسماء رفعها ووضع الميزان ألا تطغوا"]
+for(const [i,text] of samplesFromRecitations.entries()){
+  const pos=lookup(text)??lookup.suggest(text)
+  assert.deepEqual(index[pos]?.slice(0,2),[[112,3],[1,4],[2,8],[36,6],[55,8]][i])
+}
+console.log('Five short recitation transcripts matched')
