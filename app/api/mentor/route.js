@@ -4,7 +4,9 @@ import {SURAHS} from '../../../lib/surahs'
 import mushaf from '../../../lib/uthmani.json'
 
 function renderReply(text){
-  return cleanReply(text.replace(/\[\[([0-9٠-٩]{1,3}):([0-9٠-٩]{1,3})\]\]/g,(_,chapter,verse)=>{
+  // A model may put its own partial quotation immediately before a verse marker.
+  // Keep the text from the local mushaf in that case.
+  return cleanReply(text.replace(/(?:(?:«[^»\n]+»|﴿[^﴾\n]+﴾|“[^”\n]+”|"[^"\n]+")\s*)?\[\[([0-9٠-٩]{1,3}):([0-9٠-٩]{1,3})\]\]/g,(_,chapter,verse)=>{
     const parse=n=>Number(n.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
     const s=parse(chapter),a=parse(verse)
     const line=mushaf[s-1]?.[a-1]?.[0]
@@ -46,7 +48,10 @@ export async function POST(request) {
       return Response.json({ error: 'Invalid conversation' }, { status: 400 })
     }
 
-    const instructions=system+'\n'+
+    const style=/[\u0600-\u06ff]/.test(messages.at(-1).content)
+      ? '\nاكتب كصديق في محادثة صوتية قصيرة. استخدم لهجة السائل، وتجنب الترجمة الحرفية والوعظ والتكرار. في النصيحة اليومية اكتفِ بجملتين إلى أربع جمل، بحد أقصى ٣٥ كلمة. اقترح فعلًا واحدًا محددًا يمكن تطبيقه اليوم من غير مقدمات ولا خاتمة. مثال للأسلوب المصري لو حد سأل إزاي أبدأ أمشي: جرّب تتمشّى خمس دقايق بعد الغدا النهارده. لو الوقت ده ناسبك، كرّرها بكرة. لا تضف اقتباسًا أو آية إلا إذا طلب السائل نصًا شرعيًا أو كان ضروريًا للإجابة. عند الحاجة لآية ضع الرمز العددي وحده ولا تكتب قبله أو بعده أي جزء منها.\n'
+      : '\n'
+    const instructions=system+style+
       'Write short, natural, plain paragraphs. No markdown, asterisks, headings or emoji. Use the user’s language. For Quran citations output only the marker [[surah:ayah]] with numeric indices, for example [[2:286]]. The site inserts the actual Arabic text. Never generate a verse verbatim yourself. Keep citations accurate. Do not invent hadith or prayers.'
     const providers = [
       {
