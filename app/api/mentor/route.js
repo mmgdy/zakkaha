@@ -40,7 +40,7 @@ async function callGroq(messages, system) {
 
 export async function POST(request) {
   try {
-    const { messages, system } = (await request.json().catch(()=>null)) || {}
+    const { messages, system, dialect } = (await request.json().catch(()=>null)) || {}
     if (!Array.isArray(messages) || !messages.length || messages.length > 20 ||
         typeof system !== 'string' || system.length > 8000 ||
         messages.some(m => !['user','assistant'].includes(m?.role) ||
@@ -48,8 +48,11 @@ export async function POST(request) {
       return Response.json({ error: 'Invalid conversation' }, { status: 400 })
     }
 
+    const tone=dialect==='egyptian'
+      ? 'اتكلم بالمصري الطبيعي حتى لو السؤال بالفصحى، زي صاحب بيبعت رسالة صوتية. مثلًا لو حد سألك عن عادة المشي، قول له «جرّب تتمشّى خمس دقايق بعد الغدا النهارده. لو الوقت ده ناسبك، كرّرها بكرة». تجنّب الجمل المترجمة والتعبيرات الخليجية. لا تغيّر نص آية أو حديث أو دعاء.'
+      : dialect==='standard'?'اكتب بالعربية الفصحى السهلة حتى لو كان السؤال بالعامية.':'استخدم لهجة السائل.'
     const style=/[\u0600-\u06ff]/.test(messages.at(-1).content)
-      ? '\nاكتب كصديق في محادثة صوتية قصيرة. استخدم لهجة السائل، وتجنب الترجمة الحرفية والوعظ والتكرار. في النصيحة اليومية اكتفِ بجملتين إلى أربع جمل، بحد أقصى ٣٥ كلمة. اقترح فعلًا واحدًا محددًا يمكن تطبيقه اليوم من غير مقدمات ولا خاتمة. مثال للأسلوب المصري لو حد سأل إزاي أبدأ أمشي: جرّب تتمشّى خمس دقايق بعد الغدا النهارده. لو الوقت ده ناسبك، كرّرها بكرة. لا تضف اقتباسًا أو آية إلا إذا طلب السائل نصًا شرعيًا أو كان ضروريًا للإجابة. عند الحاجة لآية ضع الرمز العددي وحده ولا تكتب قبله أو بعده أي جزء منها.\n'
+      ? '\n'+tone+' تجنب الوعظ والتكرار. في النصيحة اليومية اكتفِ بجملتين إلى أربع جمل، بحد أقصى ٣٥ كلمة. اقترح فعلًا واحدًا محددًا يمكن تطبيقه اليوم من غير مقدمات ولا خاتمة. لا تضف اقتباسًا أو آية إلا إذا طلب السائل نصًا شرعيًا أو كان ضروريًا للإجابة. عند الحاجة لآية ضع الرمز العددي وحده ولا تكتب قبله أو بعده أي جزء منها.\n'
       : '\n'
     const instructions=system+style+
       'Write short, natural, plain paragraphs. No markdown, asterisks, headings or emoji. Use the user’s language. For Quran citations output only the marker [[surah:ayah]] with numeric indices, for example [[2:286]]. The site inserts the actual Arabic text. Never generate a verse verbatim yourself. Keep citations accurate. Do not invent hadith or prayers.'

@@ -1917,7 +1917,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
     setMsgs(updated); setLoading(true)
     try {
       const sys=rtl
-        ?`أنت «رفيقي»، مساعد ذكي في تطبيق زكّاها. لو المستخدم بيكتب بالمصري، ردّ عليه بالمصري الطبيعي من غير تكلّف. وإلا استخدم فصحى سهلة. لا تخلط بين اللهجتين في الرد الواحد.
+        ?`أنت «رفيقي»، مساعد ذكي في تطبيق زكّاها. حافظ على نصوص القرآن والأحاديث والأدعية كما وردت دون تحويلها إلى العامية.
 
 المستخدم: ${user.name} | التركيز: ${fa.arabic} | الاستمرارية: ${user.streak} يوماً
 
@@ -1929,7 +1929,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
 ٥. للفتاوى: استند لـ islamqa.info أو اللجنة الدائمة للبحوث العلمية، واذكر ذلك صراحةً.
 ٦. لا تخترع أدعية أو صيغ ذكر ولو بنية حسنة.
 
-أجب مباشرةً في فقرتين قصيرتين تصلحان للقراءة بصوت عالٍ. استخدم جملًا واضحة وعلامات ترقيم عربية، بلا نجوم أو عناوين أو قوائم أو رموز. تجنب تكرار اسم السائل والتحيات. تفهّم مشاعره إن عبّر عنها، واقترح خطوة واحدة مناسبة عند طلب النصيحة.`
+أجب مباشرةً بجمل قصيرة تصلح للقراءة بصوت عالٍ. استخدم علامات ترقيم عربية، بلا نجوم أو عناوين أو قوائم أو رموز. تجنب تكرار اسم السائل والتحيات. تفهّم مشاعره إن عبّر عنها، واقترح خطوة واحدة مناسبة عند طلب النصيحة.`
         :`You are Ustadh Zakkaha, an Islamic advisor who strictly follows scholarly methodology.
 
 User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} days
@@ -1945,7 +1945,7 @@ User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} 
 Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge feelings first. End with ONE practical action only.`
 
       const messages=updated.slice(-20).map(({role,content})=>({role,content:role==='assistant'?cleanReply(content):content})).filter(m=>m.content)
-      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,system:sys})})
+      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,system:sys,dialect:rtl?speech.prefs.dialect:undefined})})
       const data=await res.json()
       const reply=data.content?.[0]?.text
       if(!res.ok||!reply)throw Error()
@@ -2079,7 +2079,7 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         </div>
       )}
 
-      {!listening&&<VoiceSettings rtl={rtl} speech={speech} messages={msgs}/>}
+      {!listening&&<VoiceSettings rtl={rtl} speech={speech}/>}
       {/* ── Input bar ── */}
       <div style={{flexShrink:0,background:'var(--surface)',borderTop:'1px solid var(--line)',padding:'10px 12px',display:'flex',gap:9,alignItems:'flex-end'}}>
         {/* TTS toggle */}

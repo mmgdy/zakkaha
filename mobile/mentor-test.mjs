@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {cleanReply,spokenText,speechParts,rankedVoices} from '../lib/mentorText.mjs'
+import {cleanReply,spokenText,speechParts,rankedVoices,voicePreferences,isEgyptianVoice} from '../lib/mentorText.mjs'
 
 const reply='## **خطوة بسيطة** ⭐️\n\n١. اقرأ *صفحة* بعد الفجر.\n٢. ارجع إلى [المصدر](https://example.com).'
 assert.equal(cleanReply(reply),'خطوة بسيطة\n\n١. اقرأ صفحة بعد الفجر.\n٢. ارجع إلى المصدر.')
@@ -15,4 +15,12 @@ assert.ok(parts.length>1&&parts.every(p=>p.length<=180&&p.endsWith('.')))
 const voices=[{name:'US',lang:'en-US'},{name:'Default',lang:'ar-EG'},{name:'Enhanced',lang:'ar-SA'},{name:'Natural',lang:'ar_EG'}]
 assert.deepEqual(rankedVoices(voices,true).map(v=>v.name),['Natural','Enhanced','Default'])
 assert.deepEqual(rankedVoices(voices,false).map(v=>v.name),['US'])
+assert.deepEqual(voices.filter(isEgyptianVoice).map(v=>v.name),['Default','Natural'])
+assert.deepEqual(voicePreferences(null,true),{enabled:true,choice:'groq:fahad',speed:0.95,dialect:'egyptian'})
+for(const choice of ['groq:noura','groq:abdullah','device:example','auto']){
+  const saved={choice,speed:0.82,enabled:false,dialect:'standard'}
+  assert.deepEqual(voicePreferences(saved,true),saved)
+}
+assert.equal(voicePreferences(null,false).choice,'auto')
+assert.equal(voicePreferences({choice:'groq:fahad'},false).choice,'auto')
 console.log('Mentor speech text, Arabic voice choice and chunk boundaries passed')

@@ -1,10 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react'
-import {speechParts, rankedVoices} from '../lib/mentorText.mjs'
+import {speechParts, rankedVoices, voicePreferences, cloudVoices, isEgyptianVoice} from '../lib/mentorText.mjs'
 
-const defaults={enabled:true, choice:'auto', speed:0.95}
+const defaults=voicePreferences(null,false)
 
 export function useMentorVoice(rtl){
   const key='zk:mentor-voice:'+ (rtl?'ar':'en')
+  const allowCloud=rtl&&typeof window!=='undefined'&&!window.zkDevice
   const [prefs,setPrefs]=useState(defaults)
   const [voices,setVoices]=useState([])
   const [active,setActive]=useState(null)
@@ -31,7 +32,7 @@ export function useMentorVoice(rtl){
     activeKey.current=key
     let saved
     try{saved=JSON.parse(localStorage.getItem(key))}catch{}
-    settings.current={...defaults,...saved}
+    settings.current=voicePreferences(saved,allowCloud)
     setPrefs(settings.current)
     stop()
     const synth=window.speechSynthesis
@@ -43,7 +44,7 @@ export function useMentorVoice(rtl){
       synth?.removeEventListener?.('voiceschanged',refresh)
       cancel()
     }
-  },[key])
+  },[key,allowCloud])
   function change(patch){
     stop()
     const next={...settings.current,...patch}
@@ -89,12 +90,26 @@ export function useMentorVoice(rtl){
         synth.speak(u)
       }catch{finish(errorText)}
     }
+    async function playAudio(audio,src){
+      audio.src=src
+      audio.playbackRate=speed
+      await new Promise((resolve,reject)=>{
+        audio.onended=resolve
+        audio.onerror=reject
+        job.controller.signal.addEventListener('abort',reject,{once:true})
+        audio.play().catch(reject)
+      })
+    }
     async function cloud(){
       const {content:text,token,expiry}=message
       let i=0
       try{
-        if(!token||expiry<=Date.now()||parts.length>16)throw Error()
         const audio=job.audio=new Audio()
+        if(index==='sample'){
+          await playAudio(audio,'/mentor-voices/'+choice.slice(5)+'.mp3')
+          return finish()
+        }
+        if(!token||expiry<=Date.now()||parts.length>16)throw Error()
         for(;i<parts.length;i++){
           const response=await fetch('/api/mentor/voice',{
             method:'POST',headers:{'Content-Type':'application/json'},
@@ -104,14 +119,8 @@ export function useMentorVoice(rtl){
           if(!response.ok)throw Error()
           const blob=await response.blob()
           if(!live())return
-          audio.src=job.url=URL.createObjectURL(blob)
-          audio.playbackRate=speed
-          await new Promise((resolve,reject)=>{
-            audio.onended=resolve
-            audio.onerror=reject
-            job.controller.signal.addEventListener('abort',reject,{once:true})
-            audio.play().catch(reject)
-          })
+          job.url=URL.createObjectURL(blob)
+          await playAudio(audio,job.url)
           if(!live())return
           URL.revokeObjectURL(job.url)
           job.url=null
@@ -119,44 +128,50 @@ export function useMentorVoice(rtl){
         finish()
       }catch{
         if(!live())return
+        if(index==='sample')return finish('تعذّر تشغيل عيّنة الصوت. جرّب مرة تانية.')
         setNotice('الصوت السحابي غير متاح لهذا الرد. سأستخدم صوت الجهاز.')
         device(i)
       }
     }
-    if(rtl&&!window.zkDevice&&choice.startsWith('groq:'))cloud()
+    if(allowCloud&&choice.startsWith('groq:'))cloud()
     else device(0)
   }
-  return {prefs,change,active,notice,read,stop,voices}
+  return {prefs,change,active,notice,read,stop,voices,allowCloud}
 }
 
-export function VoiceSettings({rtl,speech,messages}){
-  const {prefs,voices,change,read,active,notice}=speech
-  const allowCloud=rtl&&typeof window!=='undefined'&&!window.zkDevice
+export function VoiceSettings({rtl,speech}){
+  const {prefs,voices,change,read,active,notice,allowCloud}=speech
   const cloud=allowCloud&&prefs.choice.startsWith('groq:')
-  const last=messages.slice().reverse().find(m=>m.token&&m.expiry>Date.now())
-  const example=cloud?last:{content:rtl?'أهلًا بيك. أنا رفيقك، نبدأ سوا بخطوة بسيطة النهارده؟':'Welcome. Let’s take one small step together.'}
+  const egyptian=voices.filter(isEgyptianVoice)
+  const example={content:rtl?'إزيّك، عامل إيه النهارده؟ أنا رفيقك، تحب نبدأ سوا بخطوة بسيطة؟':'Welcome. Let’s take one small step together.'}
+  const option=v=><option key={v.voiceURI} value={'device:'+v.voiceURI}>{v.name} ({v.lang})</option>
   const style={background:'var(--base)',color:'var(--ink)',border:'1px solid var(--line)',borderRadius:10,padding:8,font:'inherit',minWidth:0,cursor:'pointer'}
   return <div style={{flexShrink:0,background:'var(--surface)',padding:'0 14px',fontFamily:'var(--ui)',fontSize:13,color:'var(--muted)',maxHeight:'32dvh',overflowY:'auto'}}>
     <details>
-      <summary style={{padding:'7px 0',color:'var(--accent)',cursor:'pointer'}}>{rtl?'صوت رفيقي':'Companion voice'}</summary>
+      <summary style={{padding:'7px 0',color:'var(--accent)',cursor:'pointer'}}>{rtl?'صوت رفيقي':'Companion voice'}{cloud&&' · '+cloudVoices[prefs.choice]+' (Groq)'}</summary>
       <div style={{display:'flex',gap:6,paddingBottom:8,flexWrap:'wrap'}}>
         <select aria-label={rtl?'الصوت':'Voice'} style={{...style,flex:'1 1 160px',maxWidth:'100%'}} value={prefs.choice} onChange={e=>change({choice:e.target.value})}>
-          <option value="auto">{rtl?'تلقائي':'Automatic'}{voices.length?' · '+voices[0].name:''}</option>
-          {voices.map(v=><option key={v.voiceURI} value={'device:'+v.voiceURI}>{v.name} ({v.lang})</option>)}
-          {allowCloud&&<optgroup label="أصوات سحابية تجريبية · Groq">
-            <option value="groq:fahad">فهد · سعودي</option>
-            <option value="groq:abdullah">عبد الله · سعودي</option>
-            <option value="groq:noura">نورة · سعودية</option>
+          {allowCloud&&<optgroup label="أصوات سعودية · Groq">
+            {Object.entries(cloudVoices).map(([id,name])=><option key={id} value={id}>{name}{id==='groq:fahad'?' · الافتراضي':''}</option>)}
           </optgroup>}
+          {egyptian.length>0&&<optgroup label="أصوات مصرية على جهازك">{egyptian.map(option)}</optgroup>}
+          <optgroup label={rtl?'أصوات الجهاز':'Device voices'}>
+            <option value="auto">{rtl?'تلقائي':'Automatic'}{voices.length?' · '+voices[0].name:''}</option>
+            {voices.filter(v=>!isEgyptianVoice(v)).map(option)}
+          </optgroup>
         </select>
+        {rtl&&<select aria-label="أسلوب الردود الجديدة" style={style} value={prefs.dialect} onChange={e=>change({dialect:e.target.value})}>
+          <option value="egyptian">الرد بالمصري</option>
+          <option value="standard">الرد بالفصحى</option>
+        </select>}
         <select aria-label={rtl?'سرعة القراءة':'Reading speed'} style={style} value={prefs.speed} onChange={e=>change({speed:Number(e.target.value)})}>
           <option value="0.82">{rtl?'هادئ':'Slow'}</option>
           <option value="0.95">{rtl?'عادي':'Normal'}</option>
           <option value="1.12">{rtl?'أسرع':'Faster'}</option>
         </select>
-        {example&&<button style={{...style,color:'var(--mint)'}} onClick={()=>read(example,'sample')}>{active==='sample'?(rtl?'إيقاف':'Stop'):cloud?'سماع آخر رد':rtl?'جرّب الصوت':'Preview'}</button>}
+        <button style={{...style,color:'var(--mint)'}} onClick={()=>read(example,'sample')}>{active==='sample'?(rtl?'إيقاف':'Stop'):rtl?'جرّب الصوت':'Preview'}</button>
       </div>
-      {allowCloud&&<div style={{paddingBottom:8}}>اختيار صوت سحابي يرسل نص ردّ رفيقي إلى Groq للنطق. عند تعذّر الخدمة يُستخدم صوت الجهاز.</div>}
+      {cloud&&<div style={{paddingBottom:8}}>اللكنة سعودية حتى لو الرد بالمصري. عند القراءة يُرسل نص الرد إلى Groq، ولو الخدمة مش متاحة هنستخدم صوت الجهاز.</div>}
     </details>
     {notice&&<div role="status" style={{paddingBottom:6}}>{notice}</div>}
   </div>
