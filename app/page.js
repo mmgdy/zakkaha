@@ -1,4 +1,6 @@
 'use client'
+import {useMentorVoice,VoiceSettings} from './useMentorVoice'
+import {cleanReply} from '../lib/mentorText.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
 import Taraweeh from './Taraweeh'
@@ -1871,10 +1873,13 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
 
   // ── Voice input (STT) ────────────────────────────────────────────────────
   const [listening,  setListening]  = useState(false)
-  const [ttsOn,      setTtsOn]      = useState(true)   // auto-read AI replies
+  const speech=useMentorVoice(rtl)
+  const ttsOn=speech.prefs.enabled
   const recognizerRef = useRef(null)
+  useEffect(()=>()=>recognizerRef.current?.abort(),[])
 
   function startListening() {
+    speech.stop()
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SR) { showNotif(rtl ? '⚠ المتصفح لا يدعم التعرف على الصوت' : '⚠ Browser does not support voice input'); return }
     const rec = new SR()
@@ -1897,22 +1902,6 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
     setListening(false)
   }
 
-  function speak(text) {
-    if (!ttsOn || !window.speechSynthesis) return
-    window.speechSynthesis.cancel()
-    const utt = new SpeechSynthesisUtterance(text)
-    utt.lang  = rtl ? 'ar-SA' : 'en-US'
-    utt.rate  = 0.92
-    utt.pitch = 1.0
-    // prefer an Arabic voice if available
-    if (rtl) {
-      const voices = window.speechSynthesis.getVoices()
-      const arVoice = voices.find(v => v.lang.startsWith('ar'))
-      if (arVoice) utt.voice = arVoice
-    }
-    window.speechSynthesis.speak(utt)
-  }
-
   useEffect(()=>{ endRef.current?.scrollIntoView({behavior:'smooth'}) },[msgs])
 
   const failed=m=>m?.role==='assistant'&&(m.failed||/^⚠️ (Mentor unavailable|Server error|All AI providers|No AI key|Empty response)/.test(m.content))
@@ -1920,25 +1909,27 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
     if(loading)return
     const txt=retry?msgs.at(-2)?.content:input.trim()
     if(!txt)return
+    speech.stop()
+    if(listening)stopListening()
     if(!retry)setInput('')
     const history=(retry?msgs.slice(0,-2):msgs).filter(m=>!failed(m))
     const updated=[...history,{role:'user',content:txt}]
     setMsgs(updated); setLoading(true)
     try {
       const sys=rtl
-        ?`أنت الأستاذ زكّاها، مستشار إسلامي يلتزم المنهج العلمي الصارم.
+        ?`أنت «رفيقي»، مساعد ذكي في تطبيق زكّاها. لو المستخدم بيكتب بالمصري، ردّ عليه بالمصري الطبيعي من غير تكلّف. وإلا استخدم فصحى سهلة. لا تخلط بين اللهجتين في الرد الواحد.
 
 المستخدم: ${user.name} | التركيز: ${fa.arabic} | الاستمرارية: ${user.streak} يوماً
 
 🔴 قواعد مطلقة لا استثناء:
 ١. لا تذكر حديثاً أو دعاءً إلا من: القرآن الكريم، أو الكتب الستة (البخاري، مسلم، أبو داود، الترمذي، النسائي، ابن ماجه)، أو ما صحّحه الألباني أو ابن باز أو ابن عثيمين.
-٢. كل نص شرعي يجب أن يُذكر مصدره مباشرة بعده بين قوسين، مثال: (رواه البخاري برقم ٦٣١١) أو (سورة البقرة: ٢٨٦).
+٢. اذكر مصدر كل حديث مع رقمه إذا كنت متأكدًا. للآيات اكتب فقط رمزًا مثل [[2:286]] وسيدرج التطبيق نص الآية ومرجعها من المصحف. لا تكتب نص الآية بنفسك.
 ٣. الأدعية: لا تذكر إلا الأدعية الواردة في القرآن أو السنة الصحيحة مع مصدرها. إن لم تجد دعاءً موثقاً، قل صراحةً: "لا أعرف دعاءً مأثوراً خاصاً بهذا الموضوع، لكن يمكنك الدعاء بقلبك ولسانك فالدعاء المأثور غير مشترط في كل الأحوال."
 ٤. إن لم تتذكر المصدر الدقيق، لا تذكر النص مطلقاً. قل: "لا أستطيع التحقق من هذا المصدر الآن."
 ٥. للفتاوى: استند لـ islamqa.info أو اللجنة الدائمة للبحوث العلمية، واذكر ذلك صراحةً.
 ٦. لا تخترع أدعية أو صيغ ذكر ولو بنية حسنة.
 
-أسلوبك: دافئ، عملي، اعترف بالمشاعر أولاً، خطوة عملية واحدة في الختام.`
+أجب مباشرةً في فقرتين قصيرتين تصلحان للقراءة بصوت عالٍ. استخدم جملًا واضحة وعلامات ترقيم عربية، بلا نجوم أو عناوين أو قوائم أو رموز. تجنب تكرار اسم السائل والتحيات. تفهّم مشاعره إن عبّر عنها، واقترح خطوة واحدة مناسبة عند طلب النصيحة.`
         :`You are Ustadh Zakkaha, an Islamic advisor who strictly follows scholarly methodology.
 
 User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} days
@@ -1953,13 +1944,15 @@ User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} 
 
 Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge feelings first. End with ONE practical action only.`
 
-      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:updated.slice(-20),system:sys})})
+      const messages=updated.slice(-20).map(({role,content})=>({role,content:role==='assistant'?cleanReply(content):content})).filter(m=>m.content)
+      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,system:sys})})
       const data=await res.json()
       const reply=data.content?.[0]?.text
       if(!res.ok||!reply)throw Error()
-      setMsgs(p=>[...p,{role:'assistant',content:reply}])
+      const message={role:'assistant',content:reply,token:data.token,expiry:data.expiry}
+      setMsgs(p=>[...p,message])
       setMentorCount(p=>p+1)
-      speak(reply)
+      speech.read(message,updated.length,true)
     } catch(e) {
       setMsgs(p=>[...p,{role:'assistant',failed:true,content:'unavailable'}])
     }
@@ -2017,7 +2010,7 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         {msgs.length===0&&(
           <div style={{textAlign:'center',padding:'28px 14px'}}>
             <div style={{fontSize:36,marginBottom:12}}>🌿</div>
-            <div style={{color:'var(--ink)',fontSize:16,marginBottom:6}}>{t(lang,'m_greeting')}, {user.name}</div>
+            <div style={{color:'var(--ink)',fontSize:16,marginBottom:6}}>{t(lang,'m_greeting')}{user.name&&(rtl?' يا ':', ')}{user.name}</div>
             <div style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.7,marginBottom:20}}>{t(lang,'m_intro')}</div>
             {starters.map(q=>(
               <button key={q} onClick={()=>setInput(q)} style={{display:'block',width:'100%',background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.14)',borderRadius:8,padding:'11px 14px',color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',marginBottom:8,textAlign:rtl?'right':'left',lineHeight:1.5,transition:'all .2s'}}>
@@ -2029,7 +2022,7 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         {msgs.map((m,i)=>(
           <div key={i} style={{
             maxWidth:'86%',padding:'12px 15px',fontSize:14,lineHeight:1.8,
-            fontFamily:m.role==='assistant'?'Georgia,serif':'system-ui',
+            fontFamily:'var(--ui)',overflowWrap:'anywhere',
             alignSelf:m.role==='user'?'flex-end':'flex-start',
             background:m.role==='user'?'rgba(var(--tint),.1)':'var(--surface)',
             border:`1px solid ${m.role==='user'?'rgba(var(--tint),.2)':'var(--line)'}`,
@@ -2039,7 +2032,13 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
           }}>{failed(m)?<>
             {rtl?'تعذّر الاتصال برفيقي. رسالتك محفوظة هنا.':'Could not reach your companion. Your message is still here.'}
             {i===msgs.length-1&&msgs[i-1]?.role==='user'&&<button disabled={loading} onClick={()=>send(true)} style={{display:'block',background:'transparent',color:'var(--accent)',padding:8,border:0,cursor:'pointer'}}>{rtl?'إعادة المحاولة':'Retry'}</button>}
-          </>:m.content}</div>
+          </>:m.role==='assistant'?<>
+            <div dir="auto">{cleanReply(m.content)}</div>
+            <button disabled={listening} aria-pressed={speech.active===i} onClick={()=>speech.read(m,i)}
+              style={{display:'block',background:'transparent',color:'var(--mint)',padding:'8px 0 0',border:0,fontFamily:'inherit',cursor:'pointer'}}>
+              {speech.active===i?(rtl?'■ إيقاف القراءة':'■ Stop'):(rtl?'▶ استمع للرد':'▶ Listen')}
+            </button>
+          </>:<div dir="auto">{m.content}</div>}</div>
         ))}
         {loading&&(
           <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'16px 16px 16px 4px',padding:'14px 16px',maxWidth:'55%',alignSelf:'flex-start',display:'flex',gap:6}}>
@@ -2070,7 +2069,7 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
                 {h.grade&&<span style={{color:'var(--mint)',fontSize:10,fontFamily:'var(--ui)',background:'rgba(45,155,111,.1)',padding:'1px 6px',borderRadius:4}}>{h.grade}</span>}
                 {h.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{h.source}</span>}
               </div>
-              <div style={{color:'var(--accent)',fontSize:9,fontFamily:'var(--ui)',marginTop:4}}>{rtl?'اضغط لاستشارة المرشد ←':'Tap to ask mentor →'}</div>
+              <div style={{color:'var(--accent)',fontSize:9,fontFamily:'var(--ui)',marginTop:4}}>{rtl?'اسأل رفيقي عن الحديث ←':'Tap to ask mentor →'}</div>
             </button>
           ))}
           <button onClick={()=>{setHadithRes(null);setHadithQ('')}}
@@ -2080,11 +2079,13 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
         </div>
       )}
 
+      {!listening&&<VoiceSettings rtl={rtl} speech={speech} messages={msgs}/>}
       {/* ── Input bar ── */}
       <div style={{flexShrink:0,background:'var(--surface)',borderTop:'1px solid var(--line)',padding:'10px 12px',display:'flex',gap:9,alignItems:'flex-end'}}>
         {/* TTS toggle */}
-        <button onClick={()=>{ setTtsOn(p=>!p); if(window.speechSynthesis) window.speechSynthesis.cancel() }}
-          title={rtl?'تشغيل/إيقاف الصوت':'Toggle voice output'}
+        <button onClick={()=>speech.change({enabled:!ttsOn})} aria-pressed={ttsOn}
+          aria-label={rtl?'قراءة الردود تلقائيًا':'Read replies automatically'}
+          title={rtl?'قراءة الردود تلقائيًا':'Read replies automatically'}
           style={{width:38,height:38,borderRadius:'50%',border:`1px solid ${ttsOn?'rgba(45,155,111,.4)':'var(--line)'}`,background:ttsOn?'rgba(45,155,111,.12)':'transparent',color:ttsOn?'var(--mint)':'var(--muted)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:15,transition:'all .2s'}}>
           {ttsOn ? '🔊' : '🔇'}
         </button>
