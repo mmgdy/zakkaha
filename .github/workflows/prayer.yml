@@ -2,7 +2,7 @@ name: Zakkaha mobile builds
 on:
   workflow_dispatch:
   push:
-    branches: [mobile/prayer-alerts, mobile/ios-check, mobile/unified]
+    branches: [mobile/prayer-alerts, mobile/ios-check, mobile/unified, mobile/android-release]
     paths: ['mobile/**','app/**','lib/**','public/**','package*.json','.github/workflows/prayer.yml']
 permissions:
   contents: read
@@ -20,13 +20,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.11.1'}
       - run: npm ci --ignore-scripts --no-audit && node mobile/test.mjs && node mobile/bundle.mjs && bash mobile/audio.sh
-      - run: gradle -p mobile/android assembleDebug
+      - if: github.ref_name != 'mobile/android-release'
+        run: gradle -p mobile/android assembleDebug
+      - if: github.ref_name == 'mobile/android-release'
+        run: |
+          gradle -p mobile/android assembleRelease
+          mkdir -p mobile/out/release
+          cp mobile/android/build/outputs/apk/release/*-unsigned.apk mobile/out/release/Zakkaha-unsigned.apk
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" mobile/out/release/
+      - if: github.ref_name == 'mobile/android-release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zakkaha-for-local-signing
+          path: mobile/out/release/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: github.ref_name != 'mobile/android-release'
         with:
           name: Zakkaha-Android
           path: mobile/android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   iphone:
+    if: github.ref_name != 'mobile/android-release'
     runs-on: macos-latest
     timeout-minutes: 15
     steps:

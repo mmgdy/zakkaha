@@ -3,7 +3,7 @@
 
 const CACHE_VERSION  = 'zakkaha-v6'
 const QURAN_CACHE    = 'zakkaha-quran-v2'
-const STATIC_CACHE   = 'zakkaha-static-v6'
+const STATIC_CACHE   = 'zakkaha-static-v7'
 
 // Static assets to cache on install
 const STATIC_ASSETS = ['/', '/manifest.json']
@@ -71,7 +71,7 @@ self.addEventListener('fetch', e => {
 
 // ── PUSH NOTIFICATIONS ────────────────────────────────────────────────────────
 self.addEventListener('push', e => {
-  let data = { title: 'زكّاها', body: 'رسالة من زكّاها', icon: '/icons/icon-192.png', tag: 'zakkaha' }
+  let data = { title: 'زكّاها', body: 'رسالة من زكّاها', icon: '/icons/zakkaha-192.png', tag: 'zakkaha' }
   try { if (e.data) data = { ...data, ...e.data.json() } } catch {}
   e.waitUntil(
     Promise.all([
@@ -81,8 +81,8 @@ self.addEventListener('push', e => {
       }).catch(()=>{}),
       self.registration.showNotification(data.title, {
       body:    data.body,
-      icon:    data.icon || '/icons/icon-192.png',
-      badge:   '/icons/icon-192.png',
+      icon:    data.icon || '/icons/zakkaha-192.png',
+      badge:   '/icons/zakkaha-192.png',
       tag:     data.tag || 'zakkaha',
       vibrate: [200, 100, 200],
       data:    { url: data.url || '/' },
@@ -123,8 +123,8 @@ self.addEventListener('message', e => {
     e.waitUntil(
       self.registration.showNotification(title || 'زكّاها', {
         body:    body || '',
-        icon:    icon || '/icons/icon-192.png',
-        badge:   '/icons/icon-192.png',
+        icon:    icon || '/icons/zakkaha-192.png',
+        badge:   '/icons/zakkaha-192.png',
         tag:     tag  || 'zakkaha',
         vibrate: [200, 100, 200],
         data:    { url: url || '/' },
@@ -139,7 +139,7 @@ self.addEventListener('message', e => {
     const n = e.data.notification || {}
     e.waitUntil(
       self.registration.showNotification(n.title || 'زكّاها', {
-        body: n.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+        body: n.body || '', icon: '/icons/zakkaha-192.png', badge: '/icons/zakkaha-192.png',
         tag: n.tag || 'zakkaha', vibrate: [200,100,200], data: { url: n.url || '/' },
         silent: false, renotify: true,
       })

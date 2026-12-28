@@ -14,5 +14,5 @@ if [ "$(uname)" = Darwin ]; then
   mkdir -p "$icons"
   echo '{"info":{"author":"xcode","version":1}}' > mobile/ios/App/Assets.xcassets/Contents.json
   echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$icons/Contents.json"
-  ffmpeg -loglevel error -y -i public/icons/icon-512.png -vf scale=1024:1024,format=rgb24 -frames:v 1 "$icons/AppIcon.png"
+  ffmpeg -loglevel error -y -i public/icons/zakkaha-512.png -vf scale=1024:1024,format=rgb24 -frames:v 1 "$icons/AppIcon.png"
 fi

@@ -6,6 +6,9 @@ import android.content.pm.PackageManager;
 import android.hardware.*;
 import android.location.*;
 import android.os.*;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.speech.*;
 import android.view.Surface;
 import android.webkit.WebView;
@@ -20,6 +23,8 @@ final class Companion implements SensorEventListener, LocationListener {
   final Handler handler=new Handler(Looper.getMainLooper());
   Location fix;
   SpeechRecognizer voice;
+  volatile int clipId;
+  volatile boolean finishClip;
   long lastTick;
   boolean running, micPending, compassPending;
   final Runnable endSession=()->finishSpeech("done");
@@ -52,10 +57,19 @@ final class Companion implements SensorEventListener, LocationListener {
         }else startSpeech();
         return true;
       case "listenStop": stopSpeech();return true;
+      case "clipCancel": clipId=0;return true;
+      case "clipFinish": finishClip=true;return true;
       default:return false;
     }
   }
   boolean permission(int code){
+    if(code==13){
+      if(clipId!=0){
+        if(permitted(Manifest.permission.RECORD_AUDIO))record(clipId);
+        else deliver(clipId,"","denied");
+      }
+      return true;
+    }
     if(code==11){
       if(compassPending){
         compassPending=false;
@@ -177,7 +191,41 @@ final class Companion implements SensorEventListener, LocationListener {
       handler.postDelayed(endSession,45000);
     }catch(RuntimeException e){finishSpeech("unavailable");}
   }
+  void beginClip(int id){
+    stopSpeech();
+    clipId=id;finishClip=false;
+    if(permitted(Manifest.permission.RECORD_AUDIO))record(id);
+    else app.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},13);
+  }
+  void deliver(int id,String pcm,String error){
+    if(clipId!=id)return;
+    clipId=0;
+    js("zkClip",id+","+JSONObject.quote(pcm)+","+JSONObject.quote(error));
+  }
+  void record(int id){
+    new Thread(()->{
+      AudioRecord recorder=null;
+      try{
+        int channel=AudioFormat.CHANNEL_IN_MONO,format=AudioFormat.ENCODING_PCM_16BIT;
+        int size=AudioRecord.getMinBufferSize(16000,channel,format);
+        recorder=new AudioRecord(MediaRecorder.AudioSource.MIC,16000,channel,format,Math.max(8192,size*2));
+        recorder.startRecording();
+        if(recorder.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IllegalStateException();
+        byte[] pcm=new byte[480000];int n=0;
+        while(clipId==id&&!finishClip&&n<pcm.length){
+          int read=recorder.read(pcm,n,Math.min(3200,pcm.length-n));
+          if(read<=0)throw new IllegalStateException();
+          n+=read;
+        }
+        if(clipId!=id)return;
+        String data=android.util.Base64.encodeToString(pcm,0,n,android.util.Base64.NO_WRAP);
+        handler.post(()->deliver(id,data,data.length()<85336?"short":""));
+      }catch(Exception ex){handler.post(()->deliver(id,"","mic"));}
+      finally{if(recorder!=null)recorder.release();}
+    },"recitation").start();
+  }
   void pause(){
+    if(clipId!=0&&permitted(Manifest.permission.RECORD_AUDIO))deliver(clipId,"","mic");
     if(running)stopCompass();
     if(voice!=null)finishSpeech("done");
   }

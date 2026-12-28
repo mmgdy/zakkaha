@@ -5,7 +5,7 @@ const defaults=voicePreferences(null,false)
 
 export function useMentorVoice(rtl){
   const key='zk:mentor-voice:'+ (rtl?'ar':'en')
-  const allowCloud=rtl&&typeof window!=='undefined'&&!window.zkDevice
+  const allowCloud=rtl&&typeof window!=='undefined'&&!window.zkDevice?.ios
   const [prefs,setPrefs]=useState(defaults)
   const [voices,setVoices]=useState([])
   const [active,setActive]=useState(null)
@@ -104,7 +104,8 @@ export function useMentorVoice(rtl){
       const {content:text,token,expiry}=message
       const voice=choice==='masri'?'masri':choice.slice(5)
       async function post(path,data){
-        const response=await fetch(path,{
+        const api=window.zkDevice?.api||fetch
+        const response=await api(path,{
           method:'POST',headers:{'Content-Type':'application/json'},
           signal:job.controller.signal,body:JSON.stringify(data)
         })
@@ -115,7 +116,7 @@ export function useMentorVoice(rtl){
       try{
         const audio=job.audio=new Audio()
         if(index==='sample'){
-          await playAudio(audio,'/mentor-voices/'+voice+'.mp3')
+          await playAudio(audio,(window.zkDevice?'./':'/mentor-voices/')+voice+'.mp3')
           return finish()
         }
         if(!token||expiry<=Date.now()||parts.length>16)throw Error()

@@ -20,11 +20,18 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class Main extends Activity {
+  static java.lang.ref.WeakReference<Main> current=new java.lang.ref.WeakReference<>(null);
+  static boolean adhanActive;
+  static void alarmState(boolean active){
+    adhanActive=active;
+    Main main=current.get();
+    if(main!=null&&!main.isDestroyed())main.web.evaluateJavascript("window.zkAlarm?.("+active+")",null);
+  }
   WebView web;
   Companion companion;
   final ExecutorService apiPool=Executors.newFixedThreadPool(3);
   void request(int id,String path,String payload){
-    if(!path.matches("/api/(hadith|dorar-videos|tafsir|verse-times|mentor|payment|notify)([?][^#]*)?"))return;
+    if(!path.matches("/api/(recognize|hadith|dorar-videos|tafsir|verse-times|mentor|mentor/voice|masri|payment|notify)([?][^#]*)?"))return;
     apiPool.execute(()->{
       int code=0;
       String result="{}";
@@ -42,7 +49,16 @@ public class Main extends Activity {
         }
         code=http.getResponseCode();
         InputStream stream=code>=400?http.getErrorStream():http.getInputStream();
-        if(stream!=null){
+        if(stream!=null&&code==200&&http.getContentType()!=null&&http.getContentType().startsWith("audio/")){
+          try(InputStream in=stream;ByteArrayOutputStream wav=new ByteArrayOutputStream()){
+            byte[] buf=new byte[16384];int count;
+            while((count=in.read(buf))!=-1){
+              wav.write(buf,0,count);
+              if(wav.size()>3000000)throw new IOException("Audio too long");
+            }
+            result="wav:"+android.util.Base64.encodeToString(wav.toByteArray(),android.util.Base64.NO_WRAP);
+          }
+        }else if(stream!=null){
           try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){
             StringBuilder data=new StringBuilder();
             char[] buf=new char[8192];int count;
@@ -94,6 +110,7 @@ public class Main extends Activity {
   @Override public void onCreate(Bundle b){
     super.onCreate(b);
     web=new WebView(this);
+    current=new java.lang.ref.WeakReference<>(this);
     companion=new Companion(this,web);
     web.setOnApplyWindowInsetsListener((v,insets)->{
       v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;
@@ -119,6 +136,9 @@ public class Main extends Activity {
   }
   void handle(JSONObject data) throws Exception {
     String type=data.getString("type");
+    if(type.equals("alarmStatus")){alarmState(adhanActive);return;}
+    if(type.equals("stopAlarm")){stopService(new Intent(this,Player.class));return;}
+    if(type.equals("clipStart")){companion.beginClip(data.getInt("id"));return;}
     if(companion.handle(type))return;
     if(type.equals("api")){
       request(data.getInt("id"),data.getString("path"),data.optString("body"));return;
@@ -177,6 +197,7 @@ public class Main extends Activity {
   void retry(){JSONObject d=deferred;deferred=null;if(d!=null)send(d.toString());}
   @Override protected void onResume(){
     super.onResume();
+    alarmState(adhanActive);
     if(deferred!=null && exact(this))retry();
     else if(deferred==null)web.evaluateJavascript("window.refreshPlan?.()",null);
   }
@@ -214,8 +235,11 @@ public class Main extends Activity {
       .setContentTitle(title).setContentText("زكّاها").setCategory(Notification.CATEGORY_ALARM)
       .setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(!audio)
       .setContentIntent(PendingIntent.getActivity(c,0,new Intent(c,Main.class),FLAGS));
-    if(audio)b.addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"إيقاف",
-      PendingIntent.getService(c,3,new Intent(c,Player.class).setAction("stop"),FLAGS)).build());
+    if(audio){
+      PendingIntent silence=PendingIntent.getService(c,3,new Intent(c,Player.class).setAction("stop"),FLAGS);
+      b.setContentText("اضغط إيقاف لكتم الصوت الحالي").setDeleteIntent(silence)
+       .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"إيقاف الصوت",silence).build());
+    }
     return b.build();
   }
   public static class Player extends Service {
@@ -225,13 +249,14 @@ public class Main extends Activity {
     AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
     public IBinder onBind(Intent i){return null;}
     public int onStartCommand(Intent intent,int flags,int id){
-      if("stop".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
+      if("stop".equals(intent.getAction())){clear();stopSelf();return START_NOT_STICKY;}
       int sound=intent.getIntExtra("sound",0);
       if(mp!=null||tts!=null){
         if(sound==4)return START_NOT_STICKY;
         clear();
       }
       startForeground(11,notice(this,intent.getStringExtra("title"),true));
+      alarmState(sound!=4);
       timer.postDelayed(()->stopSelf(),420000);
       if(sound==4){
         tts=new TextToSpeech(this,status->timer.post(()->{
@@ -260,6 +285,7 @@ public class Main extends Activity {
       getSystemService(NotificationManager.class).notify(12,notice(this,"تذكير زكّاها",false));stopSelf();
     }
     void clear(){
+      alarmState(false);
       timer.removeCallbacksAndMessages(null);
       if(mp!=null){mp.release();mp=null;}
       if(tts!=null){tts.shutdown();tts=null;}

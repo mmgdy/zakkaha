@@ -130,7 +130,7 @@ const PWA = {
       ])
       if (reg?.showNotification) {
         await reg.showNotification(title, {
-          body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+          body, icon: '/icons/zakkaha-192.png', badge: '/icons/zakkaha-192.png',
           tag: tag || 'zakkaha', vibrate: [200,100,200],
           data: { url: url || '/' }, requireInteraction: false,
           silent: false, renotify: true,
@@ -139,7 +139,7 @@ const PWA = {
       }
     } catch {}
     // Fallback: direct Notification API (desktop browsers)
-    try { new Notification(title, { body, icon:'/icons/icon-192.png', tag:tag||'zakkaha', silent:false, renotify:true }) } catch {}
+    try { new Notification(title, { body, icon:'/icons/zakkaha-192.png', tag:tag||'zakkaha', silent:false, renotify:true }) } catch {}
     return false
   },
   // Schedule a local notification — timers live in page thread
@@ -378,7 +378,7 @@ function Onboarding({lang,setLang,onComplete}) {
           </button>
         </div>
 
-        <div className="welcome-art"><b>زكّاها</b><span>ZAKKAHA</span></div>
+        <div className="welcome-art"><BrandMark size={50}/><b>زكّاها</b><span>ZAKKAHA</span></div>
         {/* Steps */}
         <div style={{display:'flex',justifyContent:'center',gap:8,padding:'6px 0'}}>
           {[0,1,2].map(i=><div key={i} style={{width:i===step?22:7,height:7,borderRadius:4,background:i<=step?'var(--accent)':'var(--line)',transition:'all .3s'}}/>)}
@@ -474,6 +474,9 @@ async function fetchDorar(keyword, limit = 10) {
   })
 }
 
+function BrandMark({size=56}){
+  return <img alt="" src={mobileDevice()?'./zakkaha.png':'/icons/zakkaha-192.png'} width={size} height={size} style={{borderRadius:'28%',position:'relative'}}/>
+}
 function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
   const rtl=lang==='ar'
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
@@ -520,7 +523,8 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
   return (
     <div className="zk-page dashboard" dir={rtl?'rtl':'ltr'}>
       <header className="day-heading">
-        <div>
+        <BrandMark size={42}/>
+        <div style={{flex:1,minWidth:0}}>
           <p>{date}{hijriToday&&<span> · {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]}</span>}</p>
           <h1>{rtl?(morning?'صباح الخير، ':'مساء الخير، '):(morning?'Good morning, ':'Good evening, ')}{user.name}</h1>
         </div>
@@ -1103,8 +1107,15 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
   const activeVerse=Number(verse.active?.split(':')[1])||null
   const verseError=Number(verse.error?.split(':')[1])||null
   const stopVerse=verse.stop
+  useEffect(()=>{
+    if(activeVerse)ayahRefs.current[activeVerse]?.scrollIntoView({block:'nearest',behavior:'smooth'})
+  },[activeVerse])
   function playVerse(n){
-    audioRef.current?.pause()
+    const a=audioRef.current
+    if(a){
+      clearTimeout(a.retryTimer);a.retry=null;a.pause()
+      setBuffering(false);setAudioErr(false)
+    }
     verse.play(surah.n,n,repeatCount)
   }
   function startRecording(key){
@@ -1158,6 +1169,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
   }
 
   function togglePlay() {
+    if(activeVerse)return stopVerse()
     const a = audioRef.current
     if (!a) return
     if (playing) {
@@ -1325,7 +1337,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
                 {/* Play/Pause */}
                 <button onClick={togglePlay}
                   style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: playing ? 'rgba(var(--tint),.15)' : 'var(--accent)', color: playing ? 'var(--accent)' : 'var(--base)', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .2s', flexShrink: 0 }}>
-                  {buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
+                  {activeVerse?'■':buffering && !audioErr ? '⏳' : playing ? '⏸' : '▶'}
                 </button>
 
                 {/* Skip forward 10s */}
@@ -1391,6 +1403,10 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
             </label>
           )}
           {!loadText && ayahs.length>0 && <div style={{display:'flex',justifyContent:'center',gap:12,flexWrap:'wrap',color:'var(--accent)',marginBottom:18}}>
+            <label>{rtl?'عند الضغط ':'On tap '}<select value={Number(verse.continuous)} onChange={e=>verse.changeMode(e.target.value==='1')}>
+              <option value="1">{rtl?'لنهاية السورة':'To surah end'}</option>
+              <option value="0">{rtl?'آية واحدة':'One verse'}</option>
+            </select></label>
             <label>{rtl?'تكرار الآية ':'Verse repeats '}<select value={repeatCount} onChange={e=>{stopVerse();setRepeatCount(+e.target.value)}}>{[1,2,3,5,10].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
             {learnMode && <label>{rtl?'التفسير ':'Translation '}<select value={edition.startsWith(rtl?'ar.':'en.')?edition:rtl?'ar.jalalayn':'en.sahih'} onChange={e=>setEdition(e.target.value)}>
               {rtl?<><option value="ar.jalalayn">الجلالين</option><option value="ar.muyassar">الميسر</option></>:<><option value="en.sahih">Saheeh International</option><option value="en.asad">Muhammad Asad</option></>}
@@ -1403,6 +1419,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
             </div>
           )}
 
+          {activeVerse&&<button className="verse-stop" onClick={stopVerse}>{rtl?'■ إيقاف التلاوة · آية '+activeVerse:'■ Stop playback · verse '+activeVerse}</button>}
           {!loadText && mushaf && <MushafText {...{ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs}}
             saved={lastAyah[surah.n]} mark={n=>setLastAyah(p=>({...p,[surah.n]:n}))}/>}
           {!loadText && !mushaf && ayahs.map(a => (
@@ -2885,6 +2902,7 @@ export default function Page() {
   const {panel:prayerPanel,stopButton,upcoming}=usePrayerAlerts({rtl:lang==='ar',permission:notifPerm,request:requestNotifications,notify:PWA.showNotif,active:phase==='app'})
   if(!ready||phase==='loading') return (
     <div style={{background:'var(--base)',minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14}}>
+      <BrandMark size={86}/>
       <div style={{fontSize:48,color:'var(--accent)',letterSpacing:4,fontFamily:'Georgia,serif'}}>زكّاها</div>
       <div style={{color:'var(--muted)',fontSize:11,letterSpacing:4,fontFamily:'var(--ui)'}}>{t(lang,'loading')}</div>
       <div style={{width:40,height:2,background:'var(--accent)',borderRadius:1,animation:'pulse 1.5s ease-in-out infinite'}}/>
@@ -2965,6 +2983,7 @@ export default function Page() {
         <button className="theme" onClick={changeTheme} aria-label={rtl?"تغيير المظهر":"Switch theme"}>{light?"☾":"☼"}</button>
         <div style={{padding:'32px 20px 22px',borderBottom:'1px solid var(--line)',textAlign:'center',position:'relative',overflow:'hidden'}}>
           <GeomBg/>
+          <BrandMark/>
           <div style={{fontSize:36,color:'var(--accent)',letterSpacing:2,position:'relative'}}>زكّاها</div>
           <div style={{fontSize:9,letterSpacing:5,color:'var(--muted)',fontFamily:'var(--ui)',marginTop:3,position:'relative'}}>ZAKKAHA</div>
         </div>

@@ -7,6 +7,7 @@ import './companion.css'
 export const metadata = {
   title: 'زكّاها — Zakkaha',
   description: 'القرآن الكريم · الأذكار اليومية · ختمة القرآن · المرشد الروحاني',
+  icons: {icon:'/icons/zakkaha-192.png'},
   manifest: '/manifest.json',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'زكّاها' },
   formatDetection: { telephone: false },
@@ -35,7 +36,7 @@ export default function RootLayout({ children }) {
         <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
         {/* PWA */}
         <link rel="manifest" href="/manifest.json"/>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png"/>
+        <link rel="apple-touch-icon" href="/icons/zakkaha-192.png"/>
         <meta name="theme-color" content="#060e09"/>
         <meta name="apple-mobile-web-app-capable" content="yes"/>
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>

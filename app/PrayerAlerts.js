@@ -1,4 +1,5 @@
 import React, {useState,useEffect,useRef} from 'react'
+import {createPortal} from 'react-dom'
 import Compass from './Compass'
 import {Coordinates, PrayerTimes, CalculationMethod} from 'adhan'
 
@@ -73,11 +74,42 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     },fail,{timeout:15000})
   }
   const [loading,setLoading]=useState(false)
+  const [alarm,setAlarm]=useState(false)
+  const [overlay,setOverlay]=useState(null)
+  const sounding=loading||playing||alarm
+  useEffect(()=>{
+    if(!device||device.ios)return
+    window.zkAlarm=setAlarm
+    const check=()=>device.send('alarmStatus')
+    check()
+    document.addEventListener('visibilitychange',check)
+    return ()=>{delete window.zkAlarm;document.removeEventListener('visibilitychange',check)}
+  },[device])
+  useEffect(()=>{
+    if(!sounding)return
+    // A modal reader is in the browser's top layer, above every z-index.
+    const sync=()=>setOverlay(document.querySelector('dialog[open]')||document.body)
+    sync()
+    const observer=new MutationObserver(sync)
+    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})
+    return ()=>observer.disconnect()
+  },[sounding])
+  function silence(){
+    if(alarm){device?.send('stopAlarm');setAlarm(false)}
+    stop()
+    status('')
+  }
+  useEffect(()=>{
+    if(!sounding||!navigator.mediaSession||device)return
+    const media=navigator.mediaSession
+    for(const action of ['pause','stop'])try{media.setActionHandler(action,silence)}catch{}
+    return ()=>{for(const action of ['pause','stop'])try{media.setActionHandler(action,null)}catch{}}
+  },[sounding,device])
   function release(){
     const player=audio.current
     audio.current=null
     if(!player)return
-    player.onplaying=player.onended=player.onerror=null
+    player.onplaying=player.onended=player.onerror=player.onpause=null
     player.pause()
     player.removeAttribute('src')
     player.load()
@@ -108,6 +140,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     }
     player.onplaying=()=>{setLoading(false);setPlaying(true)}
     player.onended=stop
+    player.onpause=()=>{if(audio.current===player)stop()}
     player.onerror=failed
     const prefix=device?(device.ios?'./':'file:///android_res/raw/'):'/adhan/'
     player.src=prefix+'a'+settings.voice+'.mp3'
@@ -216,5 +249,6 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     </>}
     {message && <div role="status" style={{color:'var(--error)'}}>{message}</div>}
   </details>
-  return {panel,upcoming,stopButton:(loading||playing) && <button onClick={stop} style={{...control,position:"fixed",bottom:92,left:"50%",transform:"translateX(-50%)",zIndex:500}}>{ar("■ إيقاف الأذان","■ Stop adhan")}</button>}
+  return {panel,upcoming,stopButton:sounding&&overlay&&createPortal(
+    <button type="button" className="adhan-stop" onClick={silence}>{ar("■ إيقاف الأذان الآن","■ Stop adhan now")}</button>,overlay)}
 }

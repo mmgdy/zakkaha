@@ -32,6 +32,10 @@ async function api(path,options={}){
       clearTimeout(timer)
       requests.delete(id)
       if(code===0)reject(new Error('Network unavailable'))
+      else if(body.startsWith('wav:')){
+        const wav=Uint8Array.from(atob(body.slice(4)),c=>c.charCodeAt(0))
+        resolve(new Response(wav,{headers:{'Content-Type':'audio/wav'}}))
+      }
       else resolve(new Response(body,{status:code,headers:{'Content-Type':'application/json'}}))
     })
     send('api',{id,path,body:options.body||''})

@@ -209,3 +209,6 @@ dialog.quiet.night{background:#102226;color:#dedccc;--detail:#e9c383}
 @media(max-width:370px){dialog.quiet{font-size:13px}.quiet :is(button,select){padding-inline:6px}}
 
 .quiet article [role=button]{cursor:pointer}.quiet article [aria-pressed=true]{background:var(--edge);border-radius:6px}
+.verse-stop,button.adhan-stop,.quiet button.adhan-stop{display:block;cursor:pointer;border-radius:28px;background:#f5cd8b;color:#10292d;border:1px solid #845f2a;font:700 15px/1.5 var(--ui);padding:10px 22px;box-shadow:0 4px 18px #0004}
+.verse-stop{position:sticky;top:8px;margin:6px auto;z-index:3}
+button.adhan-stop,.quiet button.adhan-stop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:2147483647;min-height:56px;width:min(88vw,340px);font-size:18px;background:#fff1db;border:2px solid #c9903b}

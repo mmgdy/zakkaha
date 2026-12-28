@@ -1,4 +1,4 @@
-// Capture a short mono sample into memory. Never send it to a server.
+// Capture a short mono sample into memory. The caller selects local or online processing.
 export function captureClip(onReady,onFailure){
   let stopped=false,stream,node,source,timer,context
   const chunks=[]
@@ -12,6 +12,7 @@ export function captureClip(onReady,onFailure){
   }
   function finish(){
     if(stopped)return
+    if(!context||!node){cleanup();onFailure('short');return}
     const rate=context.sampleRate
     cleanup()
     const samples=new Float32Array(chunks.reduce((n,c)=>n+c.length,0))
@@ -37,7 +38,7 @@ export function captureClip(onReady,onFailure){
     try{
       context=new (window.AudioContext||window.webkitAudioContext)()
       const resumed=context.resume().catch(()=>{})
-      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false})
+      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true},video:false})
       if(stopped)return cleanup()
       await resumed
       if(stopped)return cleanup()
@@ -55,4 +56,14 @@ export function captureClip(onReady,onFailure){
   }
   begin()
   return {cancel:cleanup,finish}
+}
+
+export function encodePCM(samples){
+  const n=Math.min(240000,samples.length)
+  const bytes=new Uint8Array(2*n)
+  const view=new DataView(bytes.buffer)
+  for(let i=0;i<n;i++)view.setInt16(i*2,Math.round(Math.max(-1,Math.min(1,samples[i]))*32767),true)
+  let raw=''
+  for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  return btoa(raw)
 }

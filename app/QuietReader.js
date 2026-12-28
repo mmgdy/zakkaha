@@ -17,7 +17,7 @@ export default function QuietReader({rtl,selected,onSelect}){
   })
   const [visible,show]=useState(false)
   const reciter=selected||choice
-  const verse=useVerseAudio(reciter,page+':'+visible)
+  const verse=useVerseAudio(reciter,visible)
   const [rows,load]=useState(null)
   const [error,fail]=useState(false)
   const [storage,warn]=useState(false)
@@ -30,12 +30,20 @@ export default function QuietReader({rtl,selected,onSelect}){
     set(next)
     try{localStorage.setItem('zk:quiet',JSON.stringify(next));warn(false)}catch{warn(true)}
   }
-  function go(p,surah){
+  function go(p,surah,following=false){
     if(!Number.isInteger(p)||p<1||p>604)return
+    if(!following)verse.stop()
     update({page:p})
     body.current.scrollTop=0
     if(surah)requestAnimationFrame(()=>body.current?.querySelector('[data-surah="'+surah+'"]')?.scrollIntoView({block:'start'}))
   }
+  useEffect(()=>{
+    if(!visible||!verse.active||!rows)return
+    const [s,v]=verse.active.split(':').map(Number)
+    const target=rows.find(row=>row[0]===s&&row[1]===v)
+    if(target&&target[2]!==page){go(target[2],null,true);return}
+    body.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'})
+  },[verse.active,page,visible,rows])
   async function open(){
     show(true)
     fail(false)
@@ -83,7 +91,13 @@ export default function QuietReader({rtl,selected,onSelect}){
         }}>
           {Object.entries(RECITERS).map(([k,r])=><option key={k} value={k}>{rtl?r.label:r.labelEn}</option>)}
         </select>
-        {verse.active?<button onClick={verse.stop}>{tr('إيقاف التلاوة','Stop playback')}</button>:<small role="status">{verse.error?tr('تعذّر التشغيل، أعد المحاولة','Playback failed. Retry.'):tr('اضغط على آية لسماعها','Tap a verse to listen')}</small>}
+        <select aria-label={tr('تشغيل الآيات','Playback mode')} value={Number(verse.continuous)} onChange={e=>verse.changeMode(e.target.value==='1')}>
+          <option value="1">{tr('لنهاية السورة','To surah end')}</option>
+          <option value="0">{tr('آية واحدة','One verse')}</option>
+        </select>
+      </div>
+      <div className="quiet-meta" style={{justifyContent:'center'}}>
+        {verse.active?<button onClick={verse.stop}>{tr('■ إيقاف التلاوة','■ Stop playback')}</button>:<small role="status">{verse.error?tr('تعذّر التشغيل، أعد المحاولة','Playback failed. Retry.'):tr('اضغط على آية لبدء التلاوة','Tap a verse to start')}</small>}
       </div>
       <article dir="rtl" lang="ar" ref={body} style={{fontSize:size}}
         onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}

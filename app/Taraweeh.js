@@ -1,6 +1,6 @@
 import RecordingMatch from './RecordingMatch'
 import {signature} from '../lib/recording.mjs'
-import {captureClip} from './localRecitation'
+import {captureClip,encodePCM} from './localRecitation'
 import React,{useState,useEffect,useRef} from 'react'
 import {SURAHS} from '../lib/surahs'
 import {makeMatcher,prayerDay} from '../lib/companion.mjs'
@@ -89,7 +89,7 @@ export default function Taraweeh({rtl,resume}){
           w.onmessage=null;w.onerror=null
           session.current=null;listen(false);setMode('ready')
           const i=match(text)
-          const suggestion=i===null?match.suggest(text):null
+          const suggestion=i===null?(match.suggest(text)??match.review(text)):null
           show(rows,i??suggestion,suggestion!==null,clip)
         }catch{failed('data')}
       }
@@ -97,6 +97,50 @@ export default function Taraweeh({rtl,resume}){
     },failed)
   }
   const sequence=useRef(0)
+  const [online,setOnline]=useState('')
+  function recognize(){
+    stop();setProblem('');setCandidate(null);setQuery('');setLive(null)
+    const id=++sequence.current
+    const device=window.zkDevice
+    const job=session.current={online:true,controller:new AbortController()}
+    listen(true);setOnline('recording')
+    function failed(code){
+      if(session.current!==job)return
+      stop();setProblem(code)
+    }
+    job.timer=setTimeout(()=>failed('mic'),45000)
+    async function submit(pcm,samples){
+      if(session.current!==job)return
+      if(pcm.length<85336)return failed('short')
+      clearTimeout(job.timer)
+      setOnline('processing')
+      job.timer=setTimeout(()=>failed('server'),32000)
+      try{
+        const options={method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({pcm,consent:true}),signal:job.controller.signal}
+        const response=await (device?device.api('/api/recognize',options):fetch('/api/recognize',options))
+        if(!response.ok)return failed(response.status===429?'busy':response.status===422?'silent':'server')
+        const {position}=await response.json()
+        if(!Number.isInteger(position))return failed('nomatch')
+        const {rows}=await index()
+        if(session.current!==job)return
+        if(!rows[position])return failed('data')
+        const clip=samples?signature(samples):null
+        stop();show(rows,position,true,clip)
+      }catch{failed('server')}
+    }
+    if(device){
+      window.zkClip=(serial,pcm,error)=>{
+        if(serial!==id||session.current!==job)return
+        if(error)failed(error)
+        else submit(pcm)
+      }
+      job.clip={finish:()=>device.send('clipFinish'),cancel:()=>device.send('clipCancel')}
+      device.send('clipStart',{id})
+    }else{
+      job.clip=captureClip(samples=>submit(encodePCM(samples),samples),failed)
+    }
+  }
   const tr=(a,b)=>rtl?a:b
   const done=record.days.includes(today)
   const days=Array.from({length:7},(_,i)=>dateKey(i-6))
@@ -109,7 +153,12 @@ export default function Taraweeh({rtl,resume}){
     const current=session.current
     session.current=null
     if(current?.native)window.zkDevice.send('listenStop')
-    if(current?.clip){
+    if(current?.online){
+      current.controller.abort()
+      current.clip?.cancel()
+      delete window.zkClip
+      setOnline('')
+    }else if(current?.clip){
       current.clip.cancel()
       if(current.timer)release()
       else setMode('ready')
@@ -133,6 +182,8 @@ export default function Taraweeh({rtl,resume}){
     }
   },[])
   const errors={
+    server:tr('تعذّر التعرّف عبر الإنترنت. جرّب الاستماع على الجهاز أو أعد المحاولة.','Online recognition failed. Retry or use local listening.'),
+    busy:tr('طلبات كتير دلوقتي. جرّب بعد دقيقة أو استخدم الاستماع على الجهاز.','Try again in a minute or use local listening.'),
     mic:tr('الميكروفون غير متاح هنا. افتح الموقع في متصفح الهاتف وتأكد من الإذن.','Open the site in your phone browser and check microphone access.'),
     download:tr('تعذّر تجهيز التعرّف على الجهاز. تحقق من الاتصال أو جرّب متصفحًا أحدث.','Could not load recognition. Check the connection or try a newer browser.'),
     processing:tr('تعذّرت معالجة المقطع على الجهاز. جرّب مقطعًا أقصر.','Processing failed. Try a shorter clip.'),
@@ -155,7 +206,8 @@ export default function Taraweeh({rtl,resume}){
     setProblem('');setCandidate(null)
     try{
       const {rows,match}=await index()
-      if(id===sequence.current)show(rows,manual?rows.findIndex(r=>r[0]===selection[0]&&r[1]===selection[1]):match(query))
+      const i=manual?rows.findIndex(r=>r[0]===selection[0]&&r[1]===selection[1]):match(query)
+      if(id===sequence.current)show(rows,i??match.suggest(query)??match.review(query),i===null)
     }catch{setProblem('data')}
   }
   async function start(){
@@ -182,11 +234,12 @@ export default function Taraweeh({rtl,resume}){
       if(!rows)return end('data')
       const receive=text=>{
         if(session.current!==current)return
-        const i=match(text)
-        current.hit=i!==null
-        if(i===null){setCandidate(null);setLive(null);return}
-        setLive(text.split(/\s+/).slice(-4).join(' '))
-        show(rows,i)
+        const exact=match(text)
+        const i=exact??match.suggest(text)??match.review(text)
+        if(i===null)return
+        current.hit=true
+        setLive(true)
+        show(rows,i,true)
       }
       current.timer=setTimeout(()=>{if(session.current===current)stop()},60000)
       if(current.native){
@@ -237,8 +290,15 @@ export default function Taraweeh({rtl,resume}){
       <button aria-pressed={done} onClick={()=>persist({...record,days:done?record.days.filter(d=>d!==today):[...record.days.slice(-365),today]})}>{done?tr('✓ أتممت وِرد الليلة','✓ Tonight’s reading done'):tr('أتممت وِرد الليلة','Mark tonight’s reading done')}</button>
     </div>
     {expanded&&<div className="tara-panel">
-      <p>{tr('استمع لمقطع قصير بإذن من حولك. التعرّف تجريبي على جهازك فقط، ولا نحفظ الصوت. راجع الآية قبل تثبيتها.','Use a short clip with permission. Recognition is experimental, on-device only. No audio is saved. Check the verse before saving.')}</p>
-      {mode==='auto'&&<button className="mic" aria-pressed={listening} onClick={listening?stop:start}>{listening?tr('■ إيقاف الاستماع','■ Stop listening'):tr('استمع للتلاوة','Listen to recitation')}</button>}
+      <p>{tr('بإذن اللي حواليك، اسمع من وسط التلاوة بعيد عن الضوضاء. راجع الآية قبل تثبيتها.','Listen to a clear passage with permission. Verify the verse before saving.')}</p>
+      {!window.zkDevice?.ios&&!listening&&mode!=='loading'&&<>
+        <p>{tr('الاستماع عبر الإنترنت يرسل مقطعًا حتى ١٥ ثانية إلى Groq عبر زكّاها لتحديد الآية، من غير تنزيل نموذج.','Online listening sends up to 15 seconds of audio to Groq via Zakkaha to identify the verse. No model download.')}</p>
+        <button className="mic" onClick={recognize}>{tr('استمع وأرسل المقطع للتعرّف','Listen and send clip for recognition')}</button>
+      </>}
+      {online==='recording'&&<button className="mic" onClick={()=>session.current?.clip?.finish()}>{tr('■ إنهاء الاستماع وإرسال المقطع','■ Finish and send clip')}</button>}
+      {online==='processing'&&<p role="status">{tr('جارٍ مطابقة التلاوة مع المصحف…','Matching recitation to the Quran…')}</p>}
+      {online?<button onClick={stop}>{tr('إلغاء','Cancel')}</button>:<>
+      {mode==='auto'&&<button className="mic" aria-pressed={listening} onClick={listening?stop:start}>{listening?tr('■ إيقاف الاستماع','■ Stop listening'):tr('استماع على الجهاز فقط','Listen on this device only')}</button>}
       {mode==='offer'&&<>
         <p>{tr('نموذج التلاوة المخصص للقرآن بيتحمّل جوّه زكّاها (حوالي ١٠٠ ميجابايت أول مرة). مش هيظهر ملف في التنزيلات. صوتك يفضل على جهازك.','The tool loads inside Zakkaha (about 100 MB initially). No file appears in Downloads. Your audio stays on this device.')}</p>
         <button className="mic" onClick={prepare}>{problem==='download'?tr('إعادة محاولة التحميل','Retry download'):tr('تحميل أداة الاستماع داخل زكّاها','Load listening tool in Zakkaha')}</button>
@@ -253,11 +313,12 @@ export default function Taraweeh({rtl,resume}){
       {mode==='recording'&&<button className="mic" onClick={()=>session.current?.clip?.finish()}>{tr('إنهاء الاستماع وتحديد الآية','Finish and find verse')}</button>}
       {mode==='processing'&&<p role="status">{tr('جارٍ تحديد الآية على جهازك…','Finding the verse on this device…')}</p>}
       {['processing','recording'].includes(mode)&&<button onClick={stop}>{tr('إلغاء','Cancel')}</button>}
+      </>}
       {!listening&&<form onSubmit={e=>{e.preventDefault();lookup(false)}}>
         <input dir="rtl" autoComplete="off" maxLength={300} aria-label={tr('كلمات من التلاوة','Arabic recitation words')} placeholder={tr('اكتب خمس كلمات متتالية أو أكثر','Enter at least five Arabic words')} value={query} onChange={e=>{setQuery(e.target.value);setCandidate(null);setProblem('')}}/>
         <button disabled={!query.trim()}>{tr('بحث','Find')}</button>
       </form>}
-      <div role="status">{problem?errors[problem]:listening&&!live?tr('في انتظار عبارة مميّزة…','Listening for a distinctive phrase…'):null}</div>
+      <div role="status">{problem?errors[problem]:listening&&!live&&!online&&mode!=='processing'?tr('في انتظار عبارة مميّزة…','Listening for a distinctive phrase…'):null}</div>
       {candidate&&<div className="verse-match">
         {candidate.suggested&&<p role="status">{tr('اقتراح تقريبي من المقطع. راجع الآية قبل حفظ الموضع.','Possible match. Verify the verse before saving.')}</p>}
         <strong>{label(candidate.row)} · {tr('ص','p.')} {candidate.row[2]}</strong>
