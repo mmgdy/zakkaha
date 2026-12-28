@@ -1,13 +1,14 @@
-import {voiceTicket} from '../../../../lib/mentorTicket'
+import {voiceTicket,masriTicket} from '../../../../lib/mentorTicket'
 import {speechParts} from '../../../../lib/mentorText.mjs'
 
 export async function POST(req){
   const {text,expiry,token,part,voice}=await req.json().catch(()=>null)||{}
   if(typeof text!=='string'||text.length>12000||!Number.isSafeInteger(expiry)||expiry<Date.now()||
      typeof token!=='string'||token!==voiceTicket(text,expiry)||!Number.isInteger(part)||part<0||part>=16||
-     !['fahad','abdullah','noura'].includes(voice))return new Response(null,{status:403})
+     !['fahad','abdullah','noura','masri'].includes(voice))return new Response(null,{status:403})
   const input=speechParts(text)[part]
   if(!input)return new Response(null,{status:400})
+  if(voice==='masri')return Response.json(masriTicket(input),{headers:{'Cache-Control':'private,no-store'}})
   try{
     const res=await fetch('https://api.groq.com/openai/v1/audio/speech',{
       method:'POST',cache:'no-store',signal:AbortSignal.timeout(13000),

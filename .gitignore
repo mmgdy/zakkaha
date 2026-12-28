@@ -15,3 +15,4 @@ mobile/ios/App/Assets.xcassets/
 mobile/ios/build/
 mobile/ios/*.zip
 public/recitation-runtime/
+__pycache__/

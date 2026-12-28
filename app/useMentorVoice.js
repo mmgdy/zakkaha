@@ -102,21 +102,27 @@ export function useMentorVoice(rtl){
     }
     async function cloud(){
       const {content:text,token,expiry}=message
+      const voice=choice==='masri'?'masri':choice.slice(5)
+      async function post(path,data){
+        const response=await fetch(path,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          signal:job.controller.signal,body:JSON.stringify(data)
+        })
+        if(!response.ok)throw Error()
+        return response
+      }
       let i=0
       try{
         const audio=job.audio=new Audio()
         if(index==='sample'){
-          await playAudio(audio,'/mentor-voices/'+choice.slice(5)+'.mp3')
+          await playAudio(audio,'/mentor-voices/'+voice+'.mp3')
           return finish()
         }
         if(!token||expiry<=Date.now()||parts.length>16)throw Error()
         for(;i<parts.length;i++){
-          const response=await fetch('/api/mentor/voice',{
-            method:'POST',headers:{'Content-Type':'application/json'},
-            signal:job.controller.signal,
-            body:JSON.stringify({text,token,expiry,part:i,voice:choice.slice(5)})
-          })
-          if(!response.ok)throw Error()
+          let response=await post('/api/mentor/voice',{text,token,expiry,part:i,voice})
+          if(voice==='masri')response=await post('/api/masri',await response.json())
+          if(!response.headers.get('content-type')?.startsWith('audio/'))throw Error()
           const blob=await response.blob()
           if(!live())return
           job.url=URL.createObjectURL(blob)
@@ -133,7 +139,7 @@ export function useMentorVoice(rtl){
         device(i)
       }
     }
-    if(allowCloud&&choice.startsWith('groq:'))cloud()
+    if(allowCloud&&(choice==='masri'||choice.startsWith('groq:')))cloud()
     else device(0)
   }
   return {prefs,change,active,notice,read,stop,voices,allowCloud}
@@ -142,16 +148,18 @@ export function useMentorVoice(rtl){
 export function VoiceSettings({rtl,speech}){
   const {prefs,voices,change,read,active,notice,allowCloud}=speech
   const cloud=allowCloud&&prefs.choice.startsWith('groq:')
+  const masri=allowCloud&&prefs.choice==='masri'
   const egyptian=voices.filter(isEgyptianVoice)
   const example={content:rtl?'إزيّك، عامل إيه النهارده؟ أنا رفيقك، تحب نبدأ سوا بخطوة بسيطة؟':'Welcome. Let’s take one small step together.'}
   const option=v=><option key={v.voiceURI} value={'device:'+v.voiceURI}>{v.name} ({v.lang})</option>
   const style={background:'var(--base)',color:'var(--ink)',border:'1px solid var(--line)',borderRadius:10,padding:8,font:'inherit',minWidth:0,cursor:'pointer'}
   return <div style={{flexShrink:0,background:'var(--surface)',padding:'0 14px',fontFamily:'var(--ui)',fontSize:13,color:'var(--muted)',maxHeight:'32dvh',overflowY:'auto'}}>
     <details>
-      <summary style={{padding:'7px 0',color:'var(--accent)',cursor:'pointer'}}>{rtl?'صوت رفيقي':'Companion voice'}{cloud&&' · '+cloudVoices[prefs.choice]+' (Groq)'}</summary>
+      <summary style={{padding:'7px 0',color:'var(--accent)',cursor:'pointer'}}>{rtl?'صوت رفيقي':'Companion voice'}{cloud&&' · '+cloudVoices[prefs.choice]+' (Groq)'}{masri&&' · مصري رجالي'}</summary>
       <div style={{display:'flex',gap:6,paddingBottom:8,flexWrap:'wrap'}}>
         <select aria-label={rtl?'الصوت':'Voice'} style={{...style,flex:'1 1 160px',maxWidth:'100%'}} value={prefs.choice} onChange={e=>change({choice:e.target.value})}>
-          {allowCloud&&<optgroup label="أصوات سعودية · Groq">
+          {allowCloud&&<optgroup label="أصوات الويب">
+            <option value="masri">مصري رجالي · زكّاها</option>
             {Object.entries(cloudVoices).map(([id,name])=><option key={id} value={id}>{name}{id==='groq:fahad'?' · الافتراضي':''}</option>)}
           </optgroup>}
           {egyptian.length>0&&<optgroup label="أصوات مصرية على جهازك">{egyptian.map(option)}</optgroup>}
@@ -172,6 +180,7 @@ export function VoiceSettings({rtl,speech}){
         <button style={{...style,color:'var(--mint)'}} onClick={()=>read(example,'sample')}>{active==='sample'?(rtl?'إيقاف':'Stop'):rtl?'جرّب الصوت':'Preview'}</button>
       </div>
       {cloud&&<div style={{paddingBottom:8}}>اللكنة سعودية حتى لو الرد بالمصري. عند القراءة يُرسل نص الرد إلى Groq، ولو الخدمة مش متاحة هنستخدم صوت الجهاز.</div>}
+      {masri&&<div style={{paddingBottom:8}}>صوت مصري مولّد بالذكاء الاصطناعي على خادم زكّاها. اختار «الرد بالمصري» عشان الكلام يبقى طبيعي أكتر.</div>}
     </details>
     {notice&&<div role="status" style={{paddingBottom:6}}>{notice}</div>}
   </div>

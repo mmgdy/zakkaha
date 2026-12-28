@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/masri.py": {
+      "maxDuration": 30,
+      "includeFiles": "masri_voice/**",
+      "excludeFiles": "{.next/**,public/**,mobile/**,node_modules/**,app/**,lib/**}"
+    }
+  }
+}

@@ -17,7 +17,7 @@ assert.deepEqual(rankedVoices(voices,true).map(v=>v.name),['Natural','Enhanced',
 assert.deepEqual(rankedVoices(voices,false).map(v=>v.name),['US'])
 assert.deepEqual(voices.filter(isEgyptianVoice).map(v=>v.name),['Default','Natural'])
 assert.deepEqual(voicePreferences(null,true),{enabled:true,choice:'groq:fahad',speed:0.95,dialect:'egyptian'})
-for(const choice of ['groq:noura','groq:abdullah','device:example','auto']){
+for(const choice of ['groq:noura','groq:abdullah','masri','device:example','auto']){
   const saved={choice,speed:0.82,enabled:false,dialect:'standard'}
   assert.deepEqual(voicePreferences(saved,true),saved)
 }
