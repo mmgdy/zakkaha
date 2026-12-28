@@ -1,3 +1,5 @@
+import {RECITERS} from '../lib/reciters'
+import {useVerseAudio} from './useVerseAudio'
 import {createPortal} from 'react-dom'
 import React,{useEffect,useRef,useState} from 'react'
 import {SURAHS} from '../lib/surahs'
@@ -6,13 +8,19 @@ import {index} from './Taraweeh'
 function saved(){
   try{return JSON.parse(localStorage.getItem('zk:quiet'))||{}}catch{return {}}
 }
-export default function QuietReader({rtl}){
+export default function QuietReader({rtl,selected,onSelect}){
   const [prefs,set]=useState(saved)
   const {page=1,size=28,night=false,mark}=prefs
+  const [choice,choose]=useState(()=>{
+    try{const k=JSON.parse(localStorage.getItem('zk:reciter'));if(Object.hasOwn(RECITERS,k))return k}catch{}
+    return 'dosari'
+  })
+  const [visible,show]=useState(false)
+  const reciter=selected||choice
+  const verse=useVerseAudio(reciter,page+':'+visible)
   const [rows,load]=useState(null)
   const [error,fail]=useState(false)
   const [storage,warn]=useState(false)
-  const [visible,show]=useState(false)
   const dialog=useRef(),body=useRef(),touch=useRef()
   const tr=(a,b)=>rtl?a:b
   const list=rows?.filter(r=>r[2]===page)
@@ -67,6 +75,16 @@ export default function QuietReader({rtl}){
         {list?.length>0&&<span>{tr('جزء ','Juz ')}{list[0][3]}</span>}
         {mark&&<button onClick={()=>go(mark)}>{tr('علامتي ','Bookmark ')}{mark}</button>}
       </div>
+      <div className="quiet-meta">
+        <select aria-label={tr('القارئ','Reciter')} value={reciter} onChange={e=>{
+          const key=e.target.value
+          verse.stop();choose(key);onSelect?.(key)
+          try{localStorage.setItem('zk:reciter',JSON.stringify(key))}catch{}
+        }}>
+          {Object.entries(RECITERS).map(([k,r])=><option key={k} value={k}>{rtl?r.label:r.labelEn}</option>)}
+        </select>
+        {verse.active?<button onClick={verse.stop}>{tr('إيقاف التلاوة','Stop playback')}</button>:<small role="status">{verse.error?tr('تعذّر التشغيل، أعد المحاولة','Playback failed. Retry.'):tr('اضغط على آية لسماعها','Tap a verse to listen')}</small>}
+      </div>
       <article dir="rtl" lang="ar" ref={body} style={{fontSize:size}}
         onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
         onTouchEnd={e=>{const a=touch.current,b=e.changedTouches[0];touch.current=null
@@ -75,7 +93,9 @@ export default function QuietReader({rtl}){
           if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(b.clientY-a.clientY))go(page+(dx>0?1:-1))}}>
         {error?tr('تعذّر تحميل المصحف. أغلق وحاول من جديد.','Unable to load. Close and retry.'):!list?'…':list.map(([n,v,,,,text])=><React.Fragment key={n+'-'+v}>
           {v===1&&<><h3 data-surah={n}>سورة {SURAHS[n-1].ar}</h3>{n!==1&&n!==9&&!text.startsWith('بِسْمِ ٱللَّهِ')&&<div>{rows[0][5]}</div>}</>}
-          {text} <small>﴿{v.toLocaleString('ar-EG')}﴾</small>{' '}
+          <span role="button" tabIndex={0} aria-pressed={verse.active===n+':'+v}
+            onClick={()=>verse.play(n,v)}
+            onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();verse.play(n,v)}}}>{text}</span> <small>﴿{v.toLocaleString('ar-EG')}﴾</small>{' '}
         </React.Fragment>)}
       </article>
       <footer>

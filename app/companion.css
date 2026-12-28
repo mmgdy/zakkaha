@@ -207,3 +207,5 @@ dialog.quiet.night{background:#102226;color:#dedccc;--detail:#e9c383}
 .quiet article div{text-align:center}
 .quiet article small{white-space:nowrap;font-size:.73em}
 @media(max-width:370px){dialog.quiet{font-size:13px}.quiet :is(button,select){padding-inline:6px}}
+
+.quiet article [role=button]{cursor:pointer}.quiet article [aria-pressed=true]{background:var(--edge);border-radius:6px}

@@ -1,4 +1,5 @@
 'use client'
+import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
 import Taraweeh from './Taraweeh'
 import {usePrayerAlerts} from './PrayerAlerts'
@@ -1057,12 +1058,12 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
         S.set('zk:audiopos', null)
         setAudioPos(null)
       },
-      playing:        () => { setPlaying(true);  setBuffering(false) },
+      playing:        () => { clearTimeout(a.retryTimer);setAudioErr(false);setPlaying(true);  setBuffering(false) },
       pause:          () => {
         setPlaying(false)
         // Save exact position so user can resume next session
         if (surah && a.currentTime > 3) {
-          const pos = { n: surah.n, reciter, time: a.currentTime }
+          const pos = { n: surah.n, reciter:a.dataset.reciter||reciter, time: a.currentTime }
           S.set('zk:audiopos', pos)
           setAudioPos(pos)
         }
@@ -1078,13 +1079,14 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
         }
       },
       error:          () => {
-        if(!a.getAttribute('src'))return
+        if(!a.getAttribute('src')||!a.error)return
+        if(a.retry)return a.retry()
         setAudioErr(true); setBuffering(false); setPlaying(false)
       },
     }
     Object.entries(handlers).forEach(([e, fn]) => a.addEventListener(e, fn))
-    return () => Object.entries(handlers).forEach(([e, fn]) => a.removeEventListener(e, fn))
-  }, [surah?.n, playing, reciter])
+    return () => {clearTimeout(a.retryTimer);a.retry=null;Object.entries(handlers).forEach(([e, fn]) => a.removeEventListener(e, fn))}
+  }, [surah?.n, view])
 
   // ── Stop audio on unmount ─────────────────────────────────────────────────
   useEffect(() => () => {
@@ -1095,52 +1097,42 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
   const jumpTarget = useRef(null)
   const [edition,setEdition] = useState('')
   const [repeatCount,setRepeatCount] = useState(1)
-  const [verseError,setVerseError]=useState(null)
-  const versePlayer = useRef(null)
-  const [activeVerse,activate] = useState(null)
-  function stopVerse(){
-    const audio=versePlayer.current
-    if(audio){audio.ontimeupdate=null;audio.onended=null;audio.onerror=null;audio.pause();versePlayer.current=null}
-    activate(null);setVerseError(null)
-  }
-  useEffect(()=>{stopVerse();return ()=>stopVerse()},[view,surah?.n,kidsMode,reciter])
-  const timing=useRef(null)
-  useEffect(()=>{
-    timing.current=null
-    if(view!=='reader'||!surah || RECITERS[reciter].folder)return
-    timing.current=appFetch('/api/verse-times?s='+surah.n+'&reciter='+reciter)
-      .then(r=>r.ok?r.json():null).catch(()=>null)
-  },[view,surah?.n,reciter])
-  async function playVerse(n){
-    stopVerse()
-    if(activeVerse===n)return
+  const verse=useVerseAudio(reciter,[view,surah?.n,kidsMode].join(':'))
+  const activeVerse=Number(verse.active?.split(':')[1])||null
+  const verseError=Number(verse.error?.split(':')[1])||null
+  const stopVerse=verse.stop
+  function playVerse(n){
     audioRef.current?.pause()
-    const audio=new Audio()
-    versePlayer.current=audio
-    activate(n)
-    let left=repeatCount
-    const fail=()=>{if(versePlayer.current===audio){stopVerse();setVerseError(n)}}
-    let start=0, end=Infinity
-    if(RECITERS[reciter].folder){
-      audio.src=(mobileDevice()?'https://zakkaha.baytzaki.com':'')+'/api/ayah-audio?s='+surah.n+'&a='+n+'&reciter='+reciter
-    }else{
-      const times=await timing.current
-      if(versePlayer.current!==audio)return
-      if(!times?.[n])return fail()
-      ;[start,end]=times[n]
-      audio.src=surahStream(reciter,surah.n)+'#t='+start
-      audio.currentTime=start
+    verse.play(surah.n,n,repeatCount)
+  }
+  function startRecording(key){
+    const a=audioRef.current
+    if(!a)return
+    stopVerse()
+    clearTimeout(a.retryTimer)
+    a.pause()
+    if(key!==reciter)seekOnLoadRef.current=null
+    setReciter(key);setPlaying(false);setProgress(0);setDuration(0)
+    setAudioErr(false);setBuffering(true)
+    let attempt=0
+    function load(url){
+      const token=++attempt
+      function retry(err){
+        if(a.retry!==retry||attempt!==token||!a.getAttribute('src')||err?.name==='AbortError')return
+        clearTimeout(a.retryTimer)
+        if(token===1&&err?.name!=='NotAllowedError'){
+          if(a.currentTime>0)seekOnLoadRef.current=a.currentTime
+          return load(backupStream(key,surah.n))
+        }
+        a.retry=null;a.pause();setAudioErr(true);setBuffering(false);setPlaying(false)
+      }
+      a.retry=retry
+      a.retryTimer=setTimeout(retry,12000)
+      a.src=url
+      a.play().catch(retry)
     }
-    audio.onerror=fail
-    function finish(){
-      if(versePlayer.current!==audio)return
-      if(--left<=0)return stopVerse()
-      audio.currentTime=start
-      audio.play().catch(fail)
-    }
-    audio.onended=finish
-    audio.ontimeupdate=()=>{if(!audio.ended && audio.currentTime>=end-0.05)finish()}
-    audio.play().catch(fail)
+    a.dataset.reciter=key
+    load(surahStream(key,surah.n))
   }
   useEffect(()=>{
     if(initialSurah && SURAHS[initialSurah-1])openSurah(SURAHS[initialSurah-1],initialAyah)
@@ -1171,10 +1163,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
     } else {
       stopVerse()
       if (!a.getAttribute('src') || audioErr) {
-        setAudioErr(false)
-        a.dataset.triedBackup = ''
-        a.src = surahStream(reciter,surah.n)
-        a.load()
+        return startRecording(reciter)
       }
       setBuffering(true)
       a.play().catch(e => { if(e.name!=='AbortError'){setAudioErr(true); setBuffering(false)} })
@@ -1294,21 +1283,21 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
               {(()=>{
                 const hafs    = Object.entries(RECITERS).filter(([,r])=>r.group==='hafs')
                 const tajweed = Object.entries(RECITERS).filter(([,r])=>r.group==='tajweed')
-                const changeReciter = key=>{stopVerse();setReciter(key);setBuffering(false);const a=audioRef.current;if(a){a.pause();a.removeAttribute('src');a.load();seekOnLoadRef.current=null;setPlaying(false);setProgress(0);setDuration(0);setAudioErr(false)}}
-                const BtnRow = ({label, items}) => (
+                const changeReciter = key=>startRecording(key)
+                const renderRow = ({label, items}) => (
                   <div style={{marginBottom:6}}>
                     <div style={{color:'var(--muted)',fontSize:8,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:3}}>{label}</div>
                     <div style={{display:'flex',gap:5,overflowX:'auto',WebkitOverflowScrolling:'touch',paddingBottom:2}}>
                       {items.map(([key,r])=>(
-                        <button key={key} onClick={()=>changeReciter(key)}
-                          style={{flexShrink:0,background:reciter===key?'rgba(var(--tint),.15)':'transparent',border:`1px solid ${reciter===key?'rgba(var(--tint),.4)':'var(--line)'}`,color:reciter===key?'var(--accent)':'var(--muted)',borderRadius:6,padding:'5px 9px',fontSize:10,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
+                        <button key={key} aria-pressed={reciter===key} onClick={()=>changeReciter(key)}
+                          style={{flexShrink:0,background:reciter===key?'rgba(var(--tint),.15)':'transparent',border:`1px solid ${reciter===key?'rgba(var(--tint),.4)':'var(--line)'}`,color:reciter===key?'var(--accent)':'var(--muted)',borderRadius:6,padding:'8px 12px',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s',whiteSpace:'nowrap'}}>
                           🎙️ {rtl?r.label:r.labelEn}
                         </button>
                       ))}
                     </div>
                   </div>
                 )
-                return (<><BtnRow label={rtl?'حفص':'HAFS'} items={hafs}/><BtnRow label={rtl?'تجويد':'TAJWEED'} items={tajweed}/></>)
+                return <>{renderRow({label:rtl?'حفص':'HAFS',items:hafs})}{renderRow({label:rtl?'تجويد':'TAJWEED',items:tajweed})}</>
               })()}
               <div style={{ color: 'var(--muted)', fontSize: 10, letterSpacing: 1, fontFamily: 'var(--ui)', marginBottom: 8, textAlign: 'center' }}>
                 {buffering && !audioErr && <span style={{ color: 'var(--accent)' }}>● {rtl?'جارٍ التحميل...':'buffering...'}</span>}
@@ -1320,7 +1309,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
 
               {/* Progress bar — clickable */}
               <div onClick={seek} style={{ background: 'var(--line)', borderRadius: 4, height: 6, cursor: 'pointer', marginBottom: 8, overflow: 'hidden', position: 'relative' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', borderRadius: 4, background: 'linear-gradient(90deg,var(--mint),var(--accent))', width: `${progPct}%`, transition: 'width .2s linear' }} />
+                <div style={{ pointerEvents:'none',height: '100%', borderRadius: 4, background: 'linear-gradient(90deg,var(--mint),var(--accent))', width: `${progPct}%`, transition: 'width .2s linear' }} />
               </div>
 
               {/* Controls row */}
@@ -1551,7 +1540,7 @@ function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, s
         ) : null
       })()}
 
-      <QuietReader rtl={rtl}/>
+      <QuietReader rtl={rtl} selected={reciter} onSelect={setReciter}/>
       {/* Top cards — last read + khatma */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }} className="g2">
         {/* Last Read */}
