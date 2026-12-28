@@ -16,6 +16,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: زكّاها
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: لحساب الصلاة واتجاه القبلة محليًا
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: لحساب الصلاة والقبلة محليًا عند طلبك
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: للاستماع إلى مقطع التلاوة عند طلبك فقط
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: لمطابقة التلاوة بآيات القرآن على جهازك فقط
+        INFOPLIST_KEY_NSMotionUsageDescription: للتحقق من وضع الهاتف عند تحديد القبلة
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"

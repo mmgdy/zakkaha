@@ -21,6 +21,7 @@ import java.util.concurrent.Executors;
 
 public class Main extends Activity {
   WebView web;
+  Companion companion;
   final ExecutorService apiPool=Executors.newFixedThreadPool(3);
   void request(int id,String path,String payload){
     if(!path.matches("/api/(hadith|dorar-videos|tafsir|verse-times|mentor|payment|notify)([?][^#]*)?"))return;
@@ -93,6 +94,7 @@ public class Main extends Activity {
   @Override public void onCreate(Bundle b){
     super.onCreate(b);
     web=new WebView(this);
+    companion=new Companion(this,web);
     web.setOnApplyWindowInsetsListener((v,insets)->{
       v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;
     });
@@ -117,6 +119,7 @@ public class Main extends Activity {
   }
   void handle(JSONObject data) throws Exception {
     String type=data.getString("type");
+    if(companion.handle(type))return;
     if(type.equals("api")){
       request(data.getInt("id"),data.getString("path"),data.optString("body"));return;
     }
@@ -178,9 +181,11 @@ public class Main extends Activity {
     else if(deferred==null)web.evaluateJavascript("window.refreshPlan?.()",null);
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+    if(companion.permission(code))return;
     if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)retry();
     else {deferred=null;say("لم يتم منح الإذن. راجع إعدادات التطبيق.");}
   }
+  @Override protected void onPause(){companion.pause();super.onPause();}
   @Override protected void onDestroy(){
     if(listener!=null)getSystemService(LocationManager.class).removeUpdates(listener);
     apiPool.shutdownNow();web.destroy();super.onDestroy();

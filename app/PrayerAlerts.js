@@ -1,5 +1,6 @@
 import React, {useState,useEffect,useRef} from 'react'
-import {Coordinates, PrayerTimes, CalculationMethod, Qibla} from 'adhan'
+import Compass from './Compass'
+import {Coordinates, PrayerTimes, CalculationMethod} from 'adhan'
 
 const names = {fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'}
 const methods = {Egyptian:'الهيئة المصرية للمساحة',MuslimWorldLeague:'رابطة العالم الإسلامي',UmmAlQura:'أم القرى',Karachi:'كراتشي',NorthAmerica:'أمريكا الشمالية'}
@@ -146,7 +147,6 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     document.addEventListener('visibilitychange',tick)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)}
   },[device,settings,active,permission,rtl])
-  const bearing=settings.coords && Qibla(new Coordinates(...settings.coords))
   const label=id=>rtl?names[id]:id[0].toUpperCase()+id.slice(1)
   const toggle=(id,suffix)=>{
     const flag=id+suffix
@@ -180,10 +180,8 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       {settings.coords && <span dir="ltr">{settings.coords.join(', ')}</span>}
     </div>
     <small>{ar('يُحفظ الموقع على جهازك. حدّثه عند السفر واضبط توقيت الجهاز على التوقيت المحلي.','Location is saved locally. Refresh when travelling and use local device time.')}</small>
+    <Compass device={device} rtl={rtl}/>
     {settings.coords && <>
-      <div style={line}><span>{ar('القبلة من الشمال الحقيقي باتجاه عقارب الساعة','Qibla clockwise from true north')}</span>
-        <b dir="ltr" style={{color:'var(--accent)'}}><span style={{display:'inline-block',transform:'rotate('+bearing+'deg)',fontSize:21}}>↑</span> {bearing.toFixed(1)}°</b>
-      </div>
       <label style={line}>{ar('طريقة الحساب','Calculation method')}
         <select style={control} value={settings.method} onChange={e=>update({method:e.target.value})}>{Object.keys(methods).map(k=><option key={k} value={k}>{rtl?methods[k]:k}</option>)}</select>
       </label>

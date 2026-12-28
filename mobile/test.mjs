@@ -32,3 +32,18 @@ for(const [n,i,page,juz,,text] of index){
 }
 assert.equal(localData(quran,'/api/mentor'),null)
 console.log('Offline Quran verified')
+
+import {makeMatcher,compassReading,prayerDay} from '../lib/companion.mjs'
+const lookup=makeMatcher(index)
+assert.deepEqual(index[lookup('قل هو الله أحد الله الصمد')].slice(0,2),[112,2])
+assert.equal(lookup('فبأي آلاء ربكما تكذبان'),null)
+assert.equal(lookup('ولقد يسرنا القرآن للذكر فهل من مدكر'),null)
+assert.equal(lookup('لم يلد'),null)
+assert.equal(new Set(index.map(r=>r[2])).size,604)
+assert.equal(prayerDay(new Date(2026,0,2,2)),prayerDay(new Date(2026,0,1,21)))
+const samples=[359,0,359,1,0].map((heading,i)=>({heading,time:i*200,lat:30,lon:31,radius:12,accuracy:2}))
+assert.equal(compassReading(samples,900),samples[4])
+assert.equal(compassReading(samples,3000),null)
+for(const patch of [{accuracy:3},{radius:51},{heading:10},{heading:NaN}])
+ assert.equal(compassReading([...samples,{...samples[4],...patch}],900),null)
+console.log('Reading, matching and compass filters OK')

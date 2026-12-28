@@ -165,3 +165,45 @@ button:disabled{cursor:default}
 .native-reminders label{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
 .native-reminders input{width:21px;height:21px;flex:none}
 .native-reminders output{display:block;color:var(--mint);margin-top:10px}
+
+.taraweeh,.quiet-open{display:block;width:100%;margin:16px 0;padding:clamp(16px,4vw,26px);border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--ink);text-align:start;font:inherit}
+.taraweeh{background:radial-gradient(circle at 90% 10%,#eab6571c,transparent 24%),linear-gradient(130deg,#6869ca20,transparent 80%),var(--surface)}
+[dir=rtl] .taraweeh{background:radial-gradient(circle at 10% 10%,#eab6571c,transparent 24%),linear-gradient(230deg,#6869ca20,transparent 80%),var(--surface)}
+.tara-head,.tara-week,.quiet-open,.tara-actions,.tara-panel form{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tara-head h2{margin:4px 0;font-size:clamp(21px,4vw,29px);line-height:1.5}
+.tara-head small,.fanous,.quiet-open span,.imam-place small{color:var(--accent)}
+.fanous{width:84px;margin-top:-20px;filter:drop-shadow(0 0 9px #edb13f66)}
+.taraweeh p,.zk-compass small{display:block;color:var(--muted);font-size:15px;line-height:1.8;margin:10px 0}
+.tara-week{margin-block:14px;color:var(--mint)}
+.tara-week>div{display:flex;gap:6px;flex:1}
+.tara-week i{height:7px;flex:1;background:var(--line);border-radius:10px}
+.tara-week .filled{background:var(--mint)}
+.tara-actions,.quiet-open{flex-wrap:wrap}
+.taraweeh :is(button,input,select),.zk-compass button{border-radius:14px;background:var(--base);color:var(--ink);font:inherit;border:1px solid var(--line);padding:10px;min-height:46px;min-width:0}
+.tara-actions button,.tara-panel input,.tara-panel select{flex:1 1 0}
+.tara-actions button{flex-basis:130px}
+.tara-actions button:first-child,.taraweeh .mic,.taraweeh button[aria-pressed=true]{background:var(--accent);color:var(--base);font-weight:bold}
+.taraweeh .mic{width:100%}
+.imam-place,.tara-panel,.verse-match{border-top:1px solid var(--line);margin-top:14px;padding-block:12px}
+.tara-panel form,.tara-actions,.tara-panel summary{margin-top:12px}
+.tara-panel summary,.quiet-open,.quiet :is(select,button),.taraweeh button{cursor:pointer}
+.verse-match blockquote{font:26px/2.1 "Amiri Quran",serif;margin:12px 0}
+.imam-target{background:#e8d9a6;color:#153a32}
+.direction{text-align:center}
+.dial{display:grid;place-items:center;margin:15px auto;width:114px;height:114px;border:2px dashed var(--mint);border-radius:50%}
+.dial span{font:64px/1 system-ui;color:var(--accent)}
+.reading-now,.reading-now body{overflow:hidden}
+dialog.quiet{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;border:none;background:#f6f0df;color:#243329;--edge:#a994604d;--detail:#785422;padding:max(6px,env(safe-area-inset-top)) 0 max(6px,env(safe-area-inset-bottom));font:15px/1.5 var(--ui)}
+dialog.quiet[open]{display:flex;flex-direction:column}
+dialog.quiet.night{background:#102226;color:#dedccc;--detail:#e9c383}
+.quiet :is(header,footer,.quiet-meta){width:min(100%,780px);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 10px;box-sizing:border-box}
+.quiet :is(button,select){background:transparent;color:inherit;border:1px solid var(--edge);border-radius:12px;min-height:42px;min-width:0;padding:4px 9px;font:inherit}
+.quiet select{max-width:45%}
+.quiet option{background:#f6f0df;color:#243329}
+.quiet button:disabled{opacity:.4}
+.quiet .quiet-meta,.quiet article small,.quiet article h3{color:var(--detail)}
+.quiet article{flex:1;min-height:0;width:min(100%,770px);box-sizing:border-box;margin:4px auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:12px clamp(18px,4vw,38px) 32px;font:400 28px/2.18 "Amiri Quran","Amiri",serif;text-align:justify;text-align-last:center;border-block:1px solid var(--edge)}
+.quiet article h3{margin:0;font:inherit;text-align:center;background:linear-gradient(90deg,transparent,var(--edge),transparent)}
+.quiet article div{text-align:center}
+.quiet article small{white-space:nowrap;font-size:.73em}
+@media(max-width:370px){dialog.quiet{font-size:13px}.quiet :is(button,select){padding-inline:6px}}

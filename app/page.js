@@ -1,9 +1,11 @@
 'use client'
+import QuietReader from './QuietReader'
+import Taraweeh from './Taraweeh'
 import {usePrayerAlerts} from './PrayerAlerts'
 import {RECITERS,surahStream} from '../lib/reciters'
 import React, { useState, useEffect, useRef } from 'react'
 import { t } from '../lib/i18n'
-import { FOCUS_AREAS, CHALLENGES_DATA, BADGES_DATA, JOURNAL_PROMPTS, getLevelInfo, todayStr, yesterdayStr, fmtDate, SITE_URL } from '../lib/constants'
+import { FOCUS_AREAS, CHALLENGES_DATA, JOURNAL_PROMPTS, todayStr, yesterdayStr, fmtDate, SITE_URL } from '../lib/constants'
 import { ADHKAR_CATEGORIES, ADHKAR, DAILY_VERSES } from '../lib/adhkar'
 import { JUZZ, KHATMA_GOALS } from '../lib/quran'
 import { SURAHS, audioUrl, textUrl } from '../lib/surahs'
@@ -469,9 +471,8 @@ async function fetchDorar(keyword, limit = 10) {
   })
 }
 
-function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges,badges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
-  const lv=getLevelInfo(user.xp), rtl=lang==='ar'
-  const xpPct=Math.min((user.xp/lv.next)*100,100)
+function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges,checkInDone,doCheckIn,setTab,setJournalView,setJournalPrompt,khatma,hijriToday}) {
+  const rtl=lang==='ar'
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
   const verse=DAILY_VERSES[new Date().getDay()%DAILY_VERSES.length]
 
@@ -532,6 +533,8 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         </div>
       </section>
       {prayerPanel}
+      <QuietReader rtl={rtl}/>
+      <Taraweeh rtl={rtl} resume={resume}/>
       <div className="section-heading"><h2>{rtl?'وِرد اليوم':'Today’s practice'}</h2>
         {IslamicCal.isFastingDay()&&<small>{rtl?'يوم صيام سنّة':'Sunnah fasting day'}</small>}
       </div>
@@ -559,8 +562,6 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         <section className="progress-card">
           <div><h3>{rtl?'خطواتك':'Your progress'}</h3><small>{rtl?fa.arabic:fa.label}</small></div>
           <strong>{user.streak} {t(lang,'days')}</strong>
-          <div><span>{rtl?lv.arabic:lv.name}</span><span dir="ltr">{user.xp} / {lv.next} XP</span></div>
-          <ProgBar pct={xpPct} color="var(--mint)"/>
           <button disabled={checkInDone} onClick={doCheckIn}>{checkInDone?(rtl?'✓ سجّلت حضورك':'✓ Checked in'):(rtl?'تسجيل حضور اليوم':'Check in today')}</button>
         </section>
       </div>
@@ -595,7 +596,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
           {[
             {l:t(lang,'checkins'),v:user.totalCheckIns,e:'📅'},
             {l:t(lang,'journals'),v:journals.length,e:'📜'},
-            {l:t(lang,'badges_s'),v:badges.length,e:'🏅'},
+            {l:rtl?'جلسات الأذكار':'Adhkar sessions',v:user.adhkarSessions||0,e:'🌿'},
           ].map(s=>(
             <Card key={s.l} style={{textAlign:'center',padding:13}}>
               <div style={{fontSize:18,marginBottom:4}}>{s.e}</div>
@@ -964,7 +965,7 @@ function MushafText({ayahs,rtl,activeVerse,playVerse,verseError,ayahRefs,saved,m
   </>
 }
 
-function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) {
+function QuranTab({ initialSurah,initialAyah,lang, khatma, setKhatma, setUser, showNotif }) {
   const rtl = lang === 'ar'
 
   // ── view: 'list' | 'reader' | 'khatma' ──
@@ -1034,7 +1035,10 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
       const timer = setTimeout(() => {
         jumpTarget.current=null
         const node = ayahRefs.current[saved]
-        if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        if (node){
+          node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          if(initialAyah && initialSurah===surah.n)node.classList.add('imam-target')
+        }
       }, 400)
       return () => clearTimeout(timer)
     }
@@ -1139,7 +1143,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
     audio.play().catch(fail)
   }
   useEffect(()=>{
-    if(initialSurah && SURAHS[initialSurah-1])openSurah(SURAHS[initialSurah-1])
+    if(initialSurah && SURAHS[initialSurah-1])openSurah(SURAHS[initialSurah-1],initialAyah)
   },[])
   function openSurah(s,target=null) {
     jumpTarget.current=target
@@ -1199,7 +1203,6 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
       completedAt: complete ? todayStr() : null,
     }
     setKhatma(updated)
-    setUser(u => ({ ...u, xp: u.xp + (complete ? 1000 : 20) }))
     if (complete) showNotif(rtl ? '🎉 أتممت الختمة! تقبل الله منك.' : '🎉 Khatma complete! May Allah accept it.')
     else showNotif(rtl ? `✓ ${SURAHS.find(s=>s.n===n)?.ar} — تمت` : `✓ ${SURAHS.find(s=>s.n===n)?.en} marked as read`)
   }
@@ -1462,7 +1465,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
         <Card style={{ textAlign: 'center', border: '1px solid rgba(45,155,111,.4)', marginBottom: 16, padding: 24 }}>
           <div style={{ fontSize: 44, marginBottom: 10 }}>🎉</div>
           <div style={{ color: 'var(--mint)', fontSize: 20, marginBottom: 4 }}>{rtl ? 'أتممت الختمة!' : 'Khatma Complete!'}</div>
-          <div style={{ color: 'var(--muted)', fontSize: 13, fontFamily: 'var(--ui)' }}>{rtl ? 'تقبل الله منك. قراءة بركة.' : 'May Allah accept it from you. +1000 XP'}</div>
+          <div style={{ color: 'var(--muted)', fontSize: 13, fontFamily: 'var(--ui)' }}>{rtl ? 'تقبل الله منك. قراءة بركة.' : 'May Allah accept it from you.'}</div>
         </Card>
       )}
 
@@ -1548,6 +1551,7 @@ function QuranTab({ initialSurah,lang, khatma, setKhatma, setUser, showNotif }) 
         ) : null
       })()}
 
+      <QuietReader rtl={rtl}/>
       {/* Top cards — last read + khatma */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }} className="g2">
         {/* Last Read */}
@@ -1676,17 +1680,13 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
     const key=`${catId}_${adhkarId}`
     const cur=(counts[key]||0)+1
     setCounts(p=>({...p,[key]:cur}))
-    if(cur>=required) {
-      // XP for completing each dhikr
-      setUser(u=>({...u,xp:u.xp+5}))
-    }
   }
 
   function resetSession() { setCounts({}); }
 
   function markSessionDone(id) {
     setDoneSessions(p=>({...p,[`${todayKey}_${id}`]:true}))
-    setUser(u=>({...u,xp:u.xp+40,adhkarSessions:(u.adhkarSessions||0)+1}))
+    setUser(u=>({...u,adhkarSessions:(u.adhkarSessions||0)+1}))
     showNotif(t(lang,'a_done'))
     setCatId(null); setCounts({})
   }
@@ -1775,7 +1775,7 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
         {allDone&&(
           <div style={{padding:'12px 14px',background:'var(--base)',borderTop:'1px solid var(--line)',flexShrink:0}}>
             <button onClick={()=>markSessionDone(catId)} style={{width:'100%',padding:16,background:'var(--solid)',color:'#fff',border:'none',borderRadius:10,fontSize:15,fontFamily:'Georgia,serif',cursor:'pointer',fontWeight:600}}>
-              {t(lang,'a_done')} +40 XP
+              {t(lang,'a_done')}
             </button>
           </div>
         )}
@@ -1859,7 +1859,7 @@ function ChallengesTab({lang,challenges,setChallenge}) {
               <div style={{flex:1}}>
                 <div style={{color:'var(--ink)',fontSize:14,marginBottom:3}}>{rtl?ch.nameAr:ch.name}</div>
                 <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',marginBottom:4}}>{rtl?ch.descAr:ch.desc}</div>
-                <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
+                <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{ch.days} {rtl?'يوماً':'days'}</div>
               </div>
               {rtl?<IcChev s={16} left/>:<IcChev s={16}/>}
             </div>
@@ -1879,7 +1879,6 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
   const endRef=useRef(null)
   const rtl=lang==='ar'
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
-  const lv=getLevelInfo(user.xp)
 
   // ── Voice input (STT) ────────────────────────────────────────────────────
   const [listening,  setListening]  = useState(false)
@@ -1936,7 +1935,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
       const sys=rtl
         ?`أنت الأستاذ زكّاها، مستشار إسلامي يلتزم المنهج العلمي الصارم.
 
-المستخدم: ${user.name} | التركيز: ${fa.arabic} | الاستمرارية: ${user.streak} يوماً | المستوى: ${lv.name}
+المستخدم: ${user.name} | التركيز: ${fa.arabic} | الاستمرارية: ${user.streak} يوماً
 
 🔴 قواعد مطلقة لا استثناء:
 ١. لا تذكر حديثاً أو دعاءً إلا من: القرآن الكريم، أو الكتب الستة (البخاري، مسلم، أبو داود، الترمذي، النسائي، ابن ماجه)، أو ما صحّحه الألباني أو ابن باز أو ابن عثيمين.
@@ -1949,7 +1948,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
 أسلوبك: دافئ، عملي، اعترف بالمشاعر أولاً، خطوة عملية واحدة في الختام.`
         :`You are Ustadh Zakkaha, an Islamic advisor who strictly follows scholarly methodology.
 
-User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} days | Level: ${lv.name}
+User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} days
 
 🔴 ABSOLUTE RULES — NO EXCEPTIONS:
 1. Never quote a hadith, dua, or Quranic verse unless you cite its EXACT authenticated source: the Six Books (Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasai, Ibn Majah), authenticated by Al-Albani, Ibn Baz, Ibn Uthaymin, or the Quran with surah:verse.
@@ -1968,7 +1967,6 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
       if(!reply) { setMsgs(p=>[...p,{role:'assistant',content:'⚠️ Empty response. Please try again.'}]); setLoading(false); return }
       setMsgs(p=>[...p,{role:'assistant',content:reply}])
       setMentorCount(p=>p+1)
-      setUser(p=>({...p,xp:p.xp+10}))
       speak(reply)
     } catch(e) {
       setMsgs(p=>[...p,{role:'assistant',content:`⚠️ ${e.message||'Network error'}`}])
@@ -2151,9 +2149,8 @@ function JournalTab({lang,journals,view,setView,prompt,setPrompt,setJournals,set
   function save() {
     if(!text.trim()) return
     setJournals(p=>[{id:Date.now(),date:todayStr(),prompt,content:text.trim()},...p])
-    setUser(u=>({...u,xp:u.xp+30}))
     setText(''); setView('list'); setPrompt('')
-    showNotif(rtl?'تم الحفظ ✨ +٣٠ نقطة':'Saved ✨ +30 XP')
+    showNotif(rtl?'تم الحفظ ✨ +٣٠ نقطة':'Saved ✨')
   }
 
   if(reading) return (
@@ -2278,133 +2275,6 @@ function ReferralModal({user,lang,onClose,showNotif}) {
   )
 }
 
-// ── SUPPORT MODAL ─────────────────────────────────────────────────────────────
-function SupportModal({lang,onClose}) {
-  const rtl=lang==='ar'
-  const [mode,setMode]=useState('once')
-  const [amount,setAmount]=useState(10)
-  const [paying,setPaying]=useState(false)
-  const [err,setErr]=useState(null)
-  const [payUrl,setPayUrl]=useState(null)   // generated URL ready to tap
-
-  useEffect(()=>{
-    if(mobileDevice())return
-    // Production Lightbox JS — from Paysky docs: cube.paysky.io:6006/js/LightBox.js
-    const lbUrl = 'https://cube.paysky.io:6006/js/LightBox.js'
-    if(!document.querySelector(`script[src="${lbUrl}"]`)){
-      const s=document.createElement('script'); s.src=lbUrl; s.async=true; document.head.appendChild(s)
-    }
-  },[])
-
-  async function preparePayment() {
-    setPaying(true); setErr(null); setPayUrl(null)
-    try {
-      const ref='ZK'+Date.now()
-      // dateTime is now generated server-side in correct format (YYYYMMDDHHmm)
-      const res=await appFetch('/api/payment',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({amount:amount*100, merchantReference:ref})})
-      const data=await res.json()
-      if(data.error) throw new Error(data.error)
-
-      // Try Lightbox first (per Paysky docs: param names are MID, TID, AmountTrxn, TrxDateTime)
-      const LB=window.Lightbox
-      if(LB?.Checkout){
-        // Per Paysky docs: configure is a property assignment, NOT a function call
-        LB.Checkout.configure = {
-          MID:               data.merchantId,
-          TID:               data.terminalId,
-          AmountTrxn:        data.amount,
-          MerchantReference: ref,
-          TrxDateTime:       data.dateTime,
-          SecureHash:        data.secureHash,
-          completeCallback:  ()=>{ onClose() },
-          errorCallback:     ()=>{ setErr(rtl?'فشل الدفع. حاول مرة أخرى.':'Payment failed. Please try again.'); setPaying(false) },
-          cancelCallback:    ()=>{ setPaying(false) },
-        }
-        LB.Checkout.showLightbox()
-        setPaying(false)
-      } else {
-        // Fallback: direct payment page link — user taps it (no popup blocker risk)
-        const url=`https://pgw.paysky.io/PaymentPage?MerchantId=${data.merchantId}&TerminalId=${data.terminalId}&Amount=${data.amount}&MerchantReference=${ref}&DateTimeLocalTrxn=${data.dateTime}&SecureHash=${data.secureHash}`
-        setPayUrl(url)
-        setPaying(false)
-      }
-    } catch(e){ setErr(e.message); setPaying(false) }
-  }
-
-  return (
-    <Overlay onClose={onClose}>
-      <div style={{textAlign:'center',marginBottom:18}} dir={rtl?'rtl':'ltr'}>
-        <div style={{fontSize:36,marginBottom:8}}>❤️</div>
-        <h3 style={{color:'var(--ink)',fontSize:20,marginBottom:4}}>{t(lang,'sup_title')}</h3>
-        <p style={{color:'var(--muted)',fontSize:13,fontFamily:'var(--ui)',lineHeight:1.6}}>{t(lang,'sup_sub')}</p>
-      </div>
-
-      <div style={{marginBottom:16}} dir={rtl?'rtl':'ltr'}>
-        <div style={{color:'var(--muted)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:10,textAlign:'center'}}>{t(lang,'sup_split')}</div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-          <div style={{background:'rgba(var(--tint),.06)',border:'1px solid rgba(var(--tint),.2)',borderRadius:10,padding:14,textAlign:'center'}}>
-            <div style={{fontSize:24,marginBottom:4}}>💻</div>
-            <div style={{color:'var(--accent)',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>20%</div>
-            <div style={{color:'var(--ink)',fontSize:12,fontFamily:'var(--ui)',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_dev')}</div>
-            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.4}}>{t(lang,'sup_dev_d')}</div>
-          </div>
-          <div style={{background:'rgba(45,155,111,.06)',border:'1px solid rgba(45,155,111,.22)',borderRadius:10,padding:14,textAlign:'center'}}>
-            <div style={{fontSize:24,marginBottom:4}}>🕌</div>
-            <div style={{color:'var(--mint)',fontSize:26,fontFamily:'Georgia,serif',fontWeight:'bold'}}>80%</div>
-            <div style={{color:'var(--ink)',fontSize:12,fontFamily:'var(--ui)',marginTop:4,marginBottom:4,fontWeight:600}}>{t(lang,'sup_charity')}</div>
-            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.4}}>{t(lang,'sup_charity_d')}</div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}} dir={rtl?'rtl':'ltr'}>
-        {['once','monthly'].map(m=>(
-          <button key={m} onClick={()=>setMode(m)} style={{padding:10,borderRadius:6,border:`1px solid ${mode===m?'var(--accent)':'var(--line)'}`,background:mode===m?'rgba(var(--tint),.1)':'transparent',color:mode===m?'var(--accent)':'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer',transition:'all .2s'}}>
-            {t(lang,`sup_${m}`)}
-          </button>
-        ))}
-      </div>
-
-      {/* Free amount entry — no minimum */}
-      <div style={{marginBottom:16}} dir={rtl?'rtl':'ltr'}>
-        <div style={{color:'var(--muted)',fontSize:10,letterSpacing:2,fontFamily:'var(--ui)',marginBottom:8,textAlign:'center'}}>{rtl?'المبلغ بالجنيه المصري':'AMOUNT IN EGP'}</div>
-        <div style={{display:'flex',alignItems:'center',background:'var(--surface)',border:'1px solid rgba(var(--tint),.3)',borderRadius:8,overflow:'hidden'}}>
-          <span style={{color:'var(--accent)',fontSize:16,fontFamily:'Georgia,serif',padding:'0 12px',flexShrink:0}}>ج.م</span>
-          <input type="number" min="1" step="1"
-            value={amount===0?'':amount}
-            onChange={e=>setAmount(Number(e.target.value)||0)}
-            placeholder={rtl?'أدخل المبلغ':'Enter amount'}
-            style={{flex:1,background:'transparent',border:'none',color:'var(--ink)',padding:'13px 10px',fontSize:20,fontFamily:'Georgia,serif',outline:'none',textAlign:'center',direction:'ltr'}}
-          />
-        </div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginTop:8}}>
-          {[20,50,100,200].map(a=>(
-            <button key={a} onClick={()=>setAmount(a)} style={{padding:'8px 0',borderRadius:6,border:`1px solid ${amount===a?'var(--accent)':'var(--line)'}`,background:amount===a?'rgba(var(--tint),.1)':'transparent',color:amount===a?'var(--accent)':'var(--muted)',fontSize:13,fontFamily:'var(--ui)',cursor:'pointer'}}>
-              {a}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {err&&<div style={{background:'rgba(181,69,27,.1)',border:'1px solid rgba(181,69,27,.25)',borderRadius:8,padding:'9px 12px',marginBottom:12,color:'var(--error)',fontSize:13,fontFamily:'var(--ui)',textAlign:'center'}}>{err}</div>}
-
-      {payUrl ? (
-        <a href={payUrl} target="_blank" rel="noreferrer"
-          style={{display:'block',width:'100%',padding:15,background:'var(--solid)',color:'#fff',borderRadius:8,fontSize:15,fontFamily:'Georgia,serif',fontWeight:700,textDecoration:'none',textAlign:'center',marginBottom:8,boxSizing:'border-box'}}>
-          {rtl ? '✓ اضغط هنا للدفع الآن 💳' : '✓ Tap here to pay now 💳'}
-        </a>
-      ) : (
-        <button onClick={preparePayment} disabled={paying} style={{width:'100%',padding:15,background:paying?'var(--line)':'var(--accent)',color:paying?'var(--muted)':'var(--base)',border:'none',borderRadius:8,fontSize:14,fontFamily:'Georgia,serif',cursor:paying?'default':'pointer',fontWeight:600,transition:'all .2s'}}>
-          {paying?(rtl?'...جارٍ تجهيز رابط الدفع':'Preparing payment link...'):t(lang,'sup_donate',{a:`${amount} EGP${mode==='monthly'?'/mo':''}`})}
-        </button>
-      )}
-      <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',textAlign:'center',margin:'10px 0',lineHeight:1.5}}>{t(lang,'sup_secure')}</div>
-      <button onClick={onClose} style={{width:'100%',padding:11,background:'transparent',color:'var(--muted)',border:'1px solid var(--line)',borderRadius:8,fontSize:13,fontFamily:'var(--ui)',cursor:'pointer'}}>{t(lang,'sup_close')}</button>
-    </Overlay>
-  )
-}
-
 // ── CHALLENGE MODAL ───────────────────────────────────────────────────────────
 function ChallengeModal({ch,lang,active,onStart,onClose}) {
   const rtl=lang==='ar'
@@ -2413,7 +2283,7 @@ function ChallengeModal({ch,lang,active,onStart,onClose}) {
       <div style={{textAlign:'center',marginBottom:18}} dir={rtl?'rtl':'ltr'}>
         <div style={{fontSize:46,marginBottom:7}}>{ch.emoji}</div>
         <h3 style={{color:'var(--ink)',fontSize:21,marginBottom:4}}>{rtl?ch.nameAr:ch.name}</h3>
-        <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',marginBottom:14}}>{ch.days} {rtl?'يوماً':'days'} · {ch.xp} {t(lang,'xp')}</div>
+        <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',marginBottom:14}}>{ch.days} {rtl?'يوماً':'days'}</div>
         <div style={{background:'rgba(var(--tint),.07)',border:'1px solid rgba(var(--tint),.15)',borderRadius:8,padding:'11px 14px',marginBottom:14}}>
           <div style={{color:'var(--accent)',fontSize:14,fontStyle:'italic',lineHeight:1.6}}>{ch.verse}</div>
         </div>
@@ -2462,9 +2332,8 @@ function ReminderVoice({rtl}) {
   </Card>
 }
 
-function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,badges,mentorCount,khatma,openSupport,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
+function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCount,khatma,resume,openReferral,notifPerm,requestNotifs,quranDL,downloadQuran,hijriToday}) {
   const rtl=lang==='ar'
-  const lv=getLevelInfo(user.xp), xpPct=Math.min((user.xp/lv.next)*100,100)
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
 
   const [alias,rename]=useState(user.name)
@@ -2505,15 +2374,9 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,badges,me
       <div style={{background:'linear-gradient(135deg,var(--surface),var(--base))',border:'1px solid rgba(var(--tint),.18)',borderRadius:16,padding:22,marginBottom:16,position:'relative',overflow:'hidden',textAlign:'center'}}>
         <GeomBg/>
         <div style={{position:'relative'}}>
-          <div style={{width:64,height:64,borderRadius:'50%',background:'rgba(var(--tint),.1)',border:`2px solid ${lv.color}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,margin:'0 auto 10px'}}>{fa.emoji}</div>
+          <div style={{width:64,height:64,borderRadius:'50%',background:'rgba(var(--tint),.1)',border:`2px solid var(--mint)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,margin:'0 auto 10px'}}>{fa.emoji}</div>
           <div style={{color:'var(--ink)',fontSize:20,marginBottom:3}}>{user.name}</div>
-          <div style={{color:'var(--accent)',fontSize:13,marginBottom:1}}>{rtl?lv.arabic:lv.name}</div>
           <div style={{color:'var(--muted)',fontSize:12,fontStyle:'italic',marginBottom:14}}>{rtl?fa.arabic:fa.label}</div>
-          <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
-            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{t(lang,'level')} {lv.level}</div>
-            <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
-          </div>
-          <ProgBar pct={xpPct} color={`linear-gradient(90deg,${lv.color},var(--accent))`}/>
         </div>
       </div>
 
@@ -2533,11 +2396,9 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,badges,me
         </form>
       </details>
       {/* Action buttons */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}} className="g3">
+      <div style={{display:'grid',gridTemplateColumns:'1fr',gap:10,marginBottom:16}} className="g3">
         {[
           {label:t(lang,'invite_btn'),icon:<IcShare s={17}/>,onClick:openReferral,bg:'rgba(var(--tint),.08)',bc:'rgba(var(--tint),.2)',c:'var(--accent)'},
-          {label:t(lang,'sup_btn'),  icon:<IcHeart s={17}/>,onClick:openSupport,  bg:'rgba(181,69,27,.08)', bc:'rgba(181,69,27,.2)', c:'var(--error)'},
-          {label:'Baytzaki', icon:<IcGlobe s={17}/>,onClick:()=>window.open('https://baytzaki.com','_blank'),bg:'rgba(45,155,111,.08)',bc:'rgba(45,155,111,.2)',c:'var(--mint)'},
         ].map(b=>(
           <button key={b.label} onClick={b.onClick} style={{background:b.bg,border:`1px solid ${b.bc}`,color:b.c,borderRadius:10,padding:'12px 6px',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:5}}>
             {b.icon}{b.label}
@@ -2565,20 +2426,8 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,badges,me
         ))}
       </div>
 
-      {/* Badges */}
-      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>{t(lang,'badges_title')} ({badges.length}/{BADGES_DATA.length})</div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:9,marginBottom:18}} className="g4">
-        {BADGES_DATA.map(b=>{
-          const earned=badges.includes(b.id)
-          return (
-            <div key={b.id} style={{background:'var(--surface)',border:`1px solid ${earned?'rgba(var(--tint),.28)':'var(--line)'}`,borderRadius:10,padding:'12px 8px',textAlign:'center',opacity:earned?1:.38}}>
-              <div style={{fontSize:24,marginBottom:6,filter:earned?'none':'grayscale(1)'}}>{b.emoji}</div>
-              <div style={{color:earned?'var(--ink)':'var(--muted)',fontSize:11,marginBottom:2,lineHeight:1.3}}>{rtl?b.nameAr:b.name}</div>
-              {!earned&&<div style={{color:'var(--muted)',fontSize:9,fontFamily:'var(--ui)',marginTop:2}}>{b.desc}</div>}
-            </div>
-          )
-        })}
-      </div>
+      <QuietReader rtl={rtl}/>
+      <Taraweeh rtl={rtl} resume={resume}/>
 
       {/* ── HIJRI DATE ── */}
       {hijriToday&&(
@@ -2885,6 +2734,7 @@ export default function Page() {
   const [tab,setTab]=useState('home')
   const [moreOpen,setMoreOpen]=useState(false)
   const [initialSurah,jump]=useState(null)
+  const [initialAyah,targetAyah]=useState(null)
   const [light,setLight]=useState(false)
   useEffect(()=>setLight(S.get('zk:light')===true),[])
   function changeTheme(){S.set('zk:light',!light);setLight(!light)}
@@ -2894,7 +2744,7 @@ export default function Page() {
   },[light,lang])
   useEffect(()=>{
     document.querySelector('.zk-content')?.scrollTo(0,0)
-    if(tab!=='quran')jump(null)
+    if(tab!=='quran'){jump(null);targetAyah(null)}
     setMoreOpen(false)
   },[tab])
   useEffect(()=>{
@@ -2915,7 +2765,6 @@ export default function Page() {
   const [logs,setLogs]=useState([])
   const [journals,setJournals]=useState([])
   const [challenges,setChallenges]=useState([])
-  const [badges,setBadges]=useState([])
   const [khatma,setKhatma]=useState(null)
   const [mentorMsgs,setMentorMsgs]=useState([])
   const [mentorCount,setMentorCount]=useState(0)
@@ -2925,7 +2774,6 @@ export default function Page() {
   const [journalPrompt,setJournalPrompt]=useState('')
   const [chModal,setChModal]=useState(null)
   const [showRef,setShowRef]=useState(false)
-  const [showSup,setShowSup]=useState(false)
   const checkInDone=logs.some(l=>l.date===todayStr())
 
   // ── PWA INIT ──
@@ -2993,7 +2841,6 @@ export default function Page() {
     setLogs(S.get('zk:logs')||[])
     setJournals(S.get('zk:journals')||[])
     setChallenges(S.get('zk:challenges')||[])
-    setBadges(S.get('zk:badges')||[])
     setKhatma(S.get('zk:khatma')||null)
     setMentorMsgs(S.get('zk:mentor')||[])
     setMentorCount(S.get('zk:mcount')||0)
@@ -3006,25 +2853,18 @@ export default function Page() {
   useEffect(()=>{if(!ready)return;S.set('zk:logs',logs)},[logs,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:journals',journals)},[journals,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:challenges',challenges)},[challenges,ready])
-  useEffect(()=>{if(!ready)return;S.set('zk:badges',badges)},[badges,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:khatma',khatma)},[khatma,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:mentor',mentorMsgs.slice(-40))},[mentorMsgs,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:mcount',mentorCount)},[mentorCount,ready])
   useEffect(()=>{if(!ready)return;S.set('zk:lang',lang)},[lang,ready])
 
-  // ── BADGE CHECK ──
-  useEffect(()=>{
-    if(!user||!ready)return
-    const newB=BADGES_DATA.filter(b=>!badges.includes(b.id)&&b.req(user,logs,journals,mentorCount,challenges,khatma)).map(b=>b.id)
-    if(newB.length){setBadges(p=>[...p,...newB]);const b=BADGES_DATA.find(x=>x.id===newB[0]);showNotif(`${b.emoji} ${lang==='ar'?'وسام جديد: '+b.nameAr:'Badge: '+b.name}!`)}
-  },[user,logs,journals,mentorCount,challenges,khatma,ready])
 
   function showNotif(msg,ms=3500){setNotif(msg);setTimeout(()=>setNotif(null),ms)}
 
   function handleSetLang(l){setLang(l)}
 
   function completeOnboarding(name,focus) {
-    const u={name,focusArea:focus,joinDate:todayStr(),streak:0,lastCheckIn:null,xp:10,totalCheckIns:0,refCode:String(Math.floor(1000+Math.random()*9000)),adhkarSessions:0}
+    const u={name,focusArea:focus,joinDate:todayStr(),streak:0,lastCheckIn:null,totalCheckIns:0,refCode:String(Math.floor(1000+Math.random()*9000)),adhkarSessions:0}
     setUser(u);setPhase('app')
     showNotif(lang==='ar'?`أهلاً، ${name}! رحلتك تبدأ الآن 🌿`:`Welcome, ${name}! Your journey begins now 🌿`)
   }
@@ -3033,18 +2873,17 @@ export default function Page() {
     if(checkInDone)return
     const today=todayStr(),yesterday=yesterdayStr()
     setLogs(p=>[...p,{date:today,ts:Date.now()}])
-    setUser(p=>{const ns=p.lastCheckIn===yesterday?p.streak+1:1;return{...p,streak:ns,lastCheckIn:today,xp:p.xp+50,totalCheckIns:p.totalCheckIns+1}})
+    setUser(p=>{const ns=p.lastCheckIn===yesterday?p.streak+1:1;return{...p,streak:ns,lastCheckIn:today,totalCheckIns:p.totalCheckIns+1}})
     setChallenges(p=>p.map(c=>({...c,daysDone:Math.min(c.daysDone+1,(CHALLENGES_DATA.find(x=>x.id===c.id)?.days||30))})))
     S.set('zk:checkin-' + new Date().toDateString(), true)
-    showNotif(lang==='ar'?'✅ تم التسجيل +٥٠ نقطة':'✅ Checked in! +50 XP')
+    showNotif(lang==='ar'?'✅ تم التسجيل +٥٠ نقطة':'✅ Checked in!')
   }
 
   function startChallenge(id){
     setChallenges(p=>[...p,{id,startDate:todayStr(),daysDone:0}])
-    setUser(p=>({...p,xp:p.xp+25}))
     setChModal(null)
     const ch=CHALLENGES_DATA.find(c=>c.id===id)
-    showNotif(`${ch.emoji} ${lang==='ar'?'بدأت التحدي! +٢٥ نقطة':'Challenge started! +25 XP'}`)
+    showNotif(`${ch.emoji} ${lang==='ar'?'بدأت التحدي! +٢٥ نقطة':'Challenge started!'}`)
   }
 
   const {panel:prayerPanel,stopButton,upcoming}=usePrayerAlerts({rtl:lang==='ar',permission:notifPerm,request:requestNotifications,notify:PWA.showNotif,active:phase==='app'})
@@ -3078,7 +2917,6 @@ export default function Page() {
   const secondary=navItems.filter(n=>!mainIds.includes(n.id))
   function navClick(id){setMoreOpen(false);if(id===tab)document.querySelector('.zk-content')?.scrollTo(0,0);setTab(id);if(id==='journal'&&journalView!=='list')setJournalView('list')}
 
-  const lv=getLevelInfo(user.xp)
 
   return (
     <div className="zk-shell" dir={rtl?'rtl':'ltr'}>
@@ -3125,7 +2963,6 @@ export default function Page() {
       {/* Modals */}
       {chModal&&<ChallengeModal ch={chModal} lang={lang} active={activeChIds.includes(chModal.id)} onStart={startChallenge} onClose={()=>setChModal(null)}/>}
       {showRef&&<ReferralModal user={user} lang={lang} onClose={()=>setShowRef(false)} showNotif={showNotif}/>}
-      {showSup&&<SupportModal lang={lang} onClose={()=>setShowSup(false)}/>}
 
       {/* ── SIDEBAR (desktop) ── */}
       <aside className="zk-sidebar">
@@ -3144,12 +2981,7 @@ export default function Page() {
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{color:'var(--ink)',fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user.name}</div>
-              <div style={{color:'var(--accent)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?lv.arabic:lv.name}</div>
             </div>
-          </div>
-          <div style={{marginTop:10}}>
-            <ProgBar pct={Math.min((user.xp/lv.next)*100,100)} color={`linear-gradient(90deg,${lv.color},var(--accent))`} h={4}/>
-            <div style={{color:'var(--muted)',fontSize:9,fontFamily:'var(--ui)',marginTop:4,textAlign:'center'}}>{user.xp}/{lv.next} {t(lang,'xp')}</div>
           </div>
         </div>
 
@@ -3173,13 +3005,10 @@ export default function Page() {
           </button>
         </div>
 
-        {/* Lang + support */}
+        {/* Language */}
         <div style={{padding:'10px 12px 24px',borderTop:'1px solid var(--line)',display:'flex',gap:8}}>
           <button onClick={()=>handleSetLang(lang==='en'?'ar':'en')} style={{flex:1,background:'rgba(var(--tint),.08)',border:'1px solid rgba(var(--tint),.15)',color:'var(--accent)',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
             <IcGlobe s={12}/> {t(lang,'lang_btn')}
-          </button>
-          <button onClick={()=>setShowSup(true)} style={{flex:1,background:'rgba(181,69,27,.08)',border:'1px solid rgba(181,69,27,.18)',color:'var(--error)',borderRadius:7,padding:8,fontSize:11,cursor:'pointer',fontFamily:'var(--ui)',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
-            <IcHeart s={12}/> {rtl?'دعم':'Support'}
           </button>
         </div>
       </aside>
@@ -3192,13 +3021,13 @@ export default function Page() {
           <IcGlobe s={11}/> {t(lang,'lang_btn')}
         </button>
 
-        {tab==='home'       &&<div className="zu"><HomeTab resume={n=>{jump(n);setTab('quran')}} upcoming={upcoming} prayerPanel={prayerPanel} user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} badges={badges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
-        {tab==='quran'      &&<div className="zu"><QuranTab initialSurah={initialSurah} lang={lang} khatma={khatma} setKhatma={setKhatma} setUser={setUser} showNotif={showNotif}/></div>}
+        {tab==='home'       &&<div className="zu"><HomeTab resume={(n,a=null)=>{jump(n);targetAyah(a);setTab('quran')}} upcoming={upcoming} prayerPanel={prayerPanel} user={user} lang={lang} logs={logs} journals={journals} challenges={challenges} checkInDone={checkInDone} doCheckIn={doCheckIn} setTab={setTab} setJournalView={setJournalView} setJournalPrompt={setJournalPrompt} khatma={khatma} hijriToday={hijriToday}/></div>}
+        {tab==='quran'      &&<div className="zu"><QuranTab initialAyah={initialAyah} initialSurah={initialSurah} lang={lang} khatma={khatma} setKhatma={setKhatma} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='adhkar'     &&<div className="zu"><AdhkarTab lang={lang} user={user} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='challenges' &&<div className="zu"><ChallengesTab lang={lang} challenges={challenges} setChallenge={setChModal}/></div>}
         {tab==='mentor'     &&<MentorTab user={user} lang={lang} msgs={mentorMsgs} setMsgs={setMentorMsgs} loading={mentorLoading} setLoading={setMentorLoading} setMentorCount={setMentorCount} setUser={setUser} showNotif={showNotif}/>}
         {tab==='journal'    &&<div className="zu"><JournalTab lang={lang} journals={journals} view={journalView} setView={setJournalView} prompt={journalPrompt} setPrompt={setJournalPrompt} setJournals={setJournals} setUser={setUser} showNotif={showNotif}/></div>}
-        {tab==='profile'    &&<div className="zu"><ProfileTab prayerPanel={prayerPanel} setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} badges={badges} mentorCount={mentorCount} khatma={khatma} openSupport={()=>setShowSup(true)} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
+        {tab==='profile'    &&<div className="zu"><ProfileTab prayerPanel={prayerPanel} setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} mentorCount={mentorCount} khatma={khatma} resume={(n,a)=>{jump(n);targetAyah(a);setTab("quran")}} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
         {tab==='videos'    &&<div className="zu"><VideosTab lang={lang}/></div>}
       </div>
 

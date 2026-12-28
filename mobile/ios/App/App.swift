@@ -15,6 +15,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         window?.makeKeyAndVisible()
         return true
     }
+    func applicationDidEnterBackground(_ application:UIApplication) {screen.companion.pause()}
     func applicationWillEnterForeground(_ application: UIApplication) {
         screen.web?.evaluateJavaScript("window.refreshPlan?.()")
     }
@@ -76,6 +77,7 @@ class SpokenFile {
 
 class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegate, WKNavigationDelegate {
     var web: WKWebView!
+    let companion = Companion()
     let gps = CLLocationManager()
     let speech = SpokenFile()
     let center = UNUserNotificationCenter.current()
@@ -90,6 +92,7 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
         config.userContentController.add(self,name:"zk")
         web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate = self
+        companion.web = web
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
         let g = view.safeAreaLayoutGuide
@@ -142,6 +145,10 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame,web.url?.isFileURL == true,let obj=message.body as? [String:Any],let type=obj["type"] as? String else {return}
         switch type {
+        case "compassStart": companion.startCompass()
+        case "compassStop": companion.stopCompass()
+        case "listen": companion.listen()
+        case "listenStop": companion.stopSpeech()
         case "location": gettingLocation = true; locationManagerDidChangeAuthorization(gps)
         case "api": request(obj)
         case "link":
