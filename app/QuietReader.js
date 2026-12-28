@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom'
 import React,{useEffect,useRef,useState} from 'react'
 import {SURAHS} from '../lib/surahs'
 import {index} from './Taraweeh'
@@ -11,6 +12,7 @@ export default function QuietReader({rtl}){
   const [rows,load]=useState(null)
   const [error,fail]=useState(false)
   const [storage,warn]=useState(false)
+  const [visible,show]=useState(false)
   const dialog=useRef(),body=useRef(),touch=useRef()
   const tr=(a,b)=>rtl?a:b
   const list=rows?.filter(r=>r[2]===page)
@@ -27,27 +29,31 @@ export default function QuietReader({rtl}){
     if(surah)requestAnimationFrame(()=>body.current?.querySelector('[data-surah="'+surah+'"]')?.scrollIntoView({block:'start'}))
   }
   async function open(){
-    dialog.current.showModal()
+    show(true)
     fail(false)
     try{load((await index()).rows);update({page})}catch{fail(true)}
   }
   useEffect(()=>{
+    if(!visible)return
     const el=dialog.current
-    const close=()=>document.documentElement.classList.remove('reading-now')
-    el.onclose=close
-    return close
-  },[])
+    if(el.showModal)el.showModal()
+    else el.setAttribute('open','')
+    el.querySelector('button')?.focus()
+    document.documentElement.classList.add('reading-now')
+    return ()=>document.documentElement.classList.remove('reading-now')
+  },[visible])
   return <>
-    <button className="quiet-open" onClick={()=>{document.documentElement.classList.add('reading-now');open()}}>
+    <button className="quiet-open" onClick={open}>
       <b>{tr('المصحف · قراءة هادئة','Mushaf · Quiet reading')}</b>
       <span>{prefs.page?tr('تابع من صفحة ','Resume p. '):tr('ابدأ من صفحة ','Start p. ')}{page} ‹</span>
     </button>
-    <dialog className={'quiet'+(night?' night':'')} ref={dialog} dir={rtl?'rtl':'ltr'} aria-label={tr('قراءة هادئة','Quiet reading')}
-      onKeyDown={e=>{if(e.target.tagName==='SELECT')return
+    {visible&&createPortal(<dialog role="dialog" aria-modal="true" onClose={()=>show(false)} className={'quiet'+(night?' night':'')} ref={dialog} dir={rtl?'rtl':'ltr'} aria-label={tr('قراءة هادئة','Quiet reading')}
+      onKeyDown={e=>{if(e.key==='Escape')show(false)
+        if(e.target.tagName==='SELECT')return
         if(e.key==='ArrowLeft')go(page+1)
         if(e.key==='ArrowRight')go(page-1)}}>
       <header>
-        <button onClick={()=>dialog.current.close()}>{tr('خروج','Exit')}</button>
+        <button onClick={()=>show(false)}>{tr('خروج','Exit')}</button>
         <button disabled={size<=20} onClick={()=>update({size:size-2})}>A−</button>
         <button disabled={size>=42} onClick={()=>update({size:size+2})}>A+</button>
         <button onClick={()=>update({night:!night})}>{night?tr('ورقي','Paper'):tr('ليلي','Night')}</button>
@@ -80,6 +86,6 @@ export default function QuietReader({rtl}){
         <button disabled={page===604} onClick={()=>go(page+1)}>{tr('التالية','Next')}</button>
       </footer>
       {storage&&<small role="alert">{tr('تعذّر حفظ الصفحة','Page could not be saved')}</small>}
-    </dialog>
+    </dialog>,document.body)}
   </>
 }
