@@ -1,3 +1,16 @@
+import {voiceTicket} from '../../../lib/mentorTicket'
+import {cleanReply} from '../../../lib/mentorText.mjs'
+import {SURAHS} from '../../../lib/surahs'
+import mushaf from '../../../lib/uthmani.json'
+
+function renderReply(text){
+  return cleanReply(text.replace(/\[\[([0-9٠-٩]{1,3}):([0-9٠-٩]{1,3})\]\]/g,(_,chapter,verse)=>{
+    const parse=n=>Number(n.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
+    const s=parse(chapter),a=parse(verse)
+    const line=mushaf[s-1]?.[a-1]?.[0]
+    return line?'﴿'+line.trim()+'﴾ (سورة '+SURAHS[s-1].ar+'، الآية '+a.toLocaleString('ar-EG')+')':''
+  }))
+}
 import OpenAI from 'openai'
 
 async function callOpenAI(messages, system) {
@@ -33,24 +46,27 @@ export async function POST(request) {
       return Response.json({ error: 'Invalid conversation' }, { status: 400 })
     }
 
+    const instructions=system+'\n'+
+      'Write short, natural, plain paragraphs. No markdown, asterisks, headings or emoji. Use the user’s language. For Quran citations output only the marker [[surah:ayah]] with numeric indices, for example [[2:286]]. The site inserts the actual Arabic text. Never generate a verse verbatim yourself. Keep citations accurate. Do not invent hadith or prayers.'
     const providers = [
       {
         name: 'OpenAI',
         key: process.env.OPENAI_API_KEY,
-        fn: () => callOpenAI(messages, system),
+        fn: () => callOpenAI(messages, instructions),
       },
       {
         name: 'Groq',
         key: process.env.GROQ_API_KEY,
-        fn: () => callGroq(messages, system),
+        fn: () => callGroq(messages, instructions),
       },
     ].filter(p => !!p.key)
 
     let limited=false
     for(const provider of providers){
       try{
-        const reply=(await provider.fn())?.trim()
-        if(reply)return Response.json({content:[{type:'text',text:reply}],provider:provider.name})
+        const reply=renderReply((await provider.fn())||'')
+        const expiry=Date.now()+24*60*60*1000
+        if(reply)return Response.json({content:[{type:'text',text:reply}],provider:provider.name,expiry,token:voiceTicket(reply,expiry)})
       }catch(err){
         limited ||= err?.status===429
         console.warn('[Mentor]',provider.name,err?.status,err?.code)
