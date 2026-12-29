@@ -241,3 +241,33 @@ button.adhan-stop,.quiet button.adhan-stop{position:fixed;left:50%;transform:tra
   .learn-lessons{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .lesson-card{min-width:0;overflow-wrap:anywhere}
+
+.zakat-page{padding-block-start:60px;line-height:1.7}
+.public-info .zakat-page{padding:0}
+.zakat-page h1{font-size:clamp(24px,3vw,34px)}
+.zakat-lead{color:var(--muted);margin-block:6px 18px}
+.zakat-notice{border:1px solid var(--line);border-inline-start:4px solid var(--accent);padding:14px 16px;background:var(--raised);border-radius:12px;margin-block-end:18px;font-size:14px}
+.zakat-grid,.zakat-fields{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.zakat-panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.6vw,28px);box-shadow:var(--shadow)}
+.zakat-panel h2{font-size:19px;margin-block-end:14px}
+.zakat-field{display:grid;gap:6px;color:var(--muted);font-size:14px;margin-block-end:12px;min-width:0}
+.zakat-field :is(input,select){color:var(--ink);width:100%;min-width:0;background:var(--base);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:16px}
+.zakat-field small,.zakat-helper small{font-size:12px;color:var(--muted)}
+.zakat-field input[aria-invalid=true]{border-color:var(--error)}
+.zakat-helper{border-top:1px solid var(--line);padding-block:12px;margin-block-start:10px}
+.zakat-helper summary{cursor:pointer;color:var(--accent);margin-block-end:9px}
+.zakat-button{color:var(--accent);border:1px solid var(--line);background:var(--raised);border-radius:12px;padding:10px 14px;cursor:pointer;margin-block:10px;width:100%}
+.zakat-button:disabled{opacity:.5}
+.zakat-result{background:var(--raised);border:1px solid var(--line);padding:18px;border-radius:16px}
+.zakat-result dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-block:8px;flex-wrap:wrap}
+.zakat-result dt{color:var(--muted);font-size:13px}
+.zakat-result dd{font-weight:650;overflow-wrap:anywhere}
+.zakat-result p{margin-block:10px;color:var(--muted);font-size:13px}
+.zakat-result strong{display:block;color:var(--mint);font-size:clamp(25px,3vw,40px);overflow-wrap:anywhere}
+.zakat-notes{margin-block-start:18px}
+.zakat-notes ul{padding-inline-start:22px;color:var(--muted);font-size:14px}
+.zakat-notes li{margin-block-end:9px}
+.zakat-notes a{display:block;color:var(--accent);margin-block-start:10px;overflow-wrap:anywhere}
+.zakat-home-link{margin-block:14px 0}
+@media(min-width:640px){.zakat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1200px){.zakat-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}

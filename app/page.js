@@ -4,6 +4,7 @@ import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
 import {englishAdhkar,adhkarSourceEnglish} from '../lib/adhkarEnglish.mjs'
 import InfoLinks from './InfoLinks'
+import ZakatCalculator from './ZakatCalculator'
 import {sections,sectionForPath} from '../lib/sections.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
@@ -577,6 +578,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
           <IcArrow left={rtl} s={18}/>
         </button>
       </div>
+      <button className="khatma-link zakat-home-link" onClick={()=>setTab('zakat')}>{rtl?'حاسبة الزكاة':'Zakat calculator'}<span style={{marginInlineStart:'auto'}}>↗</span></button>
       <div className="daily-pair">
         <section className="reflection">
           <h3>{rtl?'آية اليوم':'Verse of the day'}</h3>
@@ -1904,7 +1906,6 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
   const [input,setInput]=useState('')
   const endRef=useRef(null)
   const rtl=lang==='ar'
-  const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
 
   // ── Voice input (STT) ────────────────────────────────────────────────────
   const [listening,  setListening]  = useState(false)
@@ -2134,7 +2135,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
         </button>
 
         {hadithRes === null && (
-          <button onClick={()=>send()} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'var(--accent)':'var(--line)',color:input.trim()&&!loading?'var(--base)':'var(--muted)',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
+          <button aria-label={rtl?"إرسال":"Send"} onClick={()=>send()} disabled={!input.trim()||loading} style={{width:44,height:44,borderRadius:'50%',border:'none',flexShrink:0,background:input.trim()&&!loading?'var(--accent)':'var(--line)',color:input.trim()&&!loading?'var(--base)':'var(--muted)',cursor:input.trim()&&!loading?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
             <IcSend s={17}/>
           </button>
         )}
@@ -2925,6 +2926,12 @@ export default function Page({initialTab='home'}={}) {
     </div>
   )
 
+  if(phase==='onboard'&&tab==='zakat'){
+    return <main className="public-info" dir={lang==='ar'?'rtl':'ltr'}>
+      <div className="public-info-header"><a className="public-home" href="/">{lang==='ar'?'العودة إلى زكّاها':'Back to Zakkaha'}</a><button onClick={()=>handleSetLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'English':'العربية'}</button><button onClick={changeTheme} aria-label={lang==='ar'?'تغيير المظهر':'Switch theme'}>{light?'☾':'☼'}</button></div>
+      <ZakatCalculator lang={lang}/><InfoLinks lang={lang}/>
+    </main>
+  }
   if(phase==='onboard') return <Onboarding lang={lang} setLang={handleSetLang} onComplete={completeOnboarding}/>
   if(!user) return null
 
@@ -2938,6 +2945,7 @@ export default function Page({initialTab='home'}={}) {
     {id:'challenges',icon:<IcZap s={26}/>, iconLg:<IcZap s={28}/>,   label:t(lang,'challenges')},
     {id:'mentor',   icon:<IcMsg s={26}/>,   iconLg:<IcMsg s={28}/>,   label:rtl?'رفيقي':'Companion'},
     {id:'journal',icon:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,iconLg:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,label:rtl?'يومياتي':'Journal'},
+    {id:'zakat',icon:<Ic d="M4 7h16v14H4zM8 3h8v4H8zM8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>,iconLg:<Ic d="M4 7h16v14H4zM8 3h8v4H8zM8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>,label:rtl?'حاسبة الزكاة':'Zakat calculator'},
     {id:'videos',icon:<Ic d="M5 4l15 8-15 8z"/>,iconLg:<Ic d="M5 4l15 8-15 8z"/>, label:rtl?'تفقّه':'Learn'},
     {id:'profile',  icon:<IcUser s={26}/>,  iconLg:<IcUser s={28}/>,  label:t(lang,'profile')},
   ]
@@ -3059,6 +3067,7 @@ export default function Page({initialTab='home'}={}) {
         {tab==='mentor'     &&<MentorTab user={user} lang={lang} msgs={mentorMsgs} setMsgs={setMentorMsgs} loading={mentorLoading} setLoading={setMentorLoading} setMentorCount={setMentorCount} setUser={setUser} showNotif={showNotif}/>}
         {tab==='journal'    &&<div className="zu"><JournalTab lang={lang} journals={journals} view={journalView} setView={setJournalView} prompt={journalPrompt} setPrompt={setJournalPrompt} setJournals={setJournals} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='profile'    &&<div className="zu"><ProfileTab prayerPanel={prayerPanel} setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} mentorCount={mentorCount} khatma={khatma} resume={(n,a)=>{jump(n);targetAyah(a);setTab("quran")}} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
+        {tab==='zakat'     &&<div className="zu"><ZakatCalculator lang={lang}/></div>}
         {tab==='videos'    &&<div className="zu"><VideosTab lang={lang}/></div>}
       </div>
 
