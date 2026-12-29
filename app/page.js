@@ -1,6 +1,7 @@
 'use client'
 import {useMentorVoice,VoiceSettings} from './useMentorVoice'
 import {cleanReply} from '../lib/mentorText.mjs'
+import {groupLessons} from '../lib/learn.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
 import Taraweeh from './Taraweeh'
@@ -73,6 +74,11 @@ const IslamicCal = {
     return days[new Date().getDay()]
   },
   HIJRI_MONTHS_AR: ['محرم','صفر','ربيع الأول','ربيع الثاني','جمادى الأولى','جمادى الثانية','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'],
+  format: (h, lang, full=false) => {
+    const rtl=lang==='ar'
+    const month=(rtl?IslamicCal.HIJRI_MONTHS_AR:IslamicCal.HIJRI_MONTHS_EN)[h.month-1]
+    return [h.day,month,full?h.year:null,full?(rtl?'هـ':'AH'):null].filter(v=>v!=null).join(' ')
+  },
   HIJRI_MONTHS_EN: ['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Awwal','Jumada al-Thani','Rajab','Shaban','Ramadan','Shawwal','Dhu al-Qidah','Dhu al-Hijjah'],
 }
 
@@ -422,8 +428,7 @@ function Onboarding({lang,setLang,onComplete}) {
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
                       <span style={{fontSize:22}}>{f.emoji}</span>
                       <div>
-                        <div style={{color:'var(--ink)',fontSize:14,marginBottom:1}}>{f.label}</div>
-                        <div style={{color:'var(--muted)',fontSize:12}}>{f.arabic}</div>
+                        <div style={{color:'var(--ink)',fontSize:14,marginBottom:1}}>{rtl?f.arabic:f.label}</div>
                       </div>
                       {focus===f.id&&<span style={{marginLeft:'auto',color:'var(--accent)',fontSize:16}}>✓</span>}
                     </div>
@@ -533,7 +538,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
       <header className="day-heading">
         <BrandMark size={42}/>
         <div style={{flex:1,minWidth:0}}>
-          <p>{date}{hijriToday&&<span> · {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]}</span>}</p>
+          <p>{date}{hijriToday&&<span> · {IslamicCal.format(hijriToday,lang)}</span>}</p>
           <h1>{rtl?(morning?'صباح الخير، ':'مساء الخير، '):(morning?'Good morning, ':'Good evening, ')}{user.name}</h1>
         </div>
         <button className="avatar" aria-label={t(lang,'profile')} onClick={()=>setTab('profile')}>{Array.from(user.name)[0]}</button>
@@ -626,7 +631,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         {dailyHadith && (
           <Card style={{marginBottom:11,border:'1px solid rgba(45,155,111,.2)',position:'relative',overflow:'hidden'}}>
             <div style={{position:'absolute',top:0,right:0,background:'rgba(45,155,111,.08)',padding:'3px 10px',borderRadius:'0 0 0 8px'}}>
-              <span style={{color:'var(--mint)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)'}}>📿 الدرر السنية</span>
+              <span style={{color:'var(--mint)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)'}}>📿 {rtl?'الدرر السنية':'Dorar.net'}</span>
             </div>
             <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10,marginTop:6}}>
               {rtl?`حديث اليوم — ${fa.arabic}`:`Today's Hadith — ${fa.label}`}
@@ -635,7 +640,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
               {dailyHadith.text}
             </div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',marginBottom:8}}>
-              {dailyHadith.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>رواه: {dailyHadith.narrator}</span>}
+              {dailyHadith.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{rtl?'رواه: ':'Narrator: '}<span lang="ar" dir="rtl">{dailyHadith.narrator}</span></span>}
               {dailyHadith.grade&&(
                 <span style={{
                   color: dailyHadith.grade.includes('صحيح')?'var(--mint)':dailyHadith.grade.includes('ضعيف')?'var(--error)':'var(--accent)',
@@ -786,7 +791,7 @@ function QuranFinder({rtl, go}) {
     </form>
     <div role="status">{status==='busy'?(rtl?'جارٍ البحث…':'Searching…'):status|| (rows.length?rows.length+' '+(rtl?'نتيجة':'results'):'')}</div>
     {rows.slice(0,limit).map(([s,n,page,j,h,verse])=><button key={s+'-'+n} style={{...style,width:'100%',marginTop:6,textAlign:'start'}} onClick={()=>go(SURAHS.find(x=>x.n===s),n)}>
-      <span style={{color:'var(--accent)'}}>{SURAHS.find(x=>x.n===s)?.ar} · {n} · {labels[2]} {page} · {labels[3]} {j} · {labels[4]} {h}</span>
+      <span style={{color:'var(--accent)'}}>{rtl?SURAHS.find(x=>x.n===s)?.ar:SURAHS.find(x=>x.n===s)?.en} · {n} · {labels[2]} {page} · {labels[3]} {j} · {labels[4]} {h}</span>
       <div dir="rtl" style={{lineHeight:1.9,fontSize:18}}>{verse}</div>
     </button>)}
     {rows.length>limit&&<button style={style} onClick={()=>more(limit+15)}>{rtl?'المزيد':'More'}</button>}
@@ -2470,7 +2475,7 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCou
             {rtl?'التاريخ الهجري':'HIJRI DATE'}
           </div>
           <div style={{color:'var(--accent)',fontSize:20,fontFamily:'Georgia,serif',marginBottom:2}}>
-            {hijriToday.day} {rtl?IslamicCal.HIJRI_MONTHS_AR[hijriToday.month-1]:IslamicCal.HIJRI_MONTHS_EN[hijriToday.month-1]} {hijriToday.year} هـ
+            {IslamicCal.format(hijriToday,lang,true)}
           </div>
           {IslamicCal.daysUntilRamadan()>0&&IslamicCal.daysUntilRamadan()<=60&&(
             <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>
@@ -2591,7 +2596,7 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCou
                   {nawawiH.text}
                 </div>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',marginBottom:12}}>
-                  {nawawiH.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>رواه: {nawawiH.narrator}</span>}
+                  {nawawiH.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{rtl?'رواه: ':'Narrator: '}<span lang="ar" dir="rtl">{nawawiH.narrator}</span></span>}
                   {nawawiH.grade&&(
                     <span style={{
                       color:nawawiH.grade.includes('صحيح')?'var(--mint)':'var(--accent)',
@@ -2666,8 +2671,6 @@ function VideosTab({lang}) {
     { label:rtl?'الدعوة والإرشاد':'Dawah',           url:'https://dorar.net/safeer/videos?category=6',  emoji:'📣', color:'rgba(139,92,246,.12)'   },
   ]
 
-  const [selected, setSelected] = useState(categories[0])
-
   function share(cat) {
     const text = rtl
       ? `🎬 ${cat.label} — فيديوهات إسلامية من الدرر السنية
@@ -2683,7 +2686,9 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
   }
   const [videos,setVideos] = useState([])
   useEffect(()=>{
-    appFetch('/api/dorar-videos').then(r=>r.json()).then(setVideos).catch(()=>{})
+    let active=true
+    appFetch('/api/dorar-videos').then(r=>r.json()).then(rows=>{if(active)setVideos(groupLessons(rows))}).catch(()=>{})
+    return ()=>{active=false}
   },[])
   return (
     <div dir={rtl?'rtl':'ltr'} className="zk-page" style={{paddingTop:52}}>
@@ -2699,38 +2704,27 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
       </p>
       <div style={{display:'grid',gap:10,marginBottom:20}}>
         <a style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
-        {videos.map(v=><a key={v.id} dir="auto" style={{color:'var(--ink)',background:'var(--surface)',padding:12,borderRadius:10,textDecoration:'none'}} href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer">▶ {v.title}</a>)}
+        {videos.map(v=><article key={v.ids[0]} className="lesson-card" style={{color:'var(--ink)',background:'var(--surface)',padding:12,borderRadius:10}}>
+          <a style={{color:'var(--ink)',textDecoration:'none',display:'block'}} href={'https://www.youtube.com/watch?v='+v.ids[0]} target="_blank" rel="noreferrer">
+            ▶ {rtl?v.title:v.titleEn||'Dorar video (Arabic title below)'}
+          </a>
+          {!rtl&&!v.titleEn&&<small lang="ar" dir="rtl" style={{display:'block',color:'var(--muted)'}}>{v.title}</small>}
+          {v.ids.length>1&&<details style={{marginTop:6,color:'var(--muted)',fontSize:12}}>
+            <summary>{rtl?'نسخ أخرى من الفيديو':'Other versions'} ({v.ids.length-1})</summary>
+            {v.ids.slice(1).map((id,i)=><a key={id} href={'https://www.youtube.com/watch?v='+id} target="_blank" rel="noreferrer" style={{display:'block',color:'var(--accent)',padding:'5px 0'}}>{rtl?'نسخة':'Version'} {i+2} ↗</a>)}
+          </details>}
+        </article>)}
       </div>
       {/* Category cards — open directly in browser (no iframe — dorar.net blocks embedding) */}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}} className="g2">
         {categories.map(cat => (
-          <a key={cat.url} href={cat.url} target="_blank" rel="noreferrer"
-            style={{textDecoration:'none',display:'block'}}>
-            <div style={{background:`linear-gradient(135deg,var(--base),var(--surface))`,border:`1px solid ${cat.color}`,borderRadius:14,padding:'18px 14px',textAlign:'center',transition:'all .2s',cursor:'pointer',minHeight:100,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8}}>
+          <div key={cat.url} style={{background:'linear-gradient(135deg,var(--base),var(--surface))',border:`1px solid ${cat.color}`,borderRadius:14,padding:'14px 10px',textAlign:'center',display:'flex',flexDirection:'column',gap:8}}>
+            <a href={cat.url} target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:80,gap:8}}>
               <div style={{fontSize:28}}>{cat.emoji}</div>
-              <div style={{color:'var(--ink)',fontSize:13,fontFamily:'var(--ui)',fontWeight:600,lineHeight:1.3}}>{cat.label}</div>
-              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',marginTop:2}}>
-                {rtl?'اضغط للمشاهدة ←':'Tap to watch →'}
-              </div>
-            </div>
-          </a>
-        ))}
-      </div>
-
-      {/* Share section */}
-      <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:12}}>
-        {rtl?'شارك المحتوى':'SHARE CONTENT'}
-      </div>
-      <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
-        {categories.slice(0,4).map(cat => (
-          <div key={cat.url} style={{display:'flex',alignItems:'center',gap:10,background:'var(--surface)',border:`1px solid ${cat.color}`,borderRadius:10,padding:'11px 14px'}}>
-            <span style={{fontSize:20,flexShrink:0}}>{cat.emoji}</span>
-            <div style={{flex:1,minWidth:0}}>
-              <div style={{color:'var(--ink)',fontSize:13}}>{cat.label}</div>
-              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{cat.url}</div>
-            </div>
-            <button onClick={()=>share(cat)}
-              style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:7,padding:'7px 12px',fontSize:11,fontFamily:'var(--ui)',cursor:'pointer',flexShrink:0,display:'flex',alignItems:'center',gap:5}}>
+              <div style={{color:'var(--ink)',fontSize:13,fontFamily:'var(--ui)',fontWeight:600}}>{cat.label}</div>
+              <div style={{color:'var(--muted)',fontSize:10}}>{rtl?'اضغط للمشاهدة ←':'Tap to watch →'}</div>
+            </a>
+            <button aria-label={(rtl?'شارك ':'Share ')+cat.label} onClick={()=>share(cat)} style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:7,padding:'7px 12px',fontSize:11,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:5}}>
               <IcShare s={13}/>{rtl?'شارك':'Share'}
             </button>
           </div>
