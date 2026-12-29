@@ -3,6 +3,7 @@ import {useMentorVoice,VoiceSettings} from './useMentorVoice'
 import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
 import InfoLinks from './InfoLinks'
+import {sections,sectionForPath} from '../lib/sections.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
 import Taraweeh from './Taraweeh'
@@ -2751,7 +2752,7 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
 
 
 // ── MAIN PAGE ─────────────────────────────────────────────────────────────────
-export default function Page() {
+export default function Page({initialTab='home'}={}) {
   const [ready,setReady]=useState(false)
   const [phase,setPhase]=useState('loading')
   const [swReg,setSwReg]=useState(null)
@@ -2761,8 +2762,20 @@ export default function Page() {
   const [installPrompt,setInstallPrompt]=useState(null)
   const [showNotifBanner,setShowNotifBanner]=useState(false)
   const hijriToday=typeof window!=='undefined'?IslamicCal.today():null
-  const [lang,setLang]=useState('en')
-  const [tab,setTab]=useState('home')
+  const [lang,setLang]=useState('ar')
+  const [tab,setTabState]=useState(initialTab)
+  function setTab(id){
+    setTabState(id)
+    if(typeof window!=='undefined'&&!mobileDevice()&&sections[id]&&window.location.pathname!==sections[id].path){
+      window.history.pushState(null,'',sections[id].path+window.location.search)
+    }
+  }
+  useEffect(()=>{
+    if(mobileDevice())return
+    const onPop=()=>setTabState(sectionForPath(window.location.pathname))
+    window.addEventListener('popstate',onPop)
+    return ()=>window.removeEventListener('popstate',onPop)
+  },[])
   const [moreOpen,setMoreOpen]=useState(false)
   const [initialSurah,jump]=useState(null)
   const [initialAyah,targetAyah]=useState(null)
@@ -2772,7 +2785,11 @@ export default function Page() {
   useEffect(()=>{
     document.documentElement.dataset.theme=light?'day':'night'
     document.documentElement.lang=lang
+    document.documentElement.dir=lang==='ar'?'rtl':'ltr'
   },[light,lang])
+  useEffect(()=>{
+    if(ready&&!mobileDevice())document.title=sections[tab][lang]+' | '+(lang==='ar'?'زكّاها':'Zakkaha')
+  },[tab,lang,ready])
   useEffect(()=>{
     document.querySelector('.zk-content')?.scrollTo(0,0)
     if(tab!=='quran'){jump(null);targetAyah(null)}

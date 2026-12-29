@@ -3,10 +3,12 @@ import '@fontsource-variable/noto-sans-arabic'
 import '@fontsource/amiri-quran/400.css'
 import './globals.css'
 import './companion.css'
+import {SITE_ORIGIN} from '../lib/siteInfo.mjs'
+import {pageMetadata,sections} from '../lib/sections.mjs'
 
 export const metadata = {
-  title: 'زكّاها — Zakkaha',
-  description: 'القرآن الكريم · الأذكار اليومية · ختمة القرآن · المرشد الروحاني',
+  metadataBase: new URL(SITE_ORIGIN),
+  ...pageMetadata({title:'زكّاها — Zakkaha | القرآن والأذكار والصلاة',description:sections.home.description,path:'/'}),
   icons: {icon:'/icons/zakkaha-192.png'},
   manifest: '/manifest.json',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'زكّاها' },
@@ -28,7 +30,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ar">
+    <html lang="ar" dir="rtl">
       <head>
         {/* Amiri — Quran-grade Arabic font */}
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
