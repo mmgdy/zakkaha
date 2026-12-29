@@ -1,16 +1,17 @@
 import {voiceTicket} from '../../../lib/mentorTicket'
 import {cleanReply} from '../../../lib/mentorText.mjs'
+import {companionLanguage,companionPolicy,explicitFatwaRequest,scholarReferral} from '../../../lib/mentorPolicy.mjs'
 import {SURAHS} from '../../../lib/surahs'
 import mushaf from '../../../lib/uthmani.json'
 
-function renderReply(text){
+function renderReply(text,lang){
   // A model may put its own partial quotation immediately before a verse marker.
   // Keep the text from the local mushaf in that case.
   return cleanReply(text.replace(/(?:(?:«[^»\n]+»|﴿[^﴾\n]+﴾|“[^”\n]+”|"[^"\n]+")\s*)?\[\[([0-9٠-٩]{1,3}):([0-9٠-٩]{1,3})\]\]/g,(_,chapter,verse)=>{
     const parse=n=>Number(n.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
     const s=parse(chapter),a=parse(verse)
     const line=mushaf[s-1]?.[a-1]?.[0]
-    return line?'﴿'+line.trim()+'﴾ (سورة '+SURAHS[s-1].ar+'، الآية '+a.toLocaleString('ar-EG')+')':''
+    return line?'﴿'+line.trim()+'﴾ '+(lang==='ar'?'(سورة '+SURAHS[s-1].ar+'، الآية '+a.toLocaleString('ar-EG')+')':'('+SURAHS[s-1].en+' '+s+':'+a+')'):''
   }))
 }
 import OpenAI from 'openai'
@@ -40,22 +41,21 @@ async function callGroq(messages, system) {
 
 export async function POST(request) {
   try {
-    const { messages, system, dialect } = (await request.json().catch(()=>null)) || {}
+    const { messages, lang, dialect } = (await request.json().catch(()=>null)) || {}
     if (!Array.isArray(messages) || !messages.length || messages.length > 20 ||
-        typeof system !== 'string' || system.length > 8000 ||
-        messages.some(m => !['user','assistant'].includes(m?.role) ||
+        messages.at(-1)?.role!=='user' || messages.some(m => !['user','assistant'].includes(m?.role) ||
           typeof m.content !== 'string' || !m.content.trim() || m.content.length > 12000)) {
       return Response.json({ error: 'Invalid conversation' }, { status: 400 })
     }
 
-    const tone=dialect==='egyptian'
-      ? 'اتكلم بالمصري الطبيعي حتى لو السؤال بالفصحى، زي صاحب بيبعت رسالة صوتية. مثلًا لو حد سألك عن عادة المشي، قول له «جرّب تتمشّى خمس دقايق بعد الغدا النهارده. لو الوقت ده ناسبك، كرّرها بكرة». تجنّب الجمل المترجمة والتعبيرات الخليجية. لا تغيّر نص آية أو حديث أو دعاء.'
-      : dialect==='standard'?'اكتب بالعربية الفصحى السهلة حتى لو كان السؤال بالعامية.':'استخدم لهجة السائل.'
-    const style=/[\u0600-\u06ff]/.test(messages.at(-1).content)
-      ? '\n'+tone+' تجنب الوعظ والتكرار. في النصيحة اليومية اكتفِ بجملتين إلى أربع جمل، بحد أقصى ٣٥ كلمة. اقترح فعلًا واحدًا محددًا يمكن تطبيقه اليوم من غير مقدمات ولا خاتمة. لا تضف اقتباسًا أو آية إلا إذا طلب السائل نصًا شرعيًا أو كان ضروريًا للإجابة. عند الحاجة لآية ضع الرمز العددي وحده ولا تكتب قبله أو بعده أي جزء منها.\n'
-      : '\n'
-    const instructions=system+style+
-      'Write short, natural, plain paragraphs. No markdown, asterisks, headings or emoji. Use the user’s language. For Quran citations output only the marker [[surah:ayah]] with numeric indices, for example [[2:286]]. The site inserts the actual Arabic text. Never generate a verse verbatim yourself. Keep citations accurate. Do not invent hadith or prayers.'
+    const selectedLang=companionLanguage(lang,messages.at(-1).content)
+    const replyResponse=(reply,provider)=>{
+      const expiry=Date.now()+24*60*60*1000
+      return Response.json({content:[{type:'text',text:reply}],provider,expiry,token:voiceTicket(reply,expiry)},{headers:{'Cache-Control':'private, no-store'}})
+    }
+    if(explicitFatwaRequest(messages.at(-1).content))return replyResponse(scholarReferral(selectedLang),'safety')
+    // Legacy native clients may send a system field; ignore it. Policy lives here.
+    const instructions=companionPolicy(selectedLang,dialect)
     const providers = [
       {
         name: 'OpenAI',
@@ -72,9 +72,8 @@ export async function POST(request) {
     let limited=false
     for(const provider of providers){
       try{
-        const reply=renderReply((await provider.fn())||'')
-        const expiry=Date.now()+24*60*60*1000
-        if(reply)return Response.json({content:[{type:'text',text:reply}],provider:provider.name,expiry,token:voiceTicket(reply,expiry)})
+        const reply=renderReply((await provider.fn())||'',selectedLang)
+        if(reply)return replyResponse(reply,provider.name)
       }catch(err){
         limited ||= err?.status===429
         console.warn('[Mentor]',provider.name,err?.status,err?.code)

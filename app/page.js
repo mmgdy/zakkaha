@@ -2,6 +2,7 @@
 import {useMentorVoice,VoiceSettings} from './useMentorVoice'
 import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
+import {englishAdhkar,adhkarSourceEnglish} from '../lib/adhkarEnglish.mjs'
 import InfoLinks from './InfoLinks'
 import {sections,sectionForPath} from '../lib/sections.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
@@ -1743,6 +1744,7 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
           </div>
         </div>
 
+        <p style={{color:'var(--muted)',fontSize:11,padding:'8px 14px',margin:0}}>{rtl?'تحقق من صحة الروايات والأعداد والفضائل من مصادرها؛ هذه الملاحظات للتعلم وليست تحقيقاً للأحاديث.':'Verify the narrations, counts and reported virtues against the original sources; these learning notes are not an authentication of hadith.'}</p>
         {/* Adhkar list */}
         <div className="scrl" style={{flex:1,overflowY:'auto',padding:'12px 14px',display:'flex',flexDirection:'column',gap:12}}>
           {list.map((a,i)=>{
@@ -1778,16 +1780,16 @@ function AdhkarTab({lang,user,setUser,showNotif}) {
 
                 {/* Translation */}
                 <div style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',lineHeight:1.6,marginBottom:8,fontStyle:'italic'}}>
-                  {rtl?a.translationAr:a.translation}
+                  {rtl?a.translationAr:englishAdhkar(a.id)?.title||'Remembrance'}
                 </div>
 
                 {/* Benefit */}
                 <div style={{background:'rgba(var(--tint),.06)',borderRadius:6,padding:'8px 10px',border:'1px solid rgba(var(--tint),.1)'}}>
                   <span style={{color:'var(--accent)',fontSize:10,letterSpacing:1,fontFamily:'var(--ui)'}}>{t(lang,'a_benefit')}: </span>
-                  <span style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{a.benefit}</span>
+                  <span style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)'}}>{rtl?a.benefit:englishAdhkar(a.id)?.note||'See the original reference.'}</span>
                 </div>
                 <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)',marginTop:6}}>
-                  {t(lang,'a_source')}: {a.source}
+                  {t(lang,'a_source')}: {rtl?a.source:adhkarSourceEnglish(a.source)}
                 </div>
               </div>
             )
@@ -1937,7 +1939,7 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
 
   useEffect(()=>{ endRef.current?.scrollIntoView({behavior:'smooth'}) },[msgs])
 
-  const failed=m=>m?.role==='assistant'&&(m.failed||/^⚠️ (Mentor unavailable|Server error|All AI providers|No AI key|Empty response)/.test(m.content))
+  const failed=m=>m?.role==='assistant'&&(m.failed||/^⚠️ (Mentor unavailable|Server error|All AI providers|No AI key|Empty response|Groq error|OpenAI error)/.test(m.content))
   async function send(retry=false) {
     if(loading)return
     const txt=retry?msgs.at(-2)?.content:input.trim()
@@ -1949,36 +1951,8 @@ function MentorTab({user,lang,msgs,setMsgs,loading,setLoading,setMentorCount,set
     const updated=[...history,{role:'user',content:txt}]
     setMsgs(updated); setLoading(true)
     try {
-      const sys=rtl
-        ?`أنت «رفيقي»، مساعد ذكي في تطبيق زكّاها. حافظ على نصوص القرآن والأحاديث والأدعية كما وردت دون تحويلها إلى العامية.
-
-المستخدم: ${user.name} | التركيز: ${fa.arabic} | الاستمرارية: ${user.streak} يوماً
-
-🔴 قواعد مطلقة لا استثناء:
-١. لا تذكر حديثاً أو دعاءً إلا من: القرآن الكريم، أو الكتب الستة (البخاري، مسلم، أبو داود، الترمذي، النسائي، ابن ماجه)، أو ما صحّحه الألباني أو ابن باز أو ابن عثيمين.
-٢. اذكر مصدر كل حديث مع رقمه إذا كنت متأكدًا. للآيات اكتب فقط رمزًا مثل [[2:286]] وسيدرج التطبيق نص الآية ومرجعها من المصحف. لا تكتب نص الآية بنفسك.
-٣. الأدعية: لا تذكر إلا الأدعية الواردة في القرآن أو السنة الصحيحة مع مصدرها. إن لم تجد دعاءً موثقاً، قل صراحةً: "لا أعرف دعاءً مأثوراً خاصاً بهذا الموضوع، لكن يمكنك الدعاء بقلبك ولسانك فالدعاء المأثور غير مشترط في كل الأحوال."
-٤. إن لم تتذكر المصدر الدقيق، لا تذكر النص مطلقاً. قل: "لا أستطيع التحقق من هذا المصدر الآن."
-٥. للفتاوى: استند لـ islamqa.info أو اللجنة الدائمة للبحوث العلمية، واذكر ذلك صراحةً.
-٦. لا تخترع أدعية أو صيغ ذكر ولو بنية حسنة.
-
-أجب مباشرةً بجمل قصيرة تصلح للقراءة بصوت عالٍ. استخدم علامات ترقيم عربية، بلا نجوم أو عناوين أو قوائم أو رموز. تجنب تكرار اسم السائل والتحيات. تفهّم مشاعره إن عبّر عنها، واقترح خطوة واحدة مناسبة عند طلب النصيحة.`
-        :`You are Ustadh Zakkaha, an Islamic advisor who strictly follows scholarly methodology.
-
-User: ${user.name} | Focus: ${fa.label} (${fa.arabic}) | Streak: ${user.streak} days
-
-🔴 ABSOLUTE RULES — NO EXCEPTIONS:
-1. Never quote a hadith, dua, or Quranic verse unless you cite its EXACT authenticated source: the Six Books (Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasai, Ibn Majah), authenticated by Al-Albani, Ibn Baz, Ibn Uthaymin, or the Quran with surah:verse.
-2. Every Islamic text MUST be followed by its full reference in parentheses, e.g.: (Bukhari #6311) or (Quran 2:286).
-3. Duas: Only cite duas from the Quran or authenticated Sunnah with source. If no appropriate authenticated dua exists, say explicitly: "I don't know an authenticated dua for this specifically — but you may supplicate freely in your own words, as personal dua in any form is always valid and accepted."
-4. If you cannot verify the exact source of a text, do NOT quote it. Say: "I cannot verify this source right now."
-5. For rulings and fatwas: reference islamqa.info or the Permanent Committee (Al-Lajna Al-Da'ima) and state this.
-6. NEVER compose or fabricate duas or dhikr formulas, even with good intention. This is impermissible.
-
-Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge feelings first. End with ONE practical action only.`
-
       const messages=updated.slice(-20).map(({role,content})=>({role,content:role==='assistant'?cleanReply(content):content})).filter(m=>m.content)
-      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,system:sys,dialect:rtl?speech.prefs.dialect:undefined})})
+      const res=await appFetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,lang,dialect:rtl?speech.prefs.dialect:undefined})})
       const data=await res.json()
       const reply=data.content?.[0]?.text
       if(!res.ok||!reply)throw Error()
@@ -2033,8 +2007,8 @@ Tone: warm as a father, wise as a scholar, practical as a coach. Acknowledge fee
           <span style={{color:'var(--error)',fontSize:14,flexShrink:0,marginTop:1}}>⚠️</span>
           <div style={{color:'var(--error)',fontSize:11,fontFamily:'var(--ui)',lineHeight:1.6}}>
             {rtl
-              ?'تحقق دائماً من المصادر — هذا مساعد ذكي وليس عالم دين. كل نص شرعي يجب التثبت منه من مصادره الأصلية.'
-              :'Always verify sources — this is an AI assistant, not a religious scholar. Every Islamic text must be checked against original sources.'}
+              ?'تحقق دائماً من المصادر — رفيقي مساعد للتثقيف والتأمل، وإجاباته ليست فتوى. استشر عالماً مؤهلاً في الأحكام الشخصية. لا ترسل بيانات حساسة.'
+              :'Always verify sources — this AI companion is for learning and reflection, not a fatwa. Consult a qualified scholar for personal rulings. Do not share sensitive information.'}
           </div>
         </div>
       </div>
@@ -2636,10 +2610,10 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCou
 
       {[
         { emoji:'📜', title:rtl?'الموسوعة الحديثية':'Hadith Encyclopedia',       sub:rtl?'مئات الآلاف من الأحاديث بأحكام العلماء':'Hundreds of thousands of authenticated hadiths', url:'https://dorar.net/hadith', color:'rgba(45,155,111,.25)' },
-        { emoji:'⚖️', title:rtl?'الموسوعة الفقهية':'Fiqh Encyclopedia',         sub:rtl?'المذاهب الأربعة — حنفي، مالكي، شافعي، حنبلي':'Four madhabs — Hanafi, Maliki, Shafi, Hanbali',   url:'https://dorar.net/fiqh',   color:'rgba(var(--tint),.2)' },
-        { emoji:'🌟', title:rtl?'موسوعة أصول الفقه':'Usul al-Fiqh Encyclopedia',  sub:rtl?'قواعد الاستنباط الفقهي وأدلة الأحكام':'Principles of Islamic jurisprudence',               url:'https://dorar.net/feqhia', color:'rgba(var(--tint),.15)' },
+        { emoji:'⚖️', title:rtl?'الموسوعة الفقهية':'Fiqh Encyclopedia',         sub:rtl?'المذاهب الأربعة — حنفي، مالكي، شافعي، حنبلي':'Four madhabs — Hanafi, Maliki, Shafi, Hanbali',   url:'https://dorar.net/feqhia',   color:'rgba(var(--tint),.2)' },
+        { emoji:'🌟', title:rtl?'موسوعة أصول الفقه':'Usul al-Fiqh Encyclopedia',  sub:rtl?'قواعد الاستنباط الفقهي وأدلة الأحكام':'Principles of Islamic jurisprudence',               url:'https://dorar.net/osolfeqh', color:'rgba(var(--tint),.15)' },
         { emoji:'📖', title:rtl?'الموسوعة العقدية':'Aqidah Encyclopedia',         sub:rtl?'مسائل التوحيد والعقيدة على منهج أهل السنة':'Creed and monotheism — Ahl al-Sunnah',           url:'https://dorar.net/aqeeda', color:'rgba(139,92,246,.2)' },
-        { emoji:'✨', title:rtl?'موسوعة الأخلاق':'Akhlaq Encyclopedia',           sub:rtl?'التزكية وتهذيب النفس والأخلاق الإسلامية':'Purification of the soul and Islamic ethics',     url:'https://dorar.net/akhlaq', color:'rgba(45,155,111,.15)' },
+        { emoji:'✨', title:rtl?'موسوعة الأخلاق':'Akhlaq Encyclopedia',           sub:rtl?'التزكية وتهذيب النفس والأخلاق الإسلامية':'Purification of the soul and Islamic ethics',     url:'https://dorar.net/alakhlaq', color:'rgba(45,155,111,.15)' },
         { emoji:'🕌', title:rtl?'الدرر السنية — الرئيسية':'Dorar.net — Main',   sub:rtl?'البحث الشامل في جميع الموسوعات':'Search across all encyclopedias',                        url:'https://dorar.net',        color:'rgba(255,255,255,.07)' },
       ].map(item => (
         <a key={item.url} href={item.url} target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'block',marginBottom:10}}>
@@ -2647,7 +2621,7 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCou
             <div style={{width:42,height:42,borderRadius:10,background:item.color,display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>{item.emoji}</div>
             <div style={{flex:1}}>
               <div style={{color:'var(--ink)',fontSize:13,marginBottom:2}}>{item.title}</div>
-              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.5}}>{item.sub}</div>
+              <div style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)',lineHeight:1.5}}>{item.sub} · {rtl?'رابط خارجي ↗':'External link ↗'}</div>
             </div>
             <div style={{color:'var(--muted)',fontSize:16,flexShrink:0}}>←</div>
           </div>
@@ -2665,23 +2639,26 @@ function VideosTab({lang}) {
   const rtl = lang === 'ar'
 
   const categories = [
-    { label:rtl?'الفقه الإسلامي':'Islamic Fiqh',    url:'https://dorar.net/safeer/videos?category=11', emoji:'⚖️', color:'rgba(var(--tint),.15)' },
-    { label:rtl?'العقيدة':'Aqidah',                  url:'https://dorar.net/safeer/videos?category=1',  emoji:'🌟', color:'rgba(139,92,246,.15)'  },
-    { label:rtl?'التفسير':'Tafsir',                  url:'https://dorar.net/safeer/videos?category=3',  emoji:'📖', color:'rgba(45,155,111,.15)'   },
-    { label:rtl?'الحديث النبوي':'Hadith',            url:'https://dorar.net/safeer/videos?category=2',  emoji:'📜', color:'rgba(var(--tint),.12)'   },
-    { label:rtl?'السيرة النبوية':'Seerah',           url:'https://dorar.net/safeer/videos?category=5',  emoji:'🕌', color:'rgba(45,155,111,.12)'   },
-    { label:rtl?'الأخلاق والتزكية':'Akhlaq',         url:'https://dorar.net/safeer/videos?category=8',  emoji:'✨', color:'rgba(var(--tint),.1)'    },
-    { label:rtl?'فقه الأسرة':'Family Fiqh',          url:'https://dorar.net/safeer/videos?category=12', emoji:'🏡', color:'rgba(45,155,111,.1)'    },
-    { label:rtl?'الدعوة والإرشاد':'Dawah',           url:'https://dorar.net/safeer/videos?category=6',  emoji:'📣', color:'rgba(139,92,246,.12)'   },
+    { label:rtl?'الموسوعة الفقهية':'Fiqh encyclopedia', url:'https://dorar.net/feqhia', emoji:'⚖️', color:'rgba(var(--tint),.15)' },
+    { label:rtl?'الموسوعة العقدية':'Aqidah encyclopedia', url:'https://dorar.net/aqeeda', emoji:'🌟', color:'rgba(139,92,246,.15)' },
+    { label:rtl?'موسوعة التفسير':'Tafsir encyclopedia', url:'https://dorar.net/tafseer', emoji:'📖', color:'rgba(45,155,111,.15)' },
+    { label:rtl?'الموسوعة الحديثية':'Hadith encyclopedia', url:'https://dorar.net/hadith', emoji:'📜', color:'rgba(var(--tint),.12)' },
+    { label:rtl?'الموسوعة التاريخية':'Islamic history encyclopedia', url:'https://dorar.net/history', emoji:'🕌', color:'rgba(45,155,111,.12)' },
+    { label:rtl?'موسوعة الأخلاق والسلوك':'Akhlaq encyclopedia', url:'https://dorar.net/alakhlaq', emoji:'✨', color:'rgba(var(--tint),.1)' },
+    { label:rtl?'فقه الأسرة — الموسوعة الفقهية':'Family fiqh — encyclopedia', url:'https://dorar.net/feqhia?l=1', emoji:'🏡', color:'rgba(45,155,111,.1)' },
+    { label:rtl?'مقالات وبحوث':'Articles and research', url:'https://dorar.net/article/category/3', emoji:'📣', color:'rgba(139,92,246,.12)' },
+    { label:rtl?'فيديوهات عن المرأة':'Videos on women’s topics', url:'https://dorar.net/safeer/videos?category=11', emoji:'🎬', color:'rgba(var(--tint),.15)' },
+    { label:rtl?'فيديوهات عن الدرر السنية':'Videos about Dorar resources', url:'https://dorar.net/safeer/videos?category=5', emoji:'🎬', color:'rgba(var(--tint),.15)' },
+    { label:rtl?'فيديوهات عن أخلاق النبي ﷺ':'Videos on Prophetic character', url:'https://dorar.net/safeer/videos?category=12', emoji:'🎬', color:'rgba(var(--tint),.15)' },
   ]
 
   function share(cat) {
     const text = rtl
-      ? `🎬 ${cat.label} — فيديوهات إسلامية من الدرر السنية
+      ? `🎬 ${cat.label} — مصدر تعليمي من الدرر السنية
 ${cat.url}
 
 من زكّاها 🌿 zakkaha.baytzaki.com`
-      : `🎬 ${cat.label} — Islamic videos from Dorar.net
+      : `🎬 ${cat.label} — Islamic learning resource from Dorar.net
 ${cat.url}
 
 From Zakkaha 🌿 zakkaha.baytzaki.com`
@@ -2703,14 +2680,14 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
       <h2 style={{color:'var(--ink)',fontSize:22,marginBottom:6}}>{rtl?'فيديوهات الدرر السنية':'Dorar Safeer Videos'}</h2>
       <p style={{color:'var(--muted)',fontSize:12,fontFamily:'var(--ui)',lineHeight:1.6,marginBottom:18}}>
         {rtl
-          ?'علماء موثوقون · محتوى شرعي أصيل من الدرر السنية · اضغط على أي فئة لفتحها'
-          :'Trusted scholars · Authentic Islamic content from Dorar.net · Tap any category to open it'}
+          ?'دروس ومقاطع وموسوعات من الدرر السنية · تفتح المصادر في موقع خارجي'
+          :'Lessons, videos and encyclopedias from Dorar.net · Resources open on external sites'}
       </p>
       <div className="learn-lessons" style={{display:'grid',gap:10,marginBottom:20}}>
-        <a className="learn-channel" style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
+        <a className="learn-channel" style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع الفيديوهات — YouTube (خارجي) ↗':'All videos — YouTube (external) ↗'}</a>
         {videos.map(v=><article key={v.ids[0]} className="lesson-card" style={{color:'var(--ink)',background:'var(--surface)',padding:12,borderRadius:10}}>
           <a style={{color:'var(--ink)',textDecoration:'none',display:'block'}} href={'https://www.youtube.com/watch?v='+v.ids[0]} target="_blank" rel="noreferrer">
-            ▶ {rtl?v.title:v.titleEn||'Dorar video (Arabic title below)'}
+            ▶ {rtl?v.title:v.titleEn||'Dorar video (Arabic title below)'} <small style={{color:'var(--muted)'}}> · {rtl?'YouTube (خارجي) ↗':'YouTube (external) ↗'}</small>
           </a>
           {!rtl&&!v.titleEn&&<small lang="ar" dir="rtl" style={{display:'block',color:'var(--muted)'}}>{v.title}</small>}
           {v.ids.length>1&&<details style={{marginTop:6,color:'var(--muted)',fontSize:12}}>
@@ -2726,7 +2703,7 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
             <a href={cat.url} target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:80,gap:8}}>
               <div style={{fontSize:28}}>{cat.emoji}</div>
               <div style={{color:'var(--ink)',fontSize:13,fontFamily:'var(--ui)',fontWeight:600}}>{cat.label}</div>
-              <div style={{color:'var(--muted)',fontSize:10}}>{rtl?'اضغط للمشاهدة ←':'Tap to watch →'}</div>
+              <div style={{color:'var(--muted)',fontSize:10}}>{rtl?'رابط خارجي — الدرر السنية ↗':'External link — Dorar.net ↗'}</div>
             </a>
             <button aria-label={(rtl?'شارك ':'Share ')+cat.label} onClick={()=>share(cat)} style={{background:'rgba(var(--tint),.1)',border:'1px solid rgba(var(--tint),.2)',color:'var(--accent)',borderRadius:7,padding:'7px 12px',fontSize:11,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:5}}>
               <IcShare s={13}/>{rtl?'شارك':'Share'}
@@ -2735,13 +2712,17 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
         ))}
       </div>
 
+      <details style={{color:'var(--muted)',fontSize:12,marginBottom:20}}>
+        <summary>{rtl?'مجموعات فيديو إضافية — لم نتحقق من موضوعاتها':'Additional video collections — topics not verified'}</summary>
+        {[1,2,3,6,8].map(id=><a key={id} href={'https://dorar.net/safeer/videos?category='+id} target="_blank" rel="noreferrer" style={{display:'block',color:'var(--accent)',padding:'6px 0'}}>{rtl?'مجموعة رقم':'Collection'} {id} · {rtl?'خارجي':'External'} ↗</a>)}
+      </details>
       {/* Dorar link */}
       <a href="https://dorar.net/safeer/videos" target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'block'}}>
         <div style={{background:'linear-gradient(135deg,var(--base),var(--surface))',border:'1px solid rgba(45,155,111,.3)',borderRadius:14,padding:'16px 18px',display:'flex',alignItems:'center',gap:14}}>
           <div style={{width:44,height:44,borderRadius:12,background:'rgba(45,155,111,.15)',border:'1px solid rgba(45,155,111,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>🎬</div>
           <div style={{flex:1}}>
             <div style={{color:'var(--ink)',fontSize:13,marginBottom:2}}>{rtl?'كل الفيديوهات — الدرر السنية':'All Videos — Dorar Safeer'}</div>
-            <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?'موسوعة فيديوهات إسلامية شاملة':'Comprehensive Islamic video encyclopedia'}</div>
+            <div style={{color:'var(--muted)',fontSize:11,fontFamily:'var(--ui)'}}>{rtl?'موسوعة فيديوهات إسلامية — رابط خارجي':'Islamic video encyclopedia — external link'}</div>
           </div>
           <div style={{color:'var(--mint)',fontSize:18,flexShrink:0}}>←</div>
         </div>
