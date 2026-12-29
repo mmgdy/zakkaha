@@ -77,19 +77,27 @@ const IslamicCal = {
 }
 
 // ── SERVICE WORKER + PWA ───────────────────────────────────────────────────
+function reminderVoices(){
+  const voices=window.speechSynthesis?.getVoices()||[]
+  return voices.filter(v=>/^ar([-_]|$)/i.test(v.lang))
+}
+function maleReminder(v){
+  return !/female/i.test(v.name)&&/(?:^|[^a-z])(male|shakir|hamed|naayf|tarik|majed|maged|maajed|omar|رجالي|ذكر|شاكر|طارق|ماجد)(?:neural)?(?:$|[^a-z])/i.test(v.name)
+}
 function speakReminder(preview = false, onError = () => {}) {
   if (!preview && S.get('zk:spokenReminder') === false) return
   try {
     const synth = window.speechSynthesis
     if (!synth || !window.SpeechSynthesisUtterance) return onError()
     if (synth.speaking || synth.pending) return
-    const voices = synth.getVoices()
-    const arabic = voices.filter(v => /^ar([-_]|$)/i.test(v.lang))
-    if (voices.length && !arabic.length) return onError()
+    const arabic = reminderVoices()
+    const male=arabic.filter(maleReminder)
+    const voice=arabic.find(v=>v.voiceURI===S.get('zk:reminderVoice'))||
+      male.find(v=>/^ar[-_]EG/i.test(v.lang))||male[0]
+    if(!voice)return onError()
     const phrase = new SpeechSynthesisUtterance('صَلِّ عَلَى مُحَمَّد')
-    const voice = arabic.find(v => v.lang === 'ar-EG') || arabic[0]
-    if (voice) phrase.voice = voice
-    phrase.lang = voice?.lang || 'ar-EG'
+    phrase.voice = voice
+    phrase.lang = voice.lang
     phrase.rate = 0.9
     phrase.onerror = onError
     synth.speak(phrase)
@@ -2317,6 +2325,14 @@ function ChallengeModal({ch,lang,active,onStart,onClose}) {
 // ── PROFILE TAB ───────────────────────────────────────────────────────────────
 function ReminderVoice({rtl}) {
   const [enabled,setEnabled] = useState(()=>S.get('zk:spokenReminder') !== false)
+  const [voice,choose]=useState(()=>S.get('zk:reminderVoice')||'')
+  const [voices,setVoices]=useState([])
+  useEffect(()=>{
+    const refresh=()=>setVoices(reminderVoices())
+    refresh()
+    window.speechSynthesis?.addEventListener?.('voiceschanged',refresh)
+    return ()=>window.speechSynthesis?.removeEventListener?.('voiceschanged',refresh)
+  },[])
   const [error,setError] = useState(false)
   function preview() {
     setError(false)
@@ -2338,10 +2354,15 @@ function ReminderVoice({rtl}) {
         {rtl?'جرّب الصوت':'Preview'}
       </button>
     </div>
+    <select aria-label={rtl?'صوت تذكير الصلاة على النبي':'Salawat reminder voice'} style={{marginTop:10,padding:8,width:'100%',background:'var(--base)',color:'var(--ink)',border:'1px solid var(--line)',borderRadius:10}}
+      value={voice} onChange={e=>{choose(e.target.value);S.set('zk:reminderVoice',e.target.value);preview()}}>
+      <option value="">{rtl?'صوت رجالي تلقائي':'Automatic male voice'}</option>
+      {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name}{maleReminder(v)?(rtl?' · رجالي':' · Male'):''}</option>)}
+    </select>
     <div style={{color:'var(--muted)',fontSize:12,marginTop:8}}>
-      {rtl?'يعمل أثناء فتح التطبيق. عند إغلاقه يُستخدم صوت إشعارات الجهاز.':'Works while the app is open. When closed, the device controls notification sounds.'}
+      {rtl?'يعمل أثناء فتح الموقع. لو المتصفح مش محدّد صوت رجالي، اختار صوت من القائمة وجرّبه.':'Works with the website open. If no male voice is identified, select one to preview.'}
     </div>
-    {error && <div role="alert" style={{color:'var(--error)'}}>{rtl?'تعذّر النطق. تأكد من وجود صوت عربي في إعدادات الجهاز والسماح بالصوت.':'Unable to speak. Check your Arabic voice and browser sound permissions.'}</div>}
+    {error && <div role="alert" style={{color:'var(--error)'}}>{rtl?'تعذّر تشغيل الصوت. اختار صوت عربي متاح أو ثبّته من إعدادات الجهاز.':'Unable to play. Select an Arabic voice or install one in device settings.'}</div>}
   </Card>
 }
 

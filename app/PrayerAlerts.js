@@ -2,6 +2,7 @@ import React, {useState,useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import Compass from './Compass'
 import {Coordinates, PrayerTimes, CalculationMethod} from 'adhan'
+import {salawatTimes} from '../mobile/plan.mjs'
 
 const names = {fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'}
 const methods = {Egyptian:'الهيئة المصرية للمساحة',MuslimWorldLeague:'رابطة العالم الإسلامي',UmmAlQura:'أم القرى',Karachi:'كراتشي',NorthAmerica:'أمريكا الشمالية'}
@@ -37,9 +38,12 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     try {localStorage.setItem(key,JSON.stringify(next))} catch {status(ar('تعذّر حفظ الإعدادات','Settings could not be saved'))}
   }
   const [nativeMessage,setNativeMessage]=useState('')
+  const [checks,setChecks]=useState(null)
   useEffect(()=>{
     if(!device||!active)return
     window.nativeStatus=setNativeMessage
+    window.zkAlertCheck=setChecks
+    if(!device.ios)device.send('alertCheck')
     window.nativeLocation=(lat,lon)=>{
       update({coords:[lat,lon].map(n=>Number(n.toFixed(3)))})
       setNativeMessage('')
@@ -56,6 +60,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
       clearTimeout(delay)
       delete window.nativeLocation
       delete window.nativeStatus
+      delete window.zkAlertCheck
       delete window.refreshPlan
     }
   },[device,settings,active])
@@ -187,13 +192,13 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
   }
   const [clockNow,setClockNow]=useState(()=>new Date())
   useEffect(()=>{
-    if(!active||!settings.coords)return
+    if(!active||(!settings.coords&&!settings.salawat))return
     const refresh=()=>setClockNow(new Date())
     refresh()
     const timer=setInterval(refresh,30000)
     document.addEventListener('visibilitychange',refresh)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
-  },[active,settings.coords])
+  },[active,settings.coords,settings.salawat])
   let upcoming=null
   if(settings.coords){
     const tomorrow=new Date(clockNow)
@@ -206,7 +211,40 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
         'بعد '+(h?h+' س ':'')+m+' د':(h?h+'h ':'')+m+'m left'}
     }
   }
-  const panel = <details id="prayer-panel" style={{background:'var(--surface)',border:'1px solid var(--line)',padding:15,borderRadius:16,marginBottom:14,color:'var(--ink)',fontSize:14}}>
+  const box={background:'var(--surface)',border:'1px solid var(--line)',padding:15,borderRadius:16,marginBottom:14,color:'var(--ink)',fontSize:14}
+  const nextSalawat=settings.salawat&&device?
+    [clockNow,new Date(clockNow.getFullYear(),clockNow.getMonth(),clockNow.getDate()+1)]
+      .flatMap(d=>salawatTimes(d,settings.salawatInterval)).find(t=>t>+clockNow):null
+  const panel = <>
+  {device&&<section className="native-reminders" style={box}>
+    <label style={{justifyContent:'space-between',color:'var(--accent)',fontSize:17}}>
+      <b>{ar('تذكير «صلِّ على محمد» ﷺ','Salawat reminder')}</b>
+      <input type="checkbox" checked={!!settings.salawat} onChange={e=>update({salawat:e.target.checked})}/>
+    </label>
+    {settings.salawat?<label style={{justifyContent:'space-between',flexWrap:'wrap'}}>
+      {ar('التكرار','Repeat')}
+      <select style={control} value={settings.salawatInterval||0} onChange={e=>update({salawatInterval:Number(e.target.value)})}>
+        <option value="0">{ar('يوميًا الساعة ١٢ الظهر','Daily at noon')}</option>
+        {[60,30,15].map(m=><option key={m} value={m}>{ar('كل '+m.toLocaleString('ar-EG')+' دقيقة','Every '+m+' min')}</option>)}
+      </select>
+    </label>:<p>{ar('التذكير المستقل مقفول. فعّله من هنا من غير تحديد موقعك.','Reminders are off. No location is needed.')}</p>}
+    {nextSalawat&&<small>{settings.salawatInterval?ar('من ٩ صباحًا لحد ٩ مساءً. ','9 am to 9 pm. '):''}
+      {ar('الموعد التالي في الجدول ','Next planned time ')}{clock(new Date(nextSalawat),rtl)}
+      {ar('، مع أولوية الأذان.',' · Adhan takes priority.')}</small>}
+    <div style={line}>
+      {!device.ios&&<button style={control} onClick={()=>device.send('reminderVoice')}>{ar('جرّب واختار صوت رجالي','Preview and choose a male voice')}</button>}
+      <button style={control} onClick={()=>device.send('test',{voice:4})}>{ar('اختبار التذكير بعد ٢٠ ثانية','Test reminder in 20 seconds')}</button>
+    </div>
+    {!device.ios&&<p>{checks?.voice?ar('الصوت المختار · ','Selected voice · ')+checks.voice:
+      ar('الاختيار التلقائي لصوت عربي رجالي. لو نوع الصوت مش معروف، اختار صوت بنفسك وإلا هيظهر إشعار عادي.','Automatic male Arabic voice. If none is identified, pick one or receive a regular alert.')}</p>}
+    {checks&&<div style={{color:'var(--error)'}}>
+      {!checks.notifications&&<button style={control} onClick={()=>device.send('notificationSettings')}>{ar('الإشعارات مقفولة · افتح الإعدادات','Notifications disabled · Open settings')}</button>}
+      {!checks.exact&&<p>{ar('اسمح بالمنبّهات الدقيقة عند تشغيل الاختبار.','Allow exact alarms when testing.')}</p>}
+      {!checks.audible&&<p>{ar('صوت المنبّه مكتوم. ارفعه من إعدادات الصوت.','Alarm volume is muted. Turn it up in sound settings.')}</p>}
+    </div>}
+    <output role="status">{nativeMessage}</output>
+  </section>}
+  <details id="prayer-panel" style={box}>
     <summary style={{color:'var(--accent)',cursor:'pointer'}}>🕌 {ar('مواقيت الصلاة والأذان والقبلة','Prayer times, adhan & Qibla')}</summary>
     <div style={line}>
       <button style={control} onClick={locate}>{settings.coords?ar('تحديث الموقع','Update location'):ar('تحديد موقعي','Use my location')}</button>
@@ -235,8 +273,6 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     {device?<div className="native-reminders">
       <label><input type="checkbox" checked={settings.spoken} onChange={e=>update({spoken:e.target.checked})}/>
         {ar('«صلِّ على محمد» في تذكيرات ما قبل الصلاة','Spoken salawat before prayer')}</label>
-      <label><input type="checkbox" checked={settings.salawat} onChange={e=>update({salawat:e.target.checked})}/>
-        {ar('تذكير بالصلاة على النبي يوميًا عند الظهر (١٢:٠٠)','Daily salawat at noon')}</label>
       <div style={line}>
         <button style={control} onClick={()=>device.send('test',{voice:settings.voice})}>{ar('اختبار بعد ٢٠ ثانية','Test in 20 seconds')}</button>
         <button style={control} onClick={()=>update({nativeEnabled:true})}>{ar('تحديث تنبيهات القفل','Refresh lock-screen alerts')}</button>
@@ -248,7 +284,7 @@ export function usePrayerAlerts({rtl,permission,request,notify,active}) {
     <p style={{color:'var(--muted)',lineHeight:1.6,fontSize:12}}>{ar('اختر التنبيهات لكل صلاة وجرّب الصوت أولًا. يلزم بقاء التطبيق مفتوحًا. قد يؤخّر المتصفح التنبيهات في الخلفية أو يمنع التشغيل التلقائي.','Select alerts per prayer and preview audio first. Keep the app open. Background timers and autoplay may be restricted.')}</p>
     </>}
     {message && <div role="status" style={{color:'var(--error)'}}>{message}</div>}
-  </details>
+  </details></>
   return {panel,upcoming,stopButton:sounding&&overlay&&createPortal(
     <button type="button" className="adhan-stop" onClick={silence}>{ar("■ إيقاف الأذان الآن","■ Stop adhan now")}</button>,overlay)}
 }

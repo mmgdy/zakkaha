@@ -37,11 +37,12 @@ class SpokenFile {
     var waiting = false
     var location: URL {
         FileManager.default.urls(for:.libraryDirectory,in:.userDomainMask)[0]
-            .appendingPathComponent("Sounds/salawat.caf")
+            .appendingPathComponent("Sounds/salawat-male.caf")
     }
     func prepare(_ done: @escaping (Bool)->Void) {
         if FileManager.default.fileExists(atPath:location.path) { done(true); return }
-        guard !waiting, let voice = AVSpeechSynthesisVoice(language:"ar-SA") ?? AVSpeechSynthesisVoice.speechVoices().first(where:{$0.language.hasPrefix("ar")}) else { done(false); return }
+        let male = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("ar") && $0.gender == .male }
+        guard !waiting, let voice = male.first(where:{$0.language=="ar-EG"}) ?? male.first else { done(false); return }
         let phrase = AVSpeechUtterance(string:"صَلِّ عَلَى مُحَمَّد")
         phrase.voice = voice
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("phrase.caf")
@@ -186,7 +187,7 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
                     content.body="زكّاها"
                     switch event.sound {
                     case 1...3: content.sound=UNNotificationSound(named:UNNotificationSoundName(rawValue:"a\(event.sound).caf"))
-                    case 4 where spoken: content.sound=UNNotificationSound(named:UNNotificationSoundName(rawValue:"salawat.caf"))
+                    case 4 where spoken: content.sound=UNNotificationSound(named:UNNotificationSoundName(rawValue:"salawat-male.caf"))
                     default: content.sound = .default
                     }
                     let delay=test ? 20 : event.at/1000-Date().timeIntervalSince1970
@@ -198,7 +199,7 @@ class Screen: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegat
                 center.removePendingNotificationRequests(withIdentifiers:Array(ids.dropFirst(events.count)))
                 let date=Date(timeIntervalSince1970:events.last!.at/1000)
                 var msg="تم الحفظ. افتح التطبيق للتجديد قبل "+date.formatted(date:.abbreviated,time:.shortened)
-                if !spoken {msg+=". الصوت العربي غير متاح، استُخدم صوت النظام."}
+                if !spoken {msg+=". الصوت العربي الرجالي غير متاح، استُخدم صوت النظام."}
                 if await center.notificationSettings().soundSetting != .enabled {msg+=". فعّل الصوت من إعدادات الإشعارات."}
                 say(msg)
             } catch {say("لم يكتمل حفظ التنبيهات. أعد المحاولة.")}

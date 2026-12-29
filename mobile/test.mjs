@@ -18,6 +18,16 @@ for(const minutes of [5,10,15,20,30]){
 }
 const year=plan({...cfg,salawat:true},now,4100)
 assert.equal(year.length,366*11)
+for(const interval of [15,30,60]){
+  const events=plan({salawat:true,salawatInterval:interval},now,4100)
+  const day=events.filter(e=>e.at<now+86400000)
+  assert.equal(day.length,720/interval)
+  assert.equal(new Date(day[0].at).getHours(),9)
+  assert.ok(day.every(e=>e.sound===4&&new Date(e.at).getHours()<21))
+  assert.equal(day[1].at-day[0].at,interval*60000)
+}
+assert.equal(plan({salawat:false},now,60).length,0)
+assert.equal(new Date(plan({salawat:true},now,60)[0].at).getHours(),12)
 assert.ok(year.every((event,i)=>!i||year[i-1].at<=event.at))
 assert.equal(plan({...cfg,flags:{'fajr-adhan':true},voice:0},now,60)[0].sound,0)
 console.log('Schedules OK')

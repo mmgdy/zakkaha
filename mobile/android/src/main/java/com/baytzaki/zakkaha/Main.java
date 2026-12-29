@@ -29,6 +29,7 @@ public class Main extends Activity {
   }
   WebView web;
   Companion companion;
+  final ReminderVoice reminderVoice=new ReminderVoice(this);
   final ExecutorService apiPool=Executors.newFixedThreadPool(3);
   void request(int id,String path,String payload){
     if(!path.matches("/api/(recognize|hadith|dorar-videos|tafsir|verse-times|mentor|mentor/voice|masri|payment|notify)([?][^#]*)?"))return;
@@ -128,7 +129,17 @@ public class Main extends Activity {
     web.addJavascriptInterface(this,"Zakkaha");
     web.loadUrl("file:///android_asset/index.html");
   }
-  void say(String s){web.evaluateJavascript("window.nativeStatus("+JSONObject.quote(s)+")",null);}
+  void say(String s){web.evaluateJavascript("window.nativeStatus?.("+JSONObject.quote(s)+")",null);}
+  void checkAlerts(){
+    if(isDestroyed())return;
+    NotificationManager manager=getSystemService(NotificationManager.class);
+    NotificationChannel channel=manager.getNotificationChannel("salawat");
+    boolean enabled=manager.areNotificationsEnabled()&&(channel==null||channel.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+    boolean audible=getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM)>0;
+    String name=prefs(this).getString(ReminderVoice.KEY,"");
+    web.evaluateJavascript("window.zkAlertCheck?.({notifications:"+enabled+",exact:"+exact(this)+
+      ",audible:"+audible+",voice:"+JSONObject.quote(name)+"})",null);
+  }
   @JavascriptInterface public void send(String raw){
     runOnUiThread(()->{
       try{handle(new JSONObject(raw));}catch(Exception e){say("تعذر ضبط التنبيه. تحقق من الأذونات.");}
@@ -136,6 +147,17 @@ public class Main extends Activity {
   }
   void handle(JSONObject data) throws Exception {
     String type=data.getString("type");
+    if(type.equals("reminderVoice")){reminderVoice.choose();return;}
+    if(type.equals("alertCheck")){checkAlerts();return;}
+    if(type.equals("notificationSettings")){
+      NotificationManager nm=getSystemService(NotificationManager.class);
+      NotificationChannel channel=nm.getNotificationChannel("salawat");
+      boolean blocked=nm.areNotificationsEnabled()&&channel!=null&&channel.getImportance()==NotificationManager.IMPORTANCE_NONE;
+      Intent settings=new Intent(blocked?Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS:Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());
+      if(blocked)settings.putExtra(Settings.EXTRA_CHANNEL_ID,"salawat");
+      startActivity(settings);return;
+    }
     if(type.equals("alarmStatus")){alarmState(adhanActive);return;}
     if(type.equals("stopAlarm")){stopService(new Intent(this,Player.class));return;}
     if(type.equals("clipStart")){companion.beginClip(data.getInt("id"));return;}
@@ -185,8 +207,10 @@ public class Main extends Activity {
     }
     if(type.equals("test")){
       long at=System.currentTimeMillis()+20000;
-      JSONObject e=new JSONObject().put("title","اختبار زكّاها").put("sound",data.getInt("voice")).put("at",at);
-      getSystemService(AlarmManager.class).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,alarm(this,2,e));
+      int sound=data.getInt("voice");
+      JSONObject e=new JSONObject().put("title",sound==4?"صلِّ على محمد ﷺ":"اختبار زكّاها").put("sound",sound).put("at",at);
+      PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,Main.class),FLAGS);
+      getSystemService(AlarmManager.class).setAlarmClock(new AlarmManager.AlarmClockInfo(at,open),alarm(this,2,e));
       say("اقفل الشاشة الآن. الاختبار بعد ٢٠ ثانية.");return;
     }
     if(list==null || list.length()>4100)return;
@@ -197,17 +221,20 @@ public class Main extends Activity {
   void retry(){JSONObject d=deferred;deferred=null;if(d!=null)send(d.toString());}
   @Override protected void onResume(){
     super.onResume();
+    checkAlerts();
     alarmState(adhanActive);
     if(deferred!=null && exact(this))retry();
     else if(deferred==null)web.evaluateJavascript("window.refreshPlan?.()",null);
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+    checkAlerts();
     if(companion.permission(code))return;
     if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)retry();
     else {deferred=null;say("لم يتم منح الإذن. راجع إعدادات التطبيق.");}
   }
   @Override protected void onPause(){companion.pause();super.onPause();}
   @Override protected void onDestroy(){
+    reminderVoice.close();
     if(listener!=null)getSystemService(LocationManager.class).removeUpdates(listener);
     apiPool.shutdownNow();web.destroy();super.onDestroy();
   }
@@ -226,9 +253,10 @@ public class Main extends Activity {
       }catch(Exception e){android.util.Log.e("Zakkaha","Alarm failed",e);}
     }
   }
-  static Notification notice(Context c,String title,boolean audio){
-    String id=audio?"adhan":"reminder";
-    NotificationChannel channel=new NotificationChannel(id,audio?"الأذان":"التذكيرات",NotificationManager.IMPORTANCE_HIGH);
+  static Notification notice(Context c,String title,boolean audio){return notice(c,title,audio,false);}
+  static Notification notice(Context c,String title,boolean audio,boolean salawat){
+    String id=salawat?"salawat":audio?"adhan":"reminder";
+    NotificationChannel channel=new NotificationChannel(id,salawat?"الصلاة على النبي":audio?"الأذان":"التذكيرات",NotificationManager.IMPORTANCE_HIGH);
     if(audio)channel.setSound(null,null);
     c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     Notification.Builder b=new Notification.Builder(c,id).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -255,20 +283,28 @@ public class Main extends Activity {
         if(sound==4)return START_NOT_STICKY;
         clear();
       }
-      startForeground(11,notice(this,intent.getStringExtra("title"),true));
+      String title=intent.getStringExtra("title");
+      startForeground(11,notice(this,title,true,sound==4));
       alarmState(sound!=4);
       timer.postDelayed(()->stopSelf(),420000);
       if(sound==4){
         tts=new TextToSpeech(this,status->timer.post(()->{
           if(tts==null)return;
-          if(status!=TextToSpeech.SUCCESS||tts.setLanguage(new Locale("ar"))<0){fallback();return;}
+          if(status!=TextToSpeech.SUCCESS||!ReminderVoice.configure(tts,ReminderVoice.preferred(this,ReminderVoice.available(tts)))){
+            getSystemService(NotificationManager.class).notify(12,notice(this,title+" · اختَر صوت التذكير من زكّاها",false));
+            stopSelfResult(id);return;
+          }
           tts.setAudioAttributes(attrs);
           tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
             public void onStart(String s){}
-            public void onDone(String s){stopSelfResult(id);}
-            public void onError(String s){timer.post(()->fallback());}
+            public void onDone(String s){timer.post(()->{
+              if(tts==null)return;
+              getSystemService(NotificationManager.class).notify(12,notice(Player.this,title,false,true));
+              stopSelfResult(id);
+            });}
+            public void onError(String s){timer.post(()->{if(tts!=null)fallback();});}
           });
-          if(tts.speak("صَلِّ عَلَى مُحَمَّد",TextToSpeech.QUEUE_FLUSH,null,"zk")==TextToSpeech.ERROR)fallback();
+          if(tts.speak(ReminderVoice.PHRASE,TextToSpeech.QUEUE_FLUSH,null,"zk")==TextToSpeech.ERROR)fallback();
         }));
       }else{
         int res=sound==2?R.raw.a2:sound==3?R.raw.a3:R.raw.a1;
