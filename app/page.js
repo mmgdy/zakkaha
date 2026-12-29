@@ -2706,8 +2706,8 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
           ?'علماء موثوقون · محتوى شرعي أصيل من الدرر السنية · اضغط على أي فئة لفتحها'
           :'Trusted scholars · Authentic Islamic content from Dorar.net · Tap any category to open it'}
       </p>
-      <div style={{display:'grid',gap:10,marginBottom:20}}>
-        <a style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
+      <div className="learn-lessons" style={{display:'grid',gap:10,marginBottom:20}}>
+        <a className="learn-channel" style={{color:'var(--accent)'}} href="https://www.youtube.com/@dorartv/videos" target="_blank" rel="noreferrer">{rtl?'جميع فيديوهات الدرر السنية ↗':'All Dorar videos ↗'}</a>
         {videos.map(v=><article key={v.ids[0]} className="lesson-card" style={{color:'var(--ink)',background:'var(--surface)',padding:12,borderRadius:10}}>
           <a style={{color:'var(--ink)',textDecoration:'none',display:'block'}} href={'https://www.youtube.com/watch?v='+v.ids[0]} target="_blank" rel="noreferrer">
             ▶ {rtl?v.title:v.titleEn||'Dorar video (Arabic title below)'}
@@ -2720,7 +2720,7 @@ From Zakkaha 🌿 zakkaha.baytzaki.com`
         </article>)}
       </div>
       {/* Category cards — open directly in browser (no iframe — dorar.net blocks embedding) */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}} className="g2">
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20}} className="g2 learn-categories">
         {categories.map(cat => (
           <div key={cat.url} style={{background:'linear-gradient(135deg,var(--base),var(--surface))',border:`1px solid ${cat.color}`,borderRadius:14,padding:'14px 10px',textAlign:'center',display:'flex',flexDirection:'column',gap:8}}>
             <a href={cat.url} target="_blank" rel="noreferrer" style={{textDecoration:'none',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:80,gap:8}}>

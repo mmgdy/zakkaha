@@ -227,3 +227,17 @@ button.adhan-stop,.quiet button.adhan-stop{position:fixed;left:50%;transform:tra
 .info-document h2{font-size:18px;color:var(--accent);margin-block-end:8px}
 .info-document p{overflow-wrap:anywhere}
 .info-action{display:inline-block;margin-block-start:22px;font-weight:600;text-decoration:none}
+
+/* Desktop uses the space left by the sidebar; keep text-heavy Quran sheets bounded. */
+@media(min-width:1024px){
+  .zk-content{padding-bottom:0;scroll-padding-block:24px}
+  .zk-page,.dashboard{width:100%;max-width:1800px;padding-inline:clamp(24px,3vw,48px)}
+  .zk-mentor-h{height:100dvh!important}
+  .learn-lessons{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .learn-channel{grid-column:1/-1}
+}
+@media(min-width:1440px){
+  .learn-categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .learn-lessons{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.lesson-card{min-width:0;overflow-wrap:anywhere}
