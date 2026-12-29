@@ -2,6 +2,7 @@
 import {useMentorVoice,VoiceSettings} from './useMentorVoice'
 import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
+import InfoLinks from './InfoLinks'
 import {useVerseAudio,backupStream} from './useVerseAudio'
 import QuietReader from './QuietReader'
 import Taraweeh from './Taraweeh'
@@ -446,6 +447,7 @@ function Onboarding({lang,setLang,onComplete}) {
             {step===0?(rtl?'ابدأ الآن':'Get started'):step===1?t(lang,'ob_btn1'):t(lang,'ob_btn2')}
           </button>
           <button className="quiet" onClick={()=>step?setStep(step-1):onComplete(rtl?'صديقي':'friend','mindfulness')}>{step?(rtl?'رجوع':'Back'):(rtl?'تصفّح كضيف':'Explore as a guest')}</button>
+          <InfoLinks lang={lang} native={!!mobileDevice()}/>
         </div>
       </div>
     </div>
@@ -2651,6 +2653,7 @@ function ProfileTab({prayerPanel,user,setUser,lang,journals,challenges,mentorCou
         </a>
       ))}
 
+      <InfoLinks lang={lang} native={!!mobileDevice()}/>
     </div>
   )
 }

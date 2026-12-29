@@ -113,3 +113,14 @@ zakkaha/
 ---
 
 *جزاك الله خيرًا — May Allah reward you with goodness.*
+
+## Roadmap — authentication and cloud sync
+
+The current web app uses guest access and a device-local profile. Journals,
+streaks, habits and preferences are stored in localStorage; they do not sync
+between devices. Future work: real email/Google authentication, opt-in cloud
+sync with account-scoped access controls, export/deletion tools, and a
+non-destructive, user-approved migration of existing local data. No cloud
+migration is part of this release.
+
+Support and privacy questions: info@baytzaki.com.

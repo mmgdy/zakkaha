@@ -212,3 +212,18 @@ dialog.quiet.night{background:#102226;color:#dedccc;--detail:#e9c383}
 .verse-stop,button.adhan-stop,.quiet button.adhan-stop{display:block;cursor:pointer;border-radius:28px;background:#f5cd8b;color:#10292d;border:1px solid #845f2a;font:700 15px/1.5 var(--ui);padding:10px 22px;box-shadow:0 4px 18px #0004}
 .verse-stop{position:sticky;top:8px;margin:6px auto;z-index:3}
 button.adhan-stop,.quiet button.adhan-stop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:2147483647;min-height:56px;width:min(88vw,340px);font-size:18px;background:#fff1db;border:2px solid #c9903b}
+
+/* Public information and policy pages, accessible before onboarding. */
+.info-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:18px 8px;font-size:13px;color:var(--muted)}
+.info-links a,.public-home{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.public-info{max-width:900px;margin-inline:auto;padding:clamp(16px,4vw,40px);min-height:100vh;line-height:1.8}
+.public-info-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block-end:24px}
+.public-home{margin-inline-end:auto}
+.public-info-header button,.info-action{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);padding:9px 13px;cursor:pointer}
+.info-document{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,40px);box-shadow:var(--shadow)}
+.info-document h1{font-size:clamp(24px,4vw,36px);line-height:1.45}
+.info-intro{color:var(--muted);margin-block:10px 25px}
+.info-document section+section{border-top:1px solid var(--line);margin-block-start:22px;padding-block-start:22px}
+.info-document h2{font-size:18px;color:var(--accent);margin-block-end:8px}
+.info-document p{overflow-wrap:anywhere}
+.info-action{display:inline-block;margin-block-start:22px;font-weight:600;text-decoration:none}
