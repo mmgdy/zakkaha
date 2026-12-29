@@ -3,7 +3,7 @@ import {useMentorVoice,VoiceSettings} from './useMentorVoice'
 import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
 import {englishAdhkar,adhkarSourceEnglish} from '../lib/adhkarEnglish.mjs'
-import InfoLinks from './InfoLinks'
+import InfoLinks,{ZakatLink} from './InfoLinks'
 import ZakatCalculator from './ZakatCalculator'
 import {sections,sectionForPath} from '../lib/sections.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
@@ -370,7 +370,16 @@ const Card = ({children,style={},onClick}) => (
 )
 
 // ── ONBOARDING ────────────────────────────────────────────────────────────────
-function Onboarding({lang,setLang,onComplete}) {
+function ZakatEntry({lang,onNavigate}){
+  const rtl=lang==='ar'
+  return <ZakatLink lang={lang} native={!!mobileDevice()} onNavigate={onNavigate} className="zakat-home-link">
+    <span className="zakat-entry-icon" aria-hidden="true"><Ic s={26} d="M4 7h16v14H4zM8 3h8v4H8zM8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/></span>
+    <span className="zakat-entry-copy"><strong>{rtl?'حاسبة الزكاة':'Zakat Calculator'}</strong><small>{rtl?'احسب زكاة المال والذهب والفضة والتجارة':'Estimate zakat on money, gold, silver and trade goods'}</small></span>
+    <span aria-hidden="true" className="zakat-entry-arrow"><IcArrow left={rtl} s={20}/></span>
+  </ZakatLink>
+}
+
+function Onboarding({lang,setLang,onComplete,onZakat}) {
   const [step,setStep] = useState(0)
   const [name,setName] = useState('')
   const [focus,setFocus] = useState(null)
@@ -450,7 +459,8 @@ function Onboarding({lang,setLang,onComplete}) {
             {step===0?(rtl?'ابدأ الآن':'Get started'):step===1?t(lang,'ob_btn1'):t(lang,'ob_btn2')}
           </button>
           <button className="quiet" onClick={()=>step?setStep(step-1):onComplete(rtl?'صديقي':'friend','mindfulness')}>{step?(rtl?'رجوع':'Back'):(rtl?'تصفّح كضيف':'Explore as a guest')}</button>
-          <InfoLinks lang={lang} native={!!mobileDevice()}/>
+          {step===0&&<ZakatEntry lang={lang} onNavigate={onZakat}/>}
+          <InfoLinks lang={lang} native={!!mobileDevice()} onZakat={onZakat}/>
         </div>
       </div>
     </div>
@@ -548,6 +558,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         </div>
         <button className="avatar" aria-label={t(lang,'profile')} onClick={()=>setTab('profile')}>{Array.from(user.name)[0]}</button>
       </header>
+      <ZakatEntry lang={lang} onNavigate={()=>setTab('zakat')}/>
       <section className="horizon">
         <div className="horizon-art"/>
         <div className="prayer-info">
@@ -578,7 +589,6 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
           <IcArrow left={rtl} s={18}/>
         </button>
       </div>
-      <button className="khatma-link zakat-home-link" onClick={()=>setTab('zakat')}>{rtl?'حاسبة الزكاة':'Zakat calculator'}<span style={{marginInlineStart:'auto'}}>↗</span></button>
       <div className="daily-pair">
         <section className="reflection">
           <h3>{rtl?'آية اليوم':'Verse of the day'}</h3>
@@ -743,6 +753,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
           </button>
         </div>
       </div>
+      <InfoLinks lang={lang} native={!!mobileDevice()} onZakat={()=>setTab('zakat')}/>
     </div>
   )
 }
@@ -2928,11 +2939,11 @@ export default function Page({initialTab='home'}={}) {
 
   if(phase==='onboard'&&tab==='zakat'){
     return <main className="public-info" dir={lang==='ar'?'rtl':'ltr'}>
-      <div className="public-info-header"><a className="public-home" href="/">{lang==='ar'?'العودة إلى زكّاها':'Back to Zakkaha'}</a><button onClick={()=>handleSetLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'English':'العربية'}</button><button onClick={changeTheme} aria-label={lang==='ar'?'تغيير المظهر':'Switch theme'}>{light?'☾':'☼'}</button></div>
+      <div className="public-info-header"><a className="public-home" href="/" onClick={e=>{if(mobileDevice()){e.preventDefault();setTab('home')}}}>{lang==='ar'?'العودة إلى زكّاها':'Back to Zakkaha'}</a><button onClick={()=>handleSetLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'English':'العربية'}</button><button onClick={changeTheme} aria-label={lang==='ar'?'تغيير المظهر':'Switch theme'}>{light?'☾':'☼'}</button></div>
       <ZakatCalculator lang={lang}/><InfoLinks lang={lang}/>
     </main>
   }
-  if(phase==='onboard') return <Onboarding lang={lang} setLang={handleSetLang} onComplete={completeOnboarding}/>
+  if(phase==='onboard') return <Onboarding lang={lang} setLang={handleSetLang} onComplete={completeOnboarding} onZakat={()=>setTab('zakat')}/>
   if(!user) return null
 
   const rtl=lang==='ar'
