@@ -1,6 +1,6 @@
 'use client'
 import React,{useState} from 'react'
-import {calculateZakat,decimalInput,NISAB_METHODS} from '../lib/zakat.mjs'
+import {calculateZakat,decimalInput,calculateMetalValue,formatZakatMoney} from '../lib/zakat.mjs'
 const references=[
   {url:'https://www.dar-alifta.org/ar/Fatwa/Details/18349/نصاب-زكاة-المال-والمقدار-الواجب-في-إخراجها',ar:'دار الإفتاء المصرية — نصاب زكاة المال (فتوى 7506)',en:'Egypt’s Dar Al-Ifta — nisab and rate (Fatwa 7506)'},
   {url:'https://dar-alifta.org/ar/fatwa/details/16529/حكم-الزكاة-على-المال-المودع-في-البنك',ar:'دار الإفتاء — نصاب الذهب والفضة الخالصين (فتوى 5961)',en:'Dar Al-Ifta — pure gold and silver benchmarks (Fatwa 5961)'},
@@ -16,20 +16,18 @@ export default function ZakatCalculator({lang}){
   const update=(key,value)=>change(prev=>({...prev,[key]:value}))
   const result=calculateZakat(form)
   const locale=rtl?'ar-EG':'en-EG'
-  const money=n=>new Intl.NumberFormat(locale,{style:'currency',currency:form.currency,maximumFractionDigits:2}).format(n)
+  const money=(n,exact=false)=>formatZakatMoney(n,locale,form.currency,exact)
   const input=(key,label,hint)=>(
     <label className="zakat-field" key={key}>
       <span>{label}</span>
-      <input dir="ltr" inputMode="decimal" value={form[key]} onChange={e=>update(key,e.target.value)} placeholder="0" aria-invalid={form[key]!==''&&!Number.isFinite(decimalInput(form[key]))}/>
+      <input dir="ltr" inputMode="decimal" value={form[key]} onChange={e=>update(key,e.target.value)} placeholder="0" aria-invalid={form[key]!==''&&decimalInput(form[key])===null}/>
       {hint&&<small>{hint}</small>}
     </label>
   )
   const metalHelper=(type,values,setValues)=>{
     const isGold=type==='gold'
-    const weight=decimalInput(values.weight),purity=decimalInput(values.purity),price=decimalInput(values.price)
-    const scale=isGold?24:1000
-    const value=weight*purity/scale*price
-    const valid=weight>0&&purity>0&&purity<=scale&&price>0&&Number.isFinite(value)&&value<=1e12
+    const value=calculateMetalValue(values,type)
+    const valid=value!==null
     const field=(key,label)=> <label className="zakat-field" key={key}><span>{label}</span><input dir="ltr" inputMode="decimal" value={values[key]} onChange={e=>setValues(prev=>({...prev,[key]:e.target.value}))}/></label>
     return <details className="zakat-helper">
       <summary>{isGold?tr('حساب قيمة الذهب بالوزن','Calculate gold value from weight'):tr('حساب قيمة الفضة بالوزن','Calculate silver value from weight')}</summary>
@@ -39,8 +37,8 @@ export default function ZakatCalculator({lang}){
         {field('price',isGold?tr('سعر جرام الذهب الخالص عيار ٢٤','Pure 24K gold price per gram'):tr('سعر جرام الفضة الخالصة','Pure silver price per gram'))}
       </div>
       {valid&&<p>{tr('القيمة التقريبية:','Approximate value:')} <b>{money(value)}</b></p>}
-      <button className="zakat-button" type="button" disabled={!valid} onClick={()=>update(type,String(Math.round(value*100)/100))}>{tr('استخدم هذه القيمة (تستبدل القيمة الحالية)','Use this value (replaces current value)')}</button>
-      <small>{tr('لدرجات نقاوة متعددة، اجمع القيم أو أدخل القيمة الإجمالية مباشرة. هذه الأداة لا تضيف القيمة تلقائياً.','For mixed purities, add the values or enter the combined value directly. This helper does not add the value automatically.')}</small>
+      <button className="zakat-button" type="button" disabled={!valid} onClick={()=>update(type,value)}>{tr('استخدم هذه القيمة (تستبدل القيمة الحالية)','Use this value (replaces current value)')}</button>
+      <small>{tr('لدرجات نقاوة متعددة، اجمع القيم أو أدخل القيمة الإجمالية مباشرة. هذه الأداة تقرّب القيمة إلى منزلتين عشريتين ولا تضيفها تلقائياً.','For mixed purities, add the values or enter the combined value directly. This helper rounds the value to two decimal places and does not add it automatically.')}</small>
     </details>
   }
   const priceLabel={
@@ -89,9 +87,9 @@ export default function ZakatCalculator({lang}){
           <h2>{tr('النتيجة التقديرية','Estimated result')}</h2>
           {!result.valid?<p>{tr('أدخل سعراً موجباً للنصاب وقِيماً رقمية غير سالبة.','Enter a positive nisab price and valid non-negative amounts.')}</p>:<>
             <dl>
-              <div><dt>{tr('إجمالي الأصول','Total assets')}</dt><dd>{money(result.gross)}</dd></div>
-              <div><dt>{tr('صافي المال','Net amount')}</dt><dd>{money(result.net)}</dd></div>
-              <div><dt>{tr('قيمة النصاب','Nisab threshold')}</dt><dd>{money(result.nisab)}</dd></div>
+              <div><dt>{tr('إجمالي الأصول','Total assets')}</dt><dd>{money(result.gross,true)}</dd></div>
+              <div><dt>{tr('صافي المال','Net amount')}</dt><dd>{money(result.net,true)}</dd></div>
+              <div><dt>{tr('قيمة النصاب','Nisab threshold')}</dt><dd>{money(result.nisab,true)}</dd></div>
             </dl>
             <p>{result.meets?tr('بلغ المال النصاب المختار.','Net amount meets the selected nisab.'):tr('صافي المال أقل من النصاب المختار.','Net amount is below the selected nisab.')}</p>
             {result.due===null?<p>{tr('حدد ما إذا كان الحول قد اكتمل قبل إظهار تقدير الزكاة.','Confirm whether the lunar year has completed before showing an amount.')}</p>:<>
