@@ -4,6 +4,7 @@ import {cleanReply} from '../lib/mentorText.mjs'
 import {groupLessons} from '../lib/learn.mjs'
 import {englishAdhkar,adhkarSourceEnglish} from '../lib/adhkarEnglish.mjs'
 import InfoLinks,{ZakatLink} from './InfoLinks'
+import Hadith,{HadithCard} from './Hadith'
 import ZakatCalculator from './ZakatCalculator'
 import {sections,sectionForPath} from '../lib/sections.mjs'
 import {useVerseAudio,backupStream} from './useVerseAudio'
@@ -379,7 +380,7 @@ function ZakatEntry({lang,onNavigate}){
   </ZakatLink>
 }
 
-function Onboarding({lang,setLang,onComplete,onZakat}) {
+function Onboarding({lang,setLang,onComplete,onZakat,onHadith}) {
   const [step,setStep] = useState(0)
   const [name,setName] = useState('')
   const [focus,setFocus] = useState(null)
@@ -459,6 +460,7 @@ function Onboarding({lang,setLang,onComplete,onZakat}) {
             {step===0?(rtl?'ابدأ الآن':'Get started'):step===1?t(lang,'ob_btn1'):t(lang,'ob_btn2')}
           </button>
           <button className="quiet" onClick={()=>step?setStep(step-1):onComplete(rtl?'صديقي':'friend','mindfulness')}>{step?(rtl?'رجوع':'Back'):(rtl?'تصفّح كضيف':'Explore as a guest')}</button>
+          {step===0&&<HadithCard lang={lang} onNavigate={onHadith}/>}
           {step===0&&<ZakatEntry lang={lang} onNavigate={onZakat}/>}
           <InfoLinks lang={lang} native={!!mobileDevice()} onZakat={onZakat}/>
         </div>
@@ -510,27 +512,10 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
   const fa=FOCUS_AREAS.find(f=>f.id===user.focusArea)||FOCUS_AREAS[0]
   const verse=DAILY_VERSES[new Date().getDay()%DAILY_VERSES.length]
 
-  // ── Daily Hadith from Dorar — called client-side directly ───────────────
-  const [dailyHadith,  setDailyHadith]  = useState(null)
   const [hadithCheckerOpen, setHadithCheckerOpen] = useState(false)
   const [verifyText,   setVerifyText]   = useState('')
   const [verifyResult, setVerifyResult] = useState(null)
   const [verifyLoading,setVerifyLoading]= useState(false)
-
-  const FOCUS_KW = {patience:'الصبر',discipline:'المداومة',gratitude:'الشكر',anger:'كظم الغيظ',mindfulness:'التفكر'}
-
-  useEffect(() => {
-    const cacheKey = `zk:dailyhadith-${user.focusArea}-${new Date().toDateString()}`
-    const cached = S.get(cacheKey)
-    if (cached) { setDailyHadith(cached); return }
-    const kw = FOCUS_KW[user.focusArea] || 'الإخلاص'
-    fetchDorar(kw, 3).then(list => {
-      if (list?.length) {
-        const h = list[new Date().getDay() % list.length]
-        setDailyHadith(h); S.set(cacheKey, h)
-      }
-    })
-  }, [user.focusArea])
 
   async function verifyHadith() {
     if (!verifyText.trim()) return
@@ -559,6 +544,7 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         <button className="avatar" aria-label={t(lang,'profile')} onClick={()=>setTab('profile')}>{Array.from(user.name)[0]}</button>
       </header>
       <ZakatEntry lang={lang} onNavigate={()=>setTab('zakat')}/>
+      <HadithCard lang={lang} onNavigate={()=>setTab('hadith')}/>
       <section className="horizon">
         <div className="horizon-art"/>
         <div className="prayer-info">
@@ -643,36 +629,6 @@ function HomeTab({prayerPanel,upcoming,resume,user,lang,logs,journals,challenges
         </div>
 
         <div className="section-heading"><h2>{rtl?'من السُّنّة':'Hadith'}</h2></div>
-        {/* ── حديث اليوم — Dorar Daily Hadith ── */}
-        {dailyHadith && (
-          <Card style={{marginBottom:11,border:'1px solid rgba(45,155,111,.2)',position:'relative',overflow:'hidden'}}>
-            <div style={{position:'absolute',top:0,right:0,background:'rgba(45,155,111,.08)',padding:'3px 10px',borderRadius:'0 0 0 8px'}}>
-              <span style={{color:'var(--mint)',fontSize:9,letterSpacing:2,fontFamily:'var(--ui)'}}>📿 {rtl?'الدرر السنية':'Dorar.net'}</span>
-            </div>
-            <div style={{color:'var(--muted)',fontSize:9,letterSpacing:3,fontFamily:'var(--ui)',marginBottom:10,marginTop:6}}>
-              {rtl?`حديث اليوم — ${fa.arabic}`:`Today's Hadith — ${fa.label}`}
-            </div>
-            <div style={{color:'var(--ink)',fontSize:16,lineHeight:2,fontFamily:"'Amiri',Georgia,serif",direction:'rtl',textAlign:'right',marginBottom:10}}>
-              {dailyHadith.text}
-            </div>
-            <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',marginBottom:8}}>
-              {dailyHadith.narrator&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{rtl?'رواه: ':'Narrator: '}<span lang="ar" dir="rtl">{dailyHadith.narrator}</span></span>}
-              {dailyHadith.grade&&(
-                <span style={{
-                  color: dailyHadith.grade.includes('صحيح')?'var(--mint)':dailyHadith.grade.includes('ضعيف')?'var(--error)':'var(--accent)',
-                  background: dailyHadith.grade.includes('صحيح')?'rgba(45,155,111,.12)':dailyHadith.grade.includes('ضعيف')?'rgba(224,112,80,.1)':'rgba(var(--tint),.1)',
-                  fontSize:10,fontFamily:'var(--ui)',padding:'2px 8px',borderRadius:4,fontWeight:600
-                }}>{dailyHadith.grade}</span>
-              )}
-              {dailyHadith.source&&<span style={{color:'var(--muted)',fontSize:10,fontFamily:'var(--ui)'}}>{dailyHadith.source}</span>}
-            </div>
-            <a href={dailyHadith.dorarUrl||'https://dorar.net'} target="_blank" rel="noreferrer"
-              style={{display:'flex',alignItems:'center',gap:5,color:'var(--mint)',fontSize:11,fontFamily:'var(--ui)',textDecoration:'none'}}>
-              <IcGlobe s={12}/> {rtl?'اقرأ المزيد على الدرر السنية ←':'Read more on Dorar.net →'}
-            </a>
-          </Card>
-        )}
-
         {/* ── تحقق من الحديث — Hadith Checker ── */}
         <Card style={{marginBottom:11,border:'1px solid rgba(var(--tint),.12)'}}>
           <button onClick={()=>{setHadithCheckerOpen(p=>!p);setVerifyResult(null);setVerifyText('')}}
@@ -2937,13 +2893,13 @@ export default function Page({initialTab='home'}={}) {
     </div>
   )
 
-  if(phase==='onboard'&&tab==='zakat'){
-    return <main className="public-info" dir={lang==='ar'?'rtl':'ltr'}>
+  if(phase==='onboard'&&(tab==='zakat'||tab==='hadith')){
+    return <main className={tab==='hadith'?'public-info hd-public':'public-info'} dir={lang==='ar'?'rtl':'ltr'}>
       <div className="public-info-header"><a className="public-home" href="/" onClick={e=>{if(mobileDevice()){e.preventDefault();setTab('home')}}}>{lang==='ar'?'العودة إلى زكّاها':'Back to Zakkaha'}</a><button onClick={()=>handleSetLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'English':'العربية'}</button><button onClick={changeTheme} aria-label={lang==='ar'?'تغيير المظهر':'Switch theme'}>{light?'☾':'☼'}</button></div>
-      <ZakatCalculator lang={lang}/><InfoLinks lang={lang}/>
+      {tab==='hadith'?<Hadith lang={lang}/>:<ZakatCalculator lang={lang}/>}<InfoLinks lang={lang}/>
     </main>
   }
-  if(phase==='onboard') return <Onboarding lang={lang} setLang={handleSetLang} onComplete={completeOnboarding} onZakat={()=>setTab('zakat')}/>
+  if(phase==='onboard') return <Onboarding lang={lang} setLang={handleSetLang} onComplete={completeOnboarding} onHadith={()=>setTab('hadith')} onZakat={()=>setTab('zakat')}/>
   if(!user) return null
 
   const rtl=lang==='ar'
@@ -2956,6 +2912,7 @@ export default function Page({initialTab='home'}={}) {
     {id:'challenges',icon:<IcZap s={26}/>, iconLg:<IcZap s={28}/>,   label:t(lang,'challenges')},
     {id:'mentor',   icon:<IcMsg s={26}/>,   iconLg:<IcMsg s={28}/>,   label:rtl?'رفيقي':'Companion'},
     {id:'journal',icon:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,iconLg:<Ic d="M5 3h14v18H5zM9 8h6M9 12h4"/>,label:rtl?'يومياتي':'Journal'},
+    {id:'hadith',icon:<IcBook s={26}/>,iconLg:<IcBook s={28}/>,label:rtl?'حديث اليوم':'Daily hadith'},
     {id:'zakat',icon:<Ic d="M4 7h16v14H4zM8 3h8v4H8zM8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>,iconLg:<Ic d="M4 7h16v14H4zM8 3h8v4H8zM8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>,label:rtl?'حاسبة الزكاة':'Zakat calculator'},
     {id:'videos',icon:<Ic d="M5 4l15 8-15 8z"/>,iconLg:<Ic d="M5 4l15 8-15 8z"/>, label:rtl?'تفقّه':'Learn'},
     {id:'profile',  icon:<IcUser s={26}/>,  iconLg:<IcUser s={28}/>,  label:t(lang,'profile')},
@@ -3078,6 +3035,7 @@ export default function Page({initialTab='home'}={}) {
         {tab==='mentor'     &&<MentorTab user={user} lang={lang} msgs={mentorMsgs} setMsgs={setMentorMsgs} loading={mentorLoading} setLoading={setMentorLoading} setMentorCount={setMentorCount} setUser={setUser} showNotif={showNotif}/>}
         {tab==='journal'    &&<div className="zu"><JournalTab lang={lang} journals={journals} view={journalView} setView={setJournalView} prompt={journalPrompt} setPrompt={setJournalPrompt} setJournals={setJournals} setUser={setUser} showNotif={showNotif}/></div>}
         {tab==='profile'    &&<div className="zu"><ProfileTab prayerPanel={prayerPanel} setUser={setUser} user={user} lang={lang} journals={journals} challenges={challenges} mentorCount={mentorCount} khatma={khatma} resume={(n,a)=>{jump(n);targetAyah(a);setTab("quran")}} openReferral={()=>setShowRef(true)} notifPerm={notifPerm} requestNotifs={requestNotifications} quranDL={quranDL} downloadQuran={downloadQuranOffline} hijriToday={hijriToday}/></div>}
+        {tab==='hadith'    &&<Hadith lang={lang}/>}
         {tab==='zakat'     &&<div className="zu"><ZakatCalculator lang={lang}/></div>}
         {tab==='videos'    &&<div className="zu"><VideosTab lang={lang}/></div>}
       </div>
